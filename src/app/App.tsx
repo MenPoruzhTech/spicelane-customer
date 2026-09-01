@@ -11,3 +11,5 @@ export function App() {
     </SafeAreaProvider>
   );
 }
+
+export default App;

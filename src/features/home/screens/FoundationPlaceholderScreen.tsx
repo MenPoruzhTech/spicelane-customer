@@ -5,10 +5,13 @@ import { AppCard } from '@/components/common/AppCard';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
 import { AppScreen } from '@/components/common/AppScreen';
+import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
 import { colors, spacing } from '@/design-system';
 import { appConfig } from '@/config';
 
 export function FoundationPlaceholderScreen() {
+  const { signOut } = useAuthSession();
+
   return (
     <AppScreen scrollable>
       <View style={styles.header}>
@@ -62,6 +65,8 @@ export function FoundationPlaceholderScreen() {
           <AppButton title="Outline" variant="outline" style={styles.button} />
         </View>
       </AppCard>
+
+      <AppButton title="Sign Out" variant="ghost" onPress={signOut} />
     </AppScreen>
   );
 }

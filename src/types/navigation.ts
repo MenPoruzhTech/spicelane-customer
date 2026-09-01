@@ -1,7 +1,10 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AuthStackParamList = {
-  AuthPlaceholder: undefined;
+  Splash: undefined;
+  Onboarding: undefined;
+  Login: undefined;
+  OtpVerification: { phoneNumber: string };
 };
 
 export type AppStackParamList = {
