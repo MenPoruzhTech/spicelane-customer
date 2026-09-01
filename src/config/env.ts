@@ -1,0 +1,17 @@
+import {
+  APP_ENV,
+  API_BASE_URL,
+  GOOGLE_MAPS_API_KEY,
+  FIREBASE_PROJECT_ID,
+  SENTRY_DSN,
+  APP_VERSION,
+} from '@env';
+
+export const rawEnv = {
+  APP_ENV,
+  API_BASE_URL,
+  GOOGLE_MAPS_API_KEY,
+  FIREBASE_PROJECT_ID,
+  SENTRY_DSN,
+  APP_VERSION,
+} as const;
