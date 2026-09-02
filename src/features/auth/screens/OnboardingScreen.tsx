@@ -26,7 +26,6 @@ export function OnboardingScreen({ navigation }: Props) {
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const isLastSlide = activeIndex === ONBOARDING_SLIDES.length - 1;
-  const logoWidth = Math.min(width * 0.62, 280);
   const heroHeight = height * 0.58;
 
   const onViewableItemsChanged = useRef(
@@ -55,73 +54,37 @@ export function OnboardingScreen({ navigation }: Props) {
   };
 
   const renderSlide: ListRenderItem<OnboardingSlide> = ({ item }) => {
-    if (item.type === 'hero') {
-      return (
-        <View style={[styles.slide, { width }]}>
-          <View style={[styles.heroArea, { height: heroHeight }]}>
-            <View style={styles.heroOverlay} />
-            <View style={styles.heroBadge}>
-              <Image
-                source={images.logo}
-                style={styles.heroLogo}
-                resizeMode="contain"
-              />
-            </View>
-          </View>
-
-          <View style={[styles.heroCard, shadows.large]}>
-            <AppText variant="headingLarge" color={colors.textPrimary}>
-              {item.title}
-            </AppText>
-            <AppText
-              variant="bodyMedium"
-              color={colors.textSecondary}
-              style={styles.heroDescription}
-            >
-              {item.description}
-            </AppText>
+    return (
+      <View style={[styles.slide, { width }]}>
+        <View style={[styles.heroArea, { height: heroHeight }]}>
+          <Image
+            source={item.image}
+            style={styles.heroImage}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+          <View style={styles.heroOverlay} />
+          <View style={styles.heroBadge}>
+            <Image
+              source={images.logo}
+              style={styles.heroLogo}
+              resizeMode="contain"
+            />
           </View>
         </View>
-      );
-    }
 
-    return (
-      <View style={[styles.slide, styles.centeredSlide, { width }]}>
-        <Image
-          source={images.logo}
-          style={[styles.logo, { width: logoWidth }]}
-          resizeMode="contain"
-        />
-
-        {item.tagline ? (
-          <AppText
-            variant="bodyLarge"
-            color={colors.textSecondary}
-            style={styles.tagline}
-          >
-            {item.tagline}
-          </AppText>
-        ) : null}
-
-        {item.title ? (
-          <AppText
-            variant="headingMedium"
-            color={colors.textPrimary}
-            style={styles.featureTitle}
-          >
+        <View style={[styles.heroCard, shadows.large]}>
+          <AppText variant="headingLarge" color={colors.textPrimary}>
             {item.title}
           </AppText>
-        ) : null}
-
-        {item.description ? (
           <AppText
             variant="bodyMedium"
             color={colors.textSecondary}
-            style={styles.featureDescription}
+            style={styles.heroDescription}
           >
             {item.description}
           </AppText>
-        ) : null}
+        </View>
       </View>
     );
   };
@@ -185,35 +148,18 @@ const styles = StyleSheet.create({
   slide: {
     flex: 1,
   },
-  centeredSlide: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingBottom: 140,
-  },
-  logo: {
-    height: 120,
-  },
-  tagline: {
-    marginTop: spacing.lg,
-    textAlign: 'center',
-  },
-  featureTitle: {
-    marginTop: spacing.xl,
-    textAlign: 'center',
-  },
-  featureDescription: {
-    marginTop: spacing.sm,
-    textAlign: 'center',
-    maxWidth: 320,
-  },
   heroArea: {
-    backgroundColor: '#3D2C2A',
+    backgroundColor: colors.tertiary,
     overflow: 'hidden',
+  },
+  heroImage: {
+    ...StyleSheet.absoluteFill,
+    width: '100%',
+    height: '100%',
   },
   heroOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(27, 28, 25, 0.25)',
+    backgroundColor: 'rgba(27, 28, 25, 0.22)',
   },
   heroBadge: {
     position: 'absolute',

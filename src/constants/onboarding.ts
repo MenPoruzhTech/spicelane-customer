@@ -1,31 +1,33 @@
-export type OnboardingSlideType = 'brand' | 'feature' | 'hero';
+import type { ImageSourcePropType } from 'react-native';
+import { images } from '@/assets';
 
 export interface OnboardingSlide {
   id: string;
-  type: OnboardingSlideType;
-  title?: string;
-  description?: string;
-  tagline?: string;
+  title: string;
+  description: string;
+  image: ImageSourcePropType;
 }
 
 export const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
     id: '1',
-    type: 'brand',
-    tagline: 'Delicious food. Delivered fresh.',
+    title: 'Delicious food. Delivered fresh.',
+    description:
+      'SpiceLane brings restaurant-quality meals to your door, hot and ready when you are.',
+    image: images.onboardingHero,
   },
   {
     id: '2',
-    type: 'feature',
     title: 'Order from the best',
     description:
       'Browse curated restaurants and local favourites, all in one place.',
+    image: images.onboardingHero,
   },
   {
     id: '3',
-    type: 'hero',
     title: 'Discover delicious food.',
     description:
       'Explore top-rated restaurants and hidden culinary gems delivered fast and fresh to your door.',
+    image: images.onboardingHero,
   },
 ];
