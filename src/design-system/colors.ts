@@ -55,6 +55,9 @@ export const colors = {
   disabledText: '#B5A8A6',
   overlay: 'rgba(27, 28, 25, 0.5)',
 
+  primaryGradientMid: 'rgba(227, 30, 36, 0.72)',
+  primaryGradientSoft: 'rgba(227, 30, 36, 0.28)',
+
   transparent: 'transparent',
 } as const;
 

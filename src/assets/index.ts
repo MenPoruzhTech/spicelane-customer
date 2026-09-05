@@ -1,4 +1,7 @@
 export const images = {
   logo: require('./images/Logo.png'),
-  onboardingHero: require('./images/image.png'),
+  onboardingHero1: require('./images/image.png'),
+  onboardingHero2: require('./images/image2.png'),
+  onboardingHero3: require('./images/image3.png'),
+  offerBanner1: require('./images/offer.png'),
 } as const;

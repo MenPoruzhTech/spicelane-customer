@@ -1,0 +1,306 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppButton } from '@/components/common/AppButton';
+import { AppText } from '@/components/common/AppText';
+import { QuantityStepper } from '@/components/common/QuantityStepper';
+import { AppTopHeader } from '@/components/layout/AppTopHeader';
+import { AppIcon } from '@/components/icons';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { useCart } from '@/features/cart/context/CartContext';
+import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
+import { AddonSelector } from '../components/AddonSelector';
+import { PortionSelector } from '../components/PortionSelector';
+import { useFoodDetail } from '../hooks/useFoodDetail';
+import { colors, dimensions, radius, spacing, typography } from '@/design-system';
+import { formatCurrency } from '@/utils/formatCurrency';
+import type { AppStackParamList } from '@/types';
+
+type Props = NativeStackScreenProps<AppStackParamList, 'FoodDetail'>;
+
+export function FoodDetailModal({ navigation, route }: Props) {
+  const { dishId } = route.params;
+  const insets = useSafeAreaInsets();
+  const { addItem } = useCart();
+  const { openCart } = useMainTabsNavigation();
+  const { status, data, error } = useFoodDetail(dishId);
+  const [selectedPortionId, setSelectedPortionId] = useState<string | null>(
+    null,
+  );
+  const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState(1);
+  const [specialInstructions, setSpecialInstructions] = useState('');
+
+  const defaultPortionId =
+    data?.portions.find(portion => portion.isDefault)?.id ??
+    data?.portions[0]?.id ??
+    null;
+
+  const activePortionId = selectedPortionId ?? defaultPortionId;
+
+  const lineTotal = useMemo(() => {
+    if (!data || !activePortionId) {
+      return 0;
+    }
+
+    const portion =
+      data.portions.find(item => item.id === activePortionId) ??
+      data.portions[0];
+    const addonsTotal = data.addons
+      .filter(addon => selectedAddonIds.includes(addon.id))
+      .reduce((total, addon) => total + addon.price, 0);
+
+    return (data.price + portion.priceModifier + addonsTotal) * quantity;
+  }, [activePortionId, data, quantity, selectedAddonIds]);
+
+  const toggleAddon = (addonId: string) => {
+    setSelectedAddonIds(current =>
+      current.includes(addonId)
+        ? current.filter(id => id !== addonId)
+        : [...current, addonId],
+    );
+  };
+
+  const handleAddToCart = () => {
+    if (!data || !activePortionId) {
+      return;
+    }
+
+    const portion = data.portions.find(item => item.id === activePortionId);
+    if (!portion) {
+      return;
+    }
+
+    const selectedAddons = data.addons.filter(addon =>
+      selectedAddonIds.includes(addon.id),
+    );
+    const addonsTotal = selectedAddons.reduce(
+      (total, addon) => total + addon.price,
+      0,
+    );
+
+    addItem({
+      dishId: data.id,
+      name: data.name,
+      description: specialInstructions.trim() || data.description,
+      image: data.image,
+      diet: data.diet,
+      portionId: portion.id,
+      portionLabel: portion.label,
+      addonIds: selectedAddons.map(addon => addon.id),
+      addonLabels: selectedAddons.map(addon => addon.label),
+      unitPrice: data.price + portion.priceModifier + addonsTotal,
+      quantity,
+    });
+
+    navigation.goBack();
+    openCart();
+  };
+
+  if (status === 'error' || !data) {
+    return (
+      <ErrorState
+        message={error?.message ?? 'Unable to load this dish.'}
+        onRetry={() => navigation.goBack()}
+      />
+    );
+  }
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={styles.fixedHeader}>
+        <AppTopHeader
+          onBackPress={() => navigation.goBack()}
+          backAccessibilityLabel="Close food details"
+        />
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + spacing.huge + 80 },
+        ]}
+      >
+        <View style={styles.heroWrap}>
+          <Image
+            source={data.image}
+            style={styles.heroImage}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+        </View>
+
+        <View style={styles.body}>
+          <View style={styles.titleRow}>
+            <DietaryIndicator diet={data.diet} />
+            <AppText variant="headingLarge" color={colors.textPrimary} style={styles.title}>
+              {data.name}
+            </AppText>
+            <AppText variant="headingMedium" color={colors.primary}>
+              {formatCurrency(data.price)}
+            </AppText>
+          </View>
+
+          <View style={styles.metaRow}>
+            <View style={styles.ratingRow}>
+              <AppIcon
+                name="star"
+                color={colors.primary}
+                size={dimensions.iconSizeSmall}
+              />
+              <AppText variant="labelMedium" color={colors.textSecondary}>
+                {data.rating?.toFixed(1) ?? '4.5'} (
+                {(data.ratingCount / 1000).toFixed(1)}k Ratings)
+              </AppText>
+            </View>
+            <AppText variant="labelMedium" color={colors.textSecondary}>
+              {data.categories.join(', ')}
+            </AppText>
+          </View>
+
+          <AppText
+            variant="bodyMedium"
+            color={colors.textSecondary}
+            style={styles.description}
+          >
+            {data.longDescription}
+          </AppText>
+
+          <PortionSelector
+            portions={data.portions}
+            selectedPortionId={activePortionId ?? data.portions[0].id}
+            onSelect={setSelectedPortionId}
+          />
+
+          <AddonSelector
+            addons={data.addons}
+            selectedAddonIds={selectedAddonIds}
+            onToggle={toggleAddon}
+          />
+
+          <View style={styles.instructionsSection}>
+            <AppText variant="headingSmall" color={colors.textPrimary}>
+              Special Instructions
+            </AppText>
+            <TextInput
+              value={specialInstructions}
+              onChangeText={setSpecialInstructions}
+              placeholder="E.g. No onions, please..."
+              placeholderTextColor={colors.textTertiary}
+              multiline
+              style={styles.instructionsInput}
+            />
+          </View>
+        </View>
+      </ScrollView>
+
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: Math.max(insets.bottom, spacing.md) },
+        ]}
+      >
+        <QuantityStepper
+          value={quantity}
+          onDecrease={() => setQuantity(current => Math.max(1, current - 1))}
+          onIncrease={() => setQuantity(current => current + 1)}
+        />
+        <AppButton
+          title={`Add to Cart • ${formatCurrency(lineTotal)}`}
+          onPress={handleAddToCart}
+          style={styles.addButton}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  fixedHeader: {
+    paddingHorizontal: spacing.lg,
+    zIndex: 3,
+  },
+  content: {
+    flexGrow: 1,
+    paddingTop: spacing.md,
+  },
+  heroWrap: {
+    height: 240,
+    marginHorizontal: spacing.lg,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceMuted,
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  body: {
+    padding: spacing.lg,
+    gap: spacing.xxl,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  title: {
+    flex: 1,
+  },
+  metaRow: {
+    gap: spacing.xs,
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  description: {
+    lineHeight: 22,
+  },
+  instructionsSection: {
+    gap: spacing.sm,
+  },
+  instructionsInput: {
+    ...typography.bodyMedium,
+    minHeight: 96,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    color: colors.textPrimary,
+    backgroundColor: colors.surface,
+    textAlignVertical: 'top',
+  },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  addButton: {
+    flex: 1,
+  },
+});

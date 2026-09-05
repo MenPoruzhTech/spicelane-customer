@@ -8,7 +8,12 @@ export type AuthStackParamList = {
 };
 
 export type AppStackParamList = {
-  FoundationPlaceholder: undefined;
+  MainTabs: undefined;
+  SearchResults: { query: string };
+  FoodDetail: { dishId: string };
+  OrderConfirmation: { orderId: string; estimatedDelivery: string };
+  PersonalInformation: undefined;
+  HelpSupport: undefined;
 };
 
 export type RootStackParamList = {

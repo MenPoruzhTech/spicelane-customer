@@ -7,3 +7,4 @@ export { AppLoader } from './AppLoader';
 export { AppScreen } from './AppScreen';
 export { AppCard } from './AppCard';
 export { AppSafeArea } from './AppSafeArea';
+export { QuantityStepper } from './QuantityStepper';

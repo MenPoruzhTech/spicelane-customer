@@ -10,7 +10,9 @@ export const dimensions = {
   avatarSizeSmall: 32,
   avatarSizeMedium: 48,
   avatarSizeLarge: 64,
+  cuisineImageSize: 72,
   foodCardImageSize: 120,
+  offerBannerHeight: 168,
   minTouchTarget: 44,
 } as const;
 

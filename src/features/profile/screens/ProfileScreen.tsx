@@ -1,0 +1,117 @@
+import React from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { BrandHeader } from '@/components/layout/BrandHeader';
+import { AppIcon } from '@/components/icons';
+import { AppText } from '@/components/common/AppText';
+import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
+import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { PROFILE_MENU_ITEMS } from '../constants/mockProfile';
+import { ProfileMenuList } from '../components/ProfileMenuList';
+import { ProfileUserCard } from '../components/ProfileUserCard';
+import { useProfile } from '../hooks/useProfile';
+import type { ProfileMenuItem } from '../types/profile';
+import type { AppStackParamList } from '@/types';
+import { colors, radius, shadows, spacing } from '@/design-system';
+
+export function ProfileScreen() {
+  const insets = useSafeAreaInsets();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const { signOut } = useAuthSession();
+  const { openOrders } = useMainTabsNavigation();
+  const { profile, refresh } = useProfile();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
+
+  const handleMenuPress = (item: ProfileMenuItem) => {
+    switch (item.id) {
+      case 'orders':
+        openOrders();
+        break;
+      case 'help':
+        navigation.navigate('HelpSupport');
+        break;
+      case 'settings':
+        navigation.navigate('PersonalInformation');
+        break;
+      case 'addresses':
+        Alert.alert('Saved Addresses', 'Address management is coming soon.');
+        break;
+      case 'offers':
+        Alert.alert('Offers & Coupons', 'Offers will appear here soon.');
+        break;
+    }
+  };
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={styles.header}>
+        <BrandHeader
+          avatarSource={profile?.avatarSource}
+          onAvatarPress={() => navigation.navigate('PersonalInformation')}
+        />
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        {profile ? (
+          <ProfileUserCard
+            profile={profile}
+            onPress={() => navigation.navigate('PersonalInformation')}
+          />
+        ) : null}
+
+        <ProfileMenuList
+          items={PROFILE_MENU_ITEMS}
+          onItemPress={handleMenuPress}
+        />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Logout"
+          onPress={signOut}
+          style={[styles.logoutCard, shadows.small]}
+        >
+          <AppIcon name="logout" color={colors.primary} size={20} />
+          <AppText variant="labelLarge" color={colors.primary}>
+            Logout
+          </AppText>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  header: {
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.lg,
+  },
+  logoutCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    paddingVertical: spacing.lg,
+  },
+});
