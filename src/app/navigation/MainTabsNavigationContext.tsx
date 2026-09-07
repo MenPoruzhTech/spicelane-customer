@@ -1,12 +1,11 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
 import type { MainTabName } from './MainTabBar';
 
 interface MainTabsNavigationContextValue {
   activeTab: MainTabName;
   setActiveTab: (tab: MainTabName) => void;
-  trackedOrderId: string | null;
   openCart: () => void;
-  openOrders: (orderId?: string) => void;
+  openOrders: () => void;
 }
 
 const MainTabsNavigationContext =
@@ -21,22 +20,14 @@ export function MainTabsNavigationProvider({
   setActiveTab: (tab: MainTabName) => void;
   children: React.ReactNode;
 }) {
-  const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null);
-
   const value = useMemo(
     () => ({
       activeTab,
       setActiveTab,
-      trackedOrderId,
       openCart: () => setActiveTab('Cart'),
-      openOrders: (orderId?: string) => {
-        if (orderId) {
-          setTrackedOrderId(orderId);
-        }
-        setActiveTab('Orders');
-      },
+      openOrders: () => setActiveTab('Orders'),
     }),
-    [activeTab, setActiveTab, trackedOrderId],
+    [activeTab, setActiveTab],
   );
 
   return (

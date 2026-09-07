@@ -18,7 +18,7 @@ export function OrderConfirmationScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute<OrderConfirmationRoute>();
-  const { setActiveTab, openOrders } = useMainTabsNavigation();
+  const { setActiveTab } = useMainTabsNavigation();
 
   const { orderId, estimatedDelivery } = route.params;
 
@@ -28,8 +28,7 @@ export function OrderConfirmationScreen() {
   };
 
   const trackOrder = () => {
-    openOrders(orderId);
-    navigation.navigate('MainTabs');
+    navigation.replace('OrderTracking', { orderId });
   };
 
   return (

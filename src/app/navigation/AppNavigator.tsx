@@ -8,8 +8,12 @@ import type { MainTabName } from './MainTabBar';
 import { SearchResultsScreen } from '@/features/search/screens/SearchResultsScreen';
 import { FoodDetailModal } from '@/features/menu/screens/FoodDetailModal';
 import { OrderConfirmationScreen } from '@/features/order/screens/OrderConfirmationScreen';
+import { OrderTrackingScreen } from '@/features/orders/screens/OrderTrackingScreen';
 import { PersonalInformationScreen } from '@/features/profile/screens/PersonalInformationScreen';
 import { HelpSupportScreen } from '@/features/profile/screens/HelpSupportScreen';
+import { FavouritesScreen } from '@/features/favourites/screens/FavouritesScreen';
+import { OffersScreen } from '@/features/offers/screens/OffersScreen';
+import { SavedAddressesScreen } from '@/features/addresses/screens/SavedAddressesScreen';
 import type { AppStackParamList } from '@/types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -35,11 +39,15 @@ export function AppNavigator() {
           name="OrderConfirmation"
           component={OrderConfirmationScreen}
         />
+        <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
         <Stack.Screen
           name="PersonalInformation"
           component={PersonalInformationScreen}
         />
         <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
+        <Stack.Screen name="Favourites" component={FavouritesScreen} />
+        <Stack.Screen name="Offers" component={OffersScreen} />
+        <Stack.Screen name="SavedAddresses" component={SavedAddressesScreen} />
       </Stack.Navigator>
     </MainTabsNavigationProvider>
   );

@@ -12,8 +12,8 @@ export const MOCK_USER_PROFILE: UserProfile = {
 
 export const PROFILE_MENU_ITEMS: ProfileMenuItem[] = [
   { id: 'orders', label: 'My Orders', icon: 'orders' },
+  { id: 'favourites', label: 'Favourites', icon: 'heart' },
   { id: 'addresses', label: 'Saved Addresses', icon: 'pin' },
   { id: 'offers', label: 'Offers & Coupons', icon: 'tag' },
   { id: 'help', label: 'Help & Support', icon: 'headset' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
 ];

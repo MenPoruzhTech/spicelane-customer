@@ -1,27 +1,43 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BrandHeader } from '@/components/layout/BrandHeader';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
+import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { EmptyState } from '@/components/feedback/EmptyState';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
-import { OrderMapCard } from '../components/OrderMapCard';
-import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
-import { useOrderTracking } from '../hooks/useOrderTracking';
+import { CurrentOrderCard } from '../components/CurrentOrderCard';
+import { PastOrderCard } from '../components/PastOrderCard';
+import { useOrdersOverview } from '../hooks/useOrdersOverview';
+import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
 export function OrdersScreen() {
   const insets = useSafeAreaInsets();
-  const { trackedOrderId, setActiveTab } = useMainTabsNavigation();
-  const { order } = useOrderTracking(trackedOrderId);
+  const navigation =
+    useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const { overview } = useOrdersOverview();
+
+  const hasOrders =
+    Boolean(overview?.currentOrder) ||
+    Boolean(overview?.previousOrders.length);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.header}>
-        <BrandHeader onAvatarPress={() => setActiveTab('Profile')} />
+        <ScreenTitleHeader title="My Orders" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Help"
+          onPress={() => navigation.navigate('HelpSupport')}
+          style={styles.helpButton}
+        >
+          <AppIcon name="question" color={colors.textOnPrimary} size={18} />
+        </Pressable>
       </View>
 
-      {!order ? (
+      {!hasOrders || !overview ? (
         <EmptyState
           title="No orders yet"
           description="Your upcoming and past orders will show up here."
@@ -31,22 +47,58 @@ export function OrdersScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
         >
-          <AppText variant="headingLarge" color={colors.textPrimary}>
-            Order {order.orderId}
-          </AppText>
+          {overview.currentOrder ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <AppText variant="labelLarge" color={colors.textPrimary}>
+                  CURRENT ORDER
+                </AppText>
+                <View style={styles.activeBadge}>
+                  <AppText variant="labelSmall" color={colors.primary}>
+                    ACTIVE
+                  </AppText>
+                </View>
+              </View>
+              <CurrentOrderCard
+                order={overview.currentOrder}
+                onCancel={() =>
+                  Alert.alert(
+                    'Cancel Order',
+                    'Cancel requests will be available once order APIs are connected.',
+                  )
+                }
+                onTrack={() =>
+                  navigation.navigate('OrderTracking', {
+                    orderId: overview.currentOrder!.orderId,
+                  })
+                }
+              />
+            </View>
+          ) : null}
 
-          <View style={styles.badge}>
-            <AppText variant="labelMedium" color={colors.textSecondary}>
-              ARRIVING IN {order.arrivingInMinutes} MINS
+          <View style={styles.section}>
+            <AppText variant="labelLarge" color={colors.textPrimary}>
+              PREVIOUS ORDERS
             </AppText>
+            {overview.previousOrders.map(order => (
+              <PastOrderCard
+                key={order.orderId}
+                order={order}
+                onViewDetails={() =>
+                  Alert.alert(
+                    'Order Details',
+                    `Details for ${order.orderId} will open here.`,
+                  )
+                }
+                onReorder={() =>
+                  Alert.alert(
+                    'Reorder',
+                    `${order.primaryItemName} will be added to cart soon.`,
+                  )
+                }
+              />
+            ))}
           </View>
-
-          <OrderMapCard
-            destinationLabel={order.destinationLabel}
-            estimatedArrival={order.estimatedArrival}
-          />
-
-          <OrderStatusTimeline steps={order.statusSteps} />
         </ScrollView>
       )}
     </View>
@@ -61,17 +113,36 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  helpButton: {
+    position: 'absolute',
+    right: spacing.lg,
+    width: 36,
+    height: 36,
+    borderRadius: radius.round,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxxl,
-    gap: spacing.lg,
+    gap: spacing.xl,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+  section: {
+    gap: spacing.md,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  activeBadge: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
 });

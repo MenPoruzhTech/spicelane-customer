@@ -8,7 +8,7 @@ export interface UserProfile {
 }
 
 export interface ProfileMenuItem {
-  id: 'orders' | 'addresses' | 'offers' | 'help' | 'settings';
+  id: 'orders' | 'addresses' | 'offers' | 'favourites' | 'help';
   label: string;
-  icon: 'orders' | 'pin' | 'tag' | 'headset' | 'settings';
+  icon: 'orders' | 'pin' | 'tag' | 'heart' | 'headset';
 }

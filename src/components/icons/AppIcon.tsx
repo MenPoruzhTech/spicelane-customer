@@ -27,7 +27,16 @@ export type AppIconName =
   | 'chat'
   | 'scooter'
   | 'pencil'
-  | 'headset';
+  | 'headset'
+  | 'close'
+  | 'refresh'
+  | 'heart'
+  | 'trash'
+  | 'briefcase'
+  | 'question'
+  | 'copy'
+  | 'crosshair'
+  | 'clock';
 
 interface AppIconProps {
   name: AppIconName;
@@ -87,6 +96,24 @@ export function AppIcon({ name, color, size = 24 }: AppIconProps) {
       return <PencilIcon color={color} size={size} />;
     case 'headset':
       return <HeadsetIcon color={color} size={size} />;
+    case 'close':
+      return <CloseIcon color={color} size={size} />;
+    case 'refresh':
+      return <RefreshIcon color={color} size={size} />;
+    case 'heart':
+      return <HeartIcon color={color} size={size} />;
+    case 'trash':
+      return <TrashIcon color={color} size={size} />;
+    case 'briefcase':
+      return <BriefcaseIcon color={color} size={size} />;
+    case 'question':
+      return <QuestionIcon color={color} size={size} />;
+    case 'copy':
+      return <CopyIcon color={color} size={size} />;
+    case 'crosshair':
+      return <CrosshairIcon color={color} size={size} />;
+    case 'clock':
+      return <ClockIcon color={color} size={size} />;
   }
 }
 
@@ -703,6 +730,199 @@ function HeadsetIcon({ color, size }: { color: string; size: number }) {
             height: size * 0.22,
             borderRadius: 3,
             backgroundColor: color,
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+function CloseIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <Text style={{ color, fontSize: size * 0.85, lineHeight: size, fontWeight: '700' }}>
+        ×
+      </Text>
+    </View>
+  );
+}
+
+function RefreshIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <View
+        style={{
+          width: size * 0.55,
+          height: size * 0.55,
+          borderRadius: size,
+          borderWidth: 2,
+          borderColor: color,
+          borderTopColor: 'transparent',
+        }}
+      />
+    </View>
+  );
+}
+
+function HeartIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <Text style={{ color, fontSize: size * 0.9, lineHeight: size }}>♥</Text>
+    </View>
+  );
+}
+
+function TrashIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <View
+        style={{
+          width: size * 0.42,
+          height: size * 0.48,
+          borderWidth: 2,
+          borderColor: color,
+          borderRadius: 2,
+          marginTop: size * 0.08,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.12,
+          width: size * 0.55,
+          height: 2,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function BriefcaseIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <View
+        style={{
+          width: size * 0.62,
+          height: size * 0.42,
+          borderWidth: 2,
+          borderColor: color,
+          borderRadius: 3,
+          marginTop: size * 0.1,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.12,
+          width: size * 0.28,
+          height: size * 0.16,
+          borderWidth: 2,
+          borderBottomWidth: 0,
+          borderColor: color,
+          borderTopLeftRadius: 3,
+          borderTopRightRadius: 3,
+        }}
+      />
+    </View>
+  );
+}
+
+function QuestionIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <Text style={{ color, fontSize: size * 0.78, fontWeight: '700', lineHeight: size }}>
+        ?
+      </Text>
+    </View>
+  );
+}
+
+function CopyIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <View
+        style={{
+          width: size * 0.42,
+          height: size * 0.5,
+          borderWidth: 2,
+          borderColor: color,
+          borderRadius: 2,
+          marginLeft: size * 0.08,
+          marginTop: size * 0.08,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          width: size * 0.42,
+          height: size * 0.5,
+          borderWidth: 2,
+          borderColor: color,
+          borderRadius: 2,
+          left: size * 0.18,
+          top: size * 0.12,
+          backgroundColor: colors.surface,
+        }}
+      />
+    </View>
+  );
+}
+
+function CrosshairIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <View
+        style={{
+          width: size * 0.55,
+          height: size * 0.55,
+          borderRadius: size,
+          borderWidth: 2,
+          borderColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          width: 2,
+          height: size * 0.7,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          width: size * 0.7,
+          height: 2,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
+function ClockIcon({ color, size }: { color: string; size: number }) {
+  return (
+    <View style={[styles.center, { width: size, height: size }]}>
+      <View
+        style={{
+          width: size * 0.7,
+          height: size * 0.7,
+          borderRadius: size,
+          borderWidth: 2,
+          borderColor: color,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View style={{ width: 2, height: size * 0.22, backgroundColor: color, marginBottom: -2 }} />
+        <View
+          style={{
+            width: size * 0.18,
+            height: 2,
+            backgroundColor: color,
+            marginLeft: size * 0.1,
+            marginTop: -2,
           }}
         />
       </View>

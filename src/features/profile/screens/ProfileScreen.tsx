@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -35,17 +35,17 @@ export function ProfileScreen() {
       case 'orders':
         openOrders();
         break;
+      case 'favourites':
+        navigation.navigate('Favourites');
+        break;
       case 'help':
         navigation.navigate('HelpSupport');
         break;
-      case 'settings':
-        navigation.navigate('PersonalInformation');
-        break;
       case 'addresses':
-        Alert.alert('Saved Addresses', 'Address management is coming soon.');
+        navigation.navigate('SavedAddresses');
         break;
       case 'offers':
-        Alert.alert('Offers & Coupons', 'Offers will appear here soon.');
+        navigation.navigate('Offers');
         break;
     }
   };

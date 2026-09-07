@@ -12,8 +12,12 @@ export type AppStackParamList = {
   SearchResults: { query: string };
   FoodDetail: { dishId: string };
   OrderConfirmation: { orderId: string; estimatedDelivery: string };
+  OrderTracking: { orderId: string };
   PersonalInformation: undefined;
   HelpSupport: undefined;
+  Favourites: undefined;
+  Offers: undefined;
+  SavedAddresses: undefined;
 };
 
 export type RootStackParamList = {
