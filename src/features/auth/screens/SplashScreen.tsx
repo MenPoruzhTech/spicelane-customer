@@ -1,26 +1,37 @@
 import React, { useEffect } from 'react';
-import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppText } from '@/components/common/AppText';
 import { images } from '@/assets';
 import { colors, spacing } from '@/design-system';
+import { useAuthSession } from '../context/AuthSessionContext';
 import type { AuthStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Splash'>;
 
-const SPLASH_DURATION_MS = 2500;
+const SPLASH_DURATION_MS = 1800;
 
 export function SplashScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const logoWidth = Math.min(width * 0.62, 280);
+  const { status } = useAuthSession();
 
   useEffect(() => {
+    if (status === 'hydrating' || status === 'authenticated') {
+      return;
+    }
+
     const timer = setTimeout(() => {
       navigation.replace('Onboarding');
     }, SPLASH_DURATION_MS);
 
     return () => clearTimeout(timer);
-  }, [navigation]);
+  }, [navigation, status]);
 
   return (
     <View style={styles.container}>

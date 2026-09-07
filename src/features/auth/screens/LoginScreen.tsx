@@ -15,10 +15,8 @@ import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
 import { images } from '@/assets';
 import { colors, spacing } from '@/design-system';
-import {
-  formatIndianPhoneNumber,
-  isValidIndianPhoneNumber,
-} from '@/utils/formatPhoneNumber';
+import { formatIndianPhoneNumber } from '@/utils/formatPhoneNumber';
+import { useLogin } from '../hooks/useLogin';
 import type { AuthStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -28,23 +26,29 @@ export function LoginScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const logoWidth = Math.min(width * 0.5, 220);
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [error, setError] = useState('');
+  const { isSubmitting, error, clearError, submitPhone } = useLogin();
 
   const handlePhoneChange = (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 10);
     setPhoneNumber(digits);
     if (error) {
-      setError('');
+      clearError();
     }
   };
 
-  const handleContinue = () => {
-    if (!isValidIndianPhoneNumber(phoneNumber)) {
-      setError('Enter a valid 10-digit mobile number');
+  const handleContinue = async () => {
+    const result = await submitPhone(phoneNumber);
+    if (!result) {
       return;
     }
 
-    navigation.navigate('OtpVerification', { phoneNumber });
+    navigation.navigate('OtpVerification', {
+      phoneNumber,
+      verificationToken: result.verificationToken,
+      ...(typeof __DEV__ !== 'undefined' && __DEV__ && result.debugOtp
+        ? { debugOtp: result.debugOtp }
+        : {}),
+    });
   };
 
   return (
@@ -107,6 +111,8 @@ export function LoginScreen({ navigation }: Props) {
           <AppButton
             title="Continue"
             fullWidth
+            loading={isSubmitting}
+            disabled={isSubmitting}
             onPress={handleContinue}
             style={styles.button}
           />

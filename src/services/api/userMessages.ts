@@ -1,0 +1,38 @@
+const DEFAULT_MESSAGE = 'Something went wrong. Please try again.';
+
+const SERVER_CODE_MESSAGES: Record<string, string> = {
+  OTP_INVALID: 'That code is incorrect. Please try again.',
+  OTP_EXPIRED: 'That code has expired. Request a new one.',
+  SESSION_REVOKED: 'Your session has ended. Please sign in again.',
+  UNAUTHORIZED: 'Please sign in again to continue.',
+  FORBIDDEN: 'You do not have permission to do that.',
+  NOT_FOUND: 'We could not find what you were looking for.',
+  VALIDATION_ERROR: 'Please check your details and try again.',
+  NETWORK_ERROR: 'No internet connection. Check your network and try again.',
+  TIMEOUT: 'The request timed out. Please try again.',
+  SERVER_ERROR: 'Something went wrong on our side. Please try again.',
+};
+
+export function toUserFacingMessage(
+  serverCode?: string,
+  serverMessage?: string,
+): string {
+  const code = (serverCode ?? '').toUpperCase();
+  if (code && SERVER_CODE_MESSAGES[code]) {
+    return SERVER_CODE_MESSAGES[code];
+  }
+
+  if (serverMessage && !looksTechnical(serverMessage)) {
+    return serverMessage;
+  }
+
+  return DEFAULT_MESSAGE;
+}
+
+function looksTechnical(message: string): boolean {
+  return (
+    /axios|fetch|ECONNREFUSED|ENOTFOUND|status code|TypeError|stack/i.test(
+      message,
+    ) || message.length > 180
+  );
+}

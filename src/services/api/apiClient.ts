@@ -1,11 +1,95 @@
 import { apiConfig } from './apiConfig';
+import { parseServerEnvelope } from './envelope';
 import {
   getAuthHeaders,
   normalizeFetchError,
-  normalizeHttpError,
+  notifySessionRevoked,
 } from './interceptors';
-import type { RequestConfig, ApiResponse } from './types';
+import type { RequestConfig } from './types';
 import type { Result } from '@/types';
+import { secureStorage } from '@/services/storage';
+import { SESSION_KEYS } from '@/services/session/sessionKeys';
+
+type TokenPair = {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn?: string;
+  sessionId?: string;
+};
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function readRefreshToken(): Promise<string | null> {
+  return secureStorage.getSecureItem(SESSION_KEYS.refreshToken);
+}
+
+async function persistTokens(tokens: TokenPair): Promise<void> {
+  await secureStorage.setSecureItem(
+    SESSION_KEYS.accessToken,
+    tokens.accessToken,
+  );
+  await secureStorage.setSecureItem(
+    SESSION_KEYS.refreshToken,
+    tokens.refreshToken,
+  );
+  if (tokens.sessionId) {
+    await secureStorage.setSecureItem(SESSION_KEYS.sessionId, tokens.sessionId);
+  }
+}
+
+async function tryRefreshAccessToken(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+
+  refreshInFlight = (async () => {
+    const refreshToken = await readRefreshToken();
+    if (!refreshToken) {
+      return false;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      apiConfig.timeout,
+    );
+
+    try {
+      const response = await fetch(
+        `${apiConfig.baseUrl}/customer/v1/refresh`,
+        {
+          method: 'POST',
+          headers: { ...apiConfig.headers },
+          body: JSON.stringify({ refreshToken }),
+          signal: controller.signal,
+        },
+      );
+      clearTimeout(timeoutId);
+
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
+
+      const parsed = parseServerEnvelope<TokenPair>(body, response.status);
+      if (!parsed.ok || !parsed.data?.accessToken || !parsed.data?.refreshToken) {
+        return false;
+      }
+
+      await persistTokens(parsed.data);
+      return true;
+    } catch {
+      clearTimeout(timeoutId);
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
 
 class ApiClient {
   private baseUrl: string;
@@ -23,13 +107,14 @@ class ApiClient {
     path: string,
     body?: unknown,
     config?: RequestConfig,
+    isRetry = false,
   ): Promise<Result<T>> {
     const controller = new AbortController();
     const timeout = config?.timeout ?? this.defaultTimeout;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
-      const authHeaders = await getAuthHeaders();
+      const authHeaders = config?.skipAuth ? {} : await getAuthHeaders();
       const response = await fetch(`${this.baseUrl}${path}`, {
         method,
         headers: {
@@ -43,23 +128,35 @@ class ApiClient {
 
       clearTimeout(timeoutId);
 
-      if (!response.ok) {
-        let errorMessage: string | undefined;
-        try {
-          const errorBody = await response.json();
-          errorMessage = errorBody?.message;
-        } catch {
-          // Response body is not JSON
-        }
-        return {
-          success: false,
-          error: normalizeHttpError(response.status, errorMessage),
-        };
+      let responseBody: unknown;
+      try {
+        responseBody = await response.json();
+      } catch {
+        responseBody = null;
       }
 
-      const data = (await response.json()) as T;
-      const result: ApiResponse<T> = { data, status: response.status };
-      return { success: true, data: result.data };
+      const parsed = parseServerEnvelope<T>(responseBody, response.status);
+
+      if (
+        !parsed.ok &&
+        parsed.error.code === 'UNAUTHORIZED' &&
+        !config?.skipAuth &&
+        !config?.skipRefresh &&
+        !isRetry
+      ) {
+        const refreshed = await tryRefreshAccessToken();
+        if (refreshed) {
+          return this.request<T>(method, path, body, config, true);
+        }
+        await notifySessionRevoked();
+        return { success: false, error: parsed.error };
+      }
+
+      if (!parsed.ok) {
+        return { success: false, error: parsed.error };
+      }
+
+      return { success: true, data: parsed.data };
     } catch (error) {
       clearTimeout(timeoutId);
       return { success: false, error: normalizeFetchError(error) };

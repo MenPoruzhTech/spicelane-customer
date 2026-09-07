@@ -4,7 +4,11 @@ export type AuthStackParamList = {
   Splash: undefined;
   Onboarding: undefined;
   Login: undefined;
-  OtpVerification: { phoneNumber: string };
+  OtpVerification: {
+    phoneNumber: string;
+    verificationToken: string;
+    debugOtp?: string;
+  };
 };
 
 export type AppStackParamList = {
