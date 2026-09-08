@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -7,8 +7,7 @@ import { AppTopHeader } from '@/components/layout/AppTopHeader';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
-import { useDeliveryAddressSelection } from '@/features/addresses/context/DeliveryAddressContext';
-import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
+import { useHomeDeliveryLocation } from '@/features/addresses/hooks/useHomeDeliveryLocation';
 import { SearchFieldWithDropdown } from '@/features/search/components/SearchFieldWithDropdown';
 import type { DishSummary } from '@/features/catalog/types/dish';
 import { colors, spacing } from '@/design-system';
@@ -20,57 +19,21 @@ import { OfferBanner } from '../components/OfferBanner';
 import { RecommendedFoodCard } from '../components/RecommendedFoodCard';
 import { BestSellerCard } from '../components/BestSellerCard';
 import { useHomeFeed } from '../hooks/useHomeFeed';
-import type { DeliveryLocation, HomeDish } from '../types/home';
+import type { HomeDish } from '../types/home';
 
 export function HomeScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const insets = useSafeAreaInsets();
   const { status, data, error, retry } = useHomeFeed();
-  const { selectedAddressId, setSelectedAddressId } =
-    useDeliveryAddressSelection();
-  const { addresses, refresh: refreshAddresses } = useSavedAddresses();
+  const { location } = useHomeDeliveryLocation();
   const [query, setQuery] = useState('');
 
   useFocusEffect(
     useCallback(() => {
       setQuery('');
-      void refreshAddresses({ silent: true });
-    }, [refreshAddresses]),
+    }, []),
   );
-
-  const selectedAddress = useMemo(() => {
-    if (addresses.length === 0) {
-      return null;
-    }
-    return (
-      addresses.find(address => address.id === selectedAddressId) ??
-      addresses.find(address => address.isDefault) ??
-      addresses[0]
-    );
-  }, [addresses, selectedAddressId]);
-
-  useEffect(() => {
-    if (!selectedAddress) {
-      return;
-    }
-    if (selectedAddress.id !== selectedAddressId) {
-      setSelectedAddressId(selectedAddress.id);
-    }
-  }, [selectedAddress, selectedAddressId, setSelectedAddressId]);
-
-  const location = useMemo((): DeliveryLocation => {
-    if (!selectedAddress) {
-      return {
-        label: 'Add address',
-        address: 'Tap to choose delivery location',
-      };
-    }
-    return {
-      label: selectedAddress.label,
-      address: selectedAddress.addressLine,
-    };
-  }, [selectedAddress]);
 
 
   const openFoodDetail = useCallback(

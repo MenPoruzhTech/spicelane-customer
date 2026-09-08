@@ -1,6 +1,6 @@
 # Phase E — Permissions, FCM Register & Track Map (static)
 
-**Status:** Proposed  
+**Status:** Implemented  
 **Date:** 2026-09-08  
 **Depends on:** Phase A (auth + `deviceId`), Phase D (order tracking screen)
 
@@ -41,14 +41,14 @@
 
 ## Done when
 
-- [ ] Notification permission requested strictly; FCM token registered/removed against server when Firebase is configured  
-- [ ] Location permission requested strictly; current coords available to the app when granted  
-- [ ] Track Order shows Google Map centered on delivery address pin  
-- [ ] Screen → Hook → Service → `apiClient` for FCM; no HTTP in UI; rules for permissions respected  
+- [x] Notification permission requested strictly; FCM token registered/removed against server when Firebase is configured  
+- [x] Location permission requested strictly; current coords available to the app when granted  
+- [x] Track Order shows Google Map centered on delivery address pin  
+- [x] Screen → Hook → Service → `apiClient` for FCM; no HTTP in UI; rules for permissions respected  
 
 ## Implementation order (when approved)
 
-1. Native deps + env (Firebase, maps, permissions)  
-2. Notification permission + FCM service + login/logout hooks  
-3. Location permission + `getCurrentPosition` helper  
-4. Replace Track Order placeholder with `react-native-maps` + delivery marker  
+1. Native deps + env (Firebase, maps, permissions) ✅  
+2. Notification permission + FCM service + login/logout hooks ✅  
+3. Location permission + `getCurrentPosition` helper ✅  
+4. Replace Track Order placeholder with `react-native-maps` + delivery marker ✅  

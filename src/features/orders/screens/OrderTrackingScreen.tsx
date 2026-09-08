@@ -16,6 +16,7 @@ import { LoadingState } from '@/components/feedback/LoadingState';
 import { OrderMapCard } from '../components/OrderMapCard';
 import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
 import { useOrderTracking } from '../hooks/useOrderTracking';
+import { useTrackOrderLocation } from '../hooks/useTrackOrderLocation';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
@@ -35,6 +36,7 @@ export function OrderTrackingScreen() {
     retry,
     cancelTrackedOrder,
   } = useOrderTracking(route.params.orderId);
+  useTrackOrderLocation();
 
   useFocusEffect(
     useCallback(() => {
@@ -87,6 +89,8 @@ export function OrderTrackingScreen() {
           <OrderMapCard
             destinationLabel={order.destinationLabel}
             estimatedArrival={order.estimatedArrival}
+            latitude={order.destinationLatitude}
+            longitude={order.destinationLongitude}
           />
 
           <OrderStatusTimeline steps={order.statusSteps} />

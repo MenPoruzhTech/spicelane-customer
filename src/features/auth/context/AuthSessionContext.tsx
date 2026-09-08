@@ -16,6 +16,11 @@ import {
   loadPersistedSession,
   saveSession,
 } from '@/services/session/sessionStore';
+import {
+  registerFcmTokenWithServer,
+  removeFcmTokenFromServer,
+  syncFcmTokenIfPermitted,
+} from '@/services/fcm/fcmService';
 import * as authService from '../services/authService';
 import type { AuthTokens, AuthUserSummary } from '../types/auth';
 
@@ -74,6 +79,7 @@ export function AuthSessionProvider({
       if (meResult.success) {
         setUser(meResult.data);
         setStatus('authenticated');
+        void syncFcmTokenIfPermitted();
         return;
       }
 
@@ -84,6 +90,7 @@ export function AuthSessionProvider({
 
       // Offline / transient: keep local session for now
       setStatus('authenticated');
+      void syncFcmTokenIfPermitted();
     })();
 
     return () => {
@@ -96,12 +103,13 @@ export function AuthSessionProvider({
     await saveSession(tokens);
     setUser(tokens.user);
     setStatus('authenticated');
-    // TODO: register FCM after Firebase approval
-    await authService.registerFcmTokenPlaceholder();
+    // Strict: notification permission + FCM register after successful login
+    void registerFcmTokenWithServer();
   }, []);
 
   const signOut = useCallback(async () => {
     try {
+      await removeFcmTokenFromServer();
       await authService.logoutSession();
     } catch {
       // Best-effort logout; always clear local session

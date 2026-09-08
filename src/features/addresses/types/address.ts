@@ -1,4 +1,4 @@
-export type AddressLabel = 'Home' | 'Work' | 'Other';
+export type AddressLabel = 'Home' | 'Work' | 'Other' | 'Current';
 
 export interface SavedAddress {
   id: string;

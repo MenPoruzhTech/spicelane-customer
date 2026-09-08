@@ -12,6 +12,7 @@ import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
+import { getCurrentCoordinates } from '@/services/location/locationService';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
 import type { AddressLabel } from '../types/address';
@@ -47,6 +48,19 @@ export function AddAddressScreen({ navigation }: Props) {
 
     setSaving(true);
     setError('');
+
+    const location = await getCurrentCoordinates();
+    if (!location.success) {
+      setSaving(false);
+      setError(
+        location.reason === 'permission_denied' ||
+          location.reason === 'permission_blocked'
+          ? 'Location permission is required to save this address on the map.'
+          : 'Unable to read your location. Try again.',
+      );
+      return;
+    }
+
     const saved = await saveAddress({
       label,
       addressLine1: addressLine1.trim(),
@@ -54,8 +68,8 @@ export function AddAddressScreen({ navigation }: Props) {
       city: city.trim(),
       state: state.trim(),
       postalCode: postalCode.trim(),
-      latitude: 12.97,
-      longitude: 77.59,
+      latitude: location.coords.latitude,
+      longitude: location.coords.longitude,
       isDefault: true,
     });
     setSaving(false);

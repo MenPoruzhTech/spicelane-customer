@@ -73,10 +73,3 @@ export async function getMe(): Promise<Result<AuthUserSummary>> {
   }
   return { success: true, data: normalizeAuthUser(result.data) };
 }
-
-/**
- * TODO(Phase later): register FCM via POST /customer/v1/fcm-token after Firebase approval.
- */
-export async function registerFcmTokenPlaceholder(): Promise<void> {
-  return;
-}

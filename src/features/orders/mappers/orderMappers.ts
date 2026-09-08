@@ -278,6 +278,10 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     .filter(Boolean)
     .join(' · ') || 'Delivery address';
 
+  const lat = Number(address?.latitude);
+  const lng = Number(address?.longitude);
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+
   return {
     orderId: displayId(order),
     internalId: order.id,
@@ -289,6 +293,8 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
         ? 'Delivered'
         : 'About 25–35 mins',
     destinationLabel,
+    destinationLatitude: hasCoords ? lat : null,
+    destinationLongitude: hasCoords ? lng : null,
     statusSteps,
     canCancel: canCancelOrderStatus(order.status),
   };

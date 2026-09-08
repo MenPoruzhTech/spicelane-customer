@@ -11,7 +11,7 @@ import type {
 const BASE = '/customer/v1/addresses';
 
 function toLabel(raw: string): AddressLabel {
-  if (raw === 'Home' || raw === 'Work' || raw === 'Other') {
+  if (raw === 'Home' || raw === 'Work' || raw === 'Other' || raw === 'Current') {
     return raw;
   }
   return 'Other';

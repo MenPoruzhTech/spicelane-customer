@@ -44,6 +44,8 @@ export interface ApiOrderAddress {
   city?: string;
   state?: string;
   postalCode?: string;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }
 
 export interface ApiOrderStatusHistory {

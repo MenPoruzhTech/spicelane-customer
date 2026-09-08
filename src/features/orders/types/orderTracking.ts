@@ -24,6 +24,8 @@ export interface TrackedOrder {
   arrivingInMinutes: number;
   estimatedArrival: string;
   destinationLabel: string;
+  destinationLatitude: number | null;
+  destinationLongitude: number | null;
   statusSteps: OrderStatusStep[];
   canCancel: boolean;
 }

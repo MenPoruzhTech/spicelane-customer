@@ -1,4 +1,9 @@
 import { apiConfig } from './apiConfig';
+import {
+  isServiceOutageError,
+  markApiReachable,
+  markApiUnreachable,
+} from './apiAvailability';
 import { parseServerEnvelope } from './envelope';
 import {
   getAuthHeaders,
@@ -157,13 +162,29 @@ class ApiClient {
       }
 
       if (!parsed.ok) {
+        if (
+          !config?.skipAvailabilityTracking &&
+          isServiceOutageError(parsed.error)
+        ) {
+          markApiUnreachable();
+        }
         return { success: false, error: parsed.error };
       }
 
+      if (!config?.skipAvailabilityTracking) {
+        markApiReachable();
+      }
       return { success: true, data: parsed.data };
     } catch (error) {
       clearTimeout(timeoutId);
-      return { success: false, error: normalizeFetchError(error) };
+      const normalized = normalizeFetchError(error);
+      if (
+        !config?.skipAvailabilityTracking &&
+        isServiceOutageError(normalized)
+      ) {
+        markApiUnreachable();
+      }
+      return { success: false, error: normalized };
     }
   }
 
@@ -195,8 +216,12 @@ class ApiClient {
     return this.request<T>('PATCH', path, body, config);
   }
 
-  delete<T>(path: string, config?: RequestConfig): Promise<Result<T>> {
-    return this.request<T>('DELETE', path, undefined, config);
+  delete<T>(
+    path: string,
+    body?: unknown,
+    config?: RequestConfig,
+  ): Promise<Result<T>> {
+    return this.request<T>('DELETE', path, body, config);
   }
 }
 

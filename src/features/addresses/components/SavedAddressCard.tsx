@@ -33,6 +33,9 @@ function LabelIcon({
   if (label === 'Work') {
     return <Briefcase color={color} size={20} strokeWidth={2.2} />;
   }
+  if (label === 'Current') {
+    return <MapPin color={color} size={20} strokeWidth={2.2} />;
+  }
   return <MapPin color={color} size={20} strokeWidth={2.2} />;
 }
 
@@ -49,7 +52,12 @@ export function SavedAddressCard({
       ? colors.primary
       : address.label === 'Work'
         ? colors.secondary
-        : colors.textSecondary;
+        : address.label === 'Current'
+          ? colors.primary
+          : colors.textSecondary;
+
+  const title =
+    address.label === 'Current' ? 'Current location' : address.label;
 
   return (
     <Pressable
@@ -70,7 +78,7 @@ export function SavedAddressCard({
         <View style={styles.copy}>
           <View style={styles.labelRow}>
             <AppText variant="labelLarge" color={colors.textPrimary}>
-              {address.label}
+              {title}
             </AppText>
             {address.isDefault ? (
               <View style={styles.defaultBadge}>
