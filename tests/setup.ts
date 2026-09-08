@@ -42,6 +42,30 @@ jest.mock('react-native-keychain', () => ({
   resetGenericPassword: jest.fn(async () => true),
 }));
 
+jest.mock('react-native-svg', () => {
+  return {
+    __esModule: true,
+    default: 'Svg',
+    Svg: 'Svg',
+    Circle: 'Circle',
+    Path: 'Path',
+    G: 'G',
+    Rect: 'Rect',
+    Line: 'Line',
+  };
+});
+
+jest.mock('lucide-react-native', () => {
+  const React = require('react');
+  const Icon = () => React.createElement('Icon');
+  return new Proxy(
+    {},
+    {
+      get: () => Icon,
+    },
+  );
+});
+
 jest.mock('@react-native-community/netinfo', () => {
   return {
     addEventListener: () => () => undefined,

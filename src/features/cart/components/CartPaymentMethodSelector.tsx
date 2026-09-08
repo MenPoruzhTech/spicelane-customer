@@ -9,19 +9,25 @@ import {
 
 interface CartPaymentMethodSelectorProps {
   selectedMethodId: PaymentMethodId;
+  enabledMethodIds?: PaymentMethodId[];
   onSelect: (methodId: PaymentMethodId) => void;
 }
 
 export function CartPaymentMethodSelector({
   selectedMethodId,
+  enabledMethodIds,
   onSelect,
 }: CartPaymentMethodSelectorProps) {
+  const methods = PAYMENT_METHODS.filter(
+    method => !enabledMethodIds || enabledMethodIds.includes(method.id),
+  );
+
   return (
     <View style={styles.container}>
       <AppText variant="headingSmall" color={colors.textPrimary}>
         Payment Method
       </AppText>
-      {PAYMENT_METHODS.map(method => {
+      {methods.map(method => {
         const isSelected = method.id === selectedMethodId;
 
         return (

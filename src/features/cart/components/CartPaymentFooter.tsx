@@ -12,19 +12,26 @@ import {
 
 interface CartPaymentFooterProps {
   selectedMethodId: PaymentMethodId;
+  enabledMethodIds?: PaymentMethodId[];
   totalAmount: number;
+  loading?: boolean;
   onSelectMethod: (methodId: PaymentMethodId) => void;
   onPayPress: () => void;
 }
 
 export function CartPaymentFooter({
   selectedMethodId,
+  enabledMethodIds,
   totalAmount,
+  loading,
   onSelectMethod,
   onPayPress,
 }: CartPaymentFooterProps) {
   const [isPickerVisible, setIsPickerVisible] = useState(false);
   const selectedMethod = getPaymentMethod(selectedMethodId);
+  const methods = PAYMENT_METHODS.filter(
+    method => !enabledMethodIds || enabledMethodIds.includes(method.id),
+  );
 
   return (
     <>
@@ -58,11 +65,12 @@ export function CartPaymentFooter({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Pay ${formatCurrency(totalAmount)}`}
+          disabled={loading}
           onPress={onPayPress}
-          style={styles.payButton}
+          style={[styles.payButton, loading && styles.payButtonDisabled]}
         >
           <AppText variant="labelLarge" color={colors.textOnSecondary}>
-            Pay {formatCurrency(totalAmount)}
+            {loading ? 'Placing…' : `Pay ${formatCurrency(totalAmount)}`}
           </AppText>
         </Pressable>
       </View>
@@ -81,7 +89,7 @@ export function CartPaymentFooter({
             <AppText variant="headingSmall" color={colors.textPrimary}>
               Select Payment Method
             </AppText>
-            {PAYMENT_METHODS.map(method => {
+            {methods.map(method => {
               const isSelected = method.id === selectedMethodId;
 
               return (
@@ -149,6 +157,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+  },
+  payButtonDisabled: {
+    opacity: 0.6,
   },
   modalOverlay: {
     flex: 1,

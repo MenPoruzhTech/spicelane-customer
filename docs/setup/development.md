@@ -40,6 +40,7 @@ Required variables:
 | `APP_ENV`      | development / staging / production |
 | `API_BASE_URL` | Backend API base URL               |
 | `APP_VERSION`  | Application version string         |
+| `RESTAURANT_ID`| Single restaurant UUID or `RST-…`  |
 
 Optional variables:
 

@@ -1,45 +1,40 @@
 import type { Result } from '@/types';
 import type { DishSummary, FoodDetail } from '../types/dish';
-import { MOCK_DISHES, MOCK_FOOD_DETAILS } from './mockCatalog';
+import {
+  fetchMenuItemById,
+  searchCatalog,
+} from './catalogApi';
+import {
+  mapMenuItemToDishSummary,
+  mapMenuItemToFoodDetail,
+} from '../mappers/menuMappers';
 
-export function getAllDishes(): DishSummary[] {
-  return MOCK_DISHES;
-}
-
-export function getDishById(dishId: string): Result<FoodDetail> {
-  const dish = MOCK_FOOD_DETAILS[dishId];
-
-  if (!dish) {
-    return {
-      success: false,
-      error: {
-        code: 'NOT_FOUND',
-        message: 'This dish is no longer available.',
-      },
-    };
+export async function getDishById(
+  dishId: string,
+): Promise<Result<FoodDetail>> {
+  const result = await fetchMenuItemById(dishId);
+  if (!result.success) {
+    return result;
   }
-
-  return { success: true, data: dish };
+  return { success: true, data: mapMenuItemToFoodDetail(result.data) };
 }
 
-export function searchDishes(query: string): Result<DishSummary[]> {
-  const normalizedQuery = query.trim().toLowerCase();
-
+export async function searchDishes(
+  query: string,
+): Promise<Result<DishSummary[]>> {
+  const normalizedQuery = query.trim();
   if (!normalizedQuery) {
     return { success: true, data: [] };
   }
 
-  const results = MOCK_DISHES.filter(dish => {
-    const haystack = [
-      dish.name,
-      dish.description,
-      ...dish.categories,
-    ]
-      .join(' ')
-      .toLowerCase();
+  const result = await searchCatalog(normalizedQuery);
+  if (!result.success) {
+    return result;
+  }
 
-    return haystack.includes(normalizedQuery);
-  });
-
-  return { success: true, data: results };
+  const items = result.data.menuItems ?? [];
+  return {
+    success: true,
+    data: items.map(mapMenuItemToDishSummary),
+  };
 }

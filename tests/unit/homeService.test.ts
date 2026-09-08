@@ -1,40 +1,46 @@
 import { getDietaryLabel } from '@/features/home/utils/dietary';
-import { getHomeFeed } from '@/features/home/services/homeService';
+import {
+  mapMenuItemToFoodDetail,
+  mapMenuItemToHomeDish,
+  parseMoney,
+} from '@/features/catalog/mappers/menuMappers';
+import type { ApiMenuItem } from '@/features/catalog/types/api';
 
-describe('getHomeFeed', () => {
-  it('returns a successful home catalog with the sections from the approved design', () => {
-    const result = getHomeFeed();
+const sampleItem: ApiMenuItem = {
+  id: 'mit-1',
+  name: 'Butter Chicken',
+  description: 'Creamy tomato gravy',
+  imageUrl: 'https://cdn.example.com/butter.jpg',
+  price: '12.50',
+  isVeg: false,
+  category: { id: 'c1', name: 'Mains' },
+  variants: [
+    { id: 'v1', name: 'Regular', price: '12.50' },
+    { id: 'v2', name: 'Large', price: '15.00' },
+  ],
+  addons: [{ id: 'a1', name: 'Extra gravy', price: '2.00' }],
+};
 
-    expect(result.success).toBe(true);
-    if (!result.success) {
-      return;
-    }
-
-    expect(result.data.location.label).toBeTruthy();
-    expect(result.data.location.address).toBeTruthy();
-    expect(result.data.offer.title).toBeTruthy();
-    expect(result.data.offer.headline).toBeTruthy();
-    expect(result.data.cuisines.length).toBeGreaterThanOrEqual(4);
-    expect(result.data.popularDishes.length).toBeGreaterThanOrEqual(2);
-    expect(result.data.bestSellers.length).toBeGreaterThanOrEqual(2);
+describe('menuMappers', () => {
+  it('parses decimal money strings', () => {
+    expect(parseMoney('12.50')).toBe(12.5);
+    expect(parseMoney(10)).toBe(10);
   });
 
-  it('keeps dish prices as numbers for display formatting', () => {
-    const result = getHomeFeed();
+  it('maps menu items to home dishes', () => {
+    const dish = mapMenuItemToHomeDish(sampleItem);
+    expect(dish.id).toBe('mit-1');
+    expect(dish.price).toBe(12.5);
+    expect(dish.diet).toBe('nonveg');
+    expect(dish.image).toEqual({ uri: 'https://cdn.example.com/butter.jpg' });
+  });
 
-    expect(result.success).toBe(true);
-    if (!result.success) {
-      return;
-    }
-
-    const dishes = [...result.data.popularDishes, ...result.data.bestSellers];
-
-    dishes.forEach(dish => {
-      expect(typeof dish.price).toBe('number');
-      expect(dish.price).toBeGreaterThan(0);
-      expect(dish.name).toBeTruthy();
-      expect(dish.diet === 'veg' || dish.diet === 'nonveg').toBe(true);
-    });
+  it('maps variants to portion price modifiers relative to base price', () => {
+    const detail = mapMenuItemToFoodDetail(sampleItem);
+    expect(detail.portions[0].priceModifier).toBe(0);
+    expect(detail.portions[1].priceModifier).toBe(2.5);
+    expect(detail.addons[0].price).toBe(2);
+    expect(detail.categories).toEqual(['Mains']);
   });
 });
 

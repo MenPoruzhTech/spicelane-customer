@@ -38,6 +38,7 @@ function parseEnvironment(): EnvironmentConfig {
     firebaseProjectId: rawEnv.FIREBASE_PROJECT_ID?.trim() ?? '',
     sentryDsn: rawEnv.SENTRY_DSN?.trim() ?? '',
     appVersion: requireEnv('APP_VERSION', rawEnv.APP_VERSION),
+    restaurantId: requireEnv('RESTAURANT_ID', rawEnv.RESTAURANT_ID),
   };
 }
 

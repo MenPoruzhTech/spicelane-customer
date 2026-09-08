@@ -21,7 +21,8 @@ export type AppStackParamList = {
   HelpSupport: undefined;
   Favourites: undefined;
   Offers: undefined;
-  SavedAddresses: undefined;
+  SavedAddresses: { selectMode?: boolean } | undefined;
+  AddAddress: undefined;
 };
 
 export type RootStackParamList = {

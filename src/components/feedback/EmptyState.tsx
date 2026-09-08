@@ -11,7 +11,11 @@ interface EmptyStateProps {
 export function EmptyState({ title, description }: EmptyStateProps) {
   return (
     <View style={styles.container}>
-      <AppText variant="headingSmall" color={colors.textPrimary}>
+      <AppText
+        variant="headingMedium"
+        color={colors.textPrimary}
+        style={styles.title}
+      >
         {title}
       </AppText>
       {description ? (
@@ -32,10 +36,19 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxl,
+  },
+  title: {
+    textAlign: 'center',
+    includeFontPadding: false,
+    lineHeight: 32,
+    paddingVertical: spacing.sm,
   },
   description: {
     marginTop: spacing.sm,
     textAlign: 'center',
+    includeFontPadding: false,
+    lineHeight: 22,
   },
 });

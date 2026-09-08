@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CartPageHeader } from '@/components/layout/CartPageHeader';
 import { AppText } from '@/components/common/AppText';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { CartCouponsSection } from '../components/CartCouponsSection';
 import { CartDeliveryAddress } from '../components/CartDeliveryAddress';
@@ -18,14 +21,8 @@ import { CartItemCard } from '../components/CartItemCard';
 import { CartPaymentFooter } from '../components/CartPaymentFooter';
 import { CartPaymentMethodSelector } from '../components/CartPaymentMethodSelector';
 import { CartPaymentSummary } from '../components/CartPaymentSummary';
-import { CartUpsellSection } from '../components/CartUpsellSection';
-import { DEFAULT_DELIVERY_ADDRESS } from '../constants/deliveryAddress';
-import { MOCK_UPSELL_ITEMS } from '../constants/mockUpsell';
 import { useCart } from '../context/CartContext';
-import {
-  mapUpsellToCartInput,
-  useCartCheckout,
-} from '../hooks/useCartCheckout';
+import { useCartCheckout } from '../hooks/useCartCheckout';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing, typography } from '@/design-system';
 
@@ -34,26 +31,64 @@ export function CartScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { setActiveTab } = useMainTabsNavigation();
-  const { items, updateQuantity, addItem, clearCart } = useCart();
+  const { items, updateQuantity, status, error, refresh, isMutating } =
+    useCart();
   const [specialInstructions, setSpecialInstructions] = useState('');
   const {
     coupons,
     selectedCouponId,
     paymentMethodId,
+    enabledPaymentMethodIds,
     checkoutSummary,
+    selectedAddress,
     selectCoupon,
     setPaymentMethodId,
     placeOrder,
+    isPlacing,
+    reloadMeta,
   } = useCartCheckout(items);
 
-  const handlePay = () => {
-    const result = placeOrder();
-    clearCart();
+  useFocusEffect(
+    useCallback(() => {
+      void reloadMeta();
+    }, [reloadMeta]),
+  );
+
+  const handlePay = async () => {
+    if (!selectedAddress) {
+      Alert.alert('Address required', 'Add a delivery address to continue.', [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Add address',
+          onPress: () => navigation.navigate('AddAddress'),
+        },
+      ]);
+      return;
+    }
+
+    const result = await placeOrder(specialInstructions);
+    if (!result) {
+      return;
+    }
+
     navigation.navigate('OrderConfirmation', {
       orderId: result.orderId,
       estimatedDelivery: result.estimatedDelivery,
     });
   };
+
+  if (status === 'loading' && items.length === 0) {
+    return <LoadingState message="Loading cart..." />;
+  }
+
+  if (status === 'error' && items.length === 0) {
+    return (
+      <ErrorState
+        message={error?.message ?? 'Unable to load cart.'}
+        onRetry={refresh}
+      />
+    );
+  }
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
@@ -78,8 +113,14 @@ export function CartScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <CartDeliveryAddress
-              label={DEFAULT_DELIVERY_ADDRESS.label}
-              address={DEFAULT_DELIVERY_ADDRESS.address}
+              label={selectedAddress?.label ?? 'Address'}
+              address={
+                selectedAddress?.addressLine ??
+                'Add a delivery address to continue'
+              }
+              onChangePress={() =>
+                navigation.navigate('SavedAddresses', { selectMode: true })
+              }
             />
 
             <View style={styles.items}>
@@ -114,27 +155,29 @@ export function CartScreen() {
             <CartCouponsSection
               coupons={coupons}
               selectedCouponId={selectedCouponId}
-              onSelectCoupon={selectCoupon}
-            />
-
-            <CartUpsellSection
-              items={MOCK_UPSELL_ITEMS}
-              onAddItem={item => addItem(mapUpsellToCartInput(item))}
+              onSelectCoupon={coupon => {
+                void selectCoupon(coupon);
+              }}
             />
 
             <CartPaymentSummary summary={checkoutSummary} />
 
             <CartPaymentMethodSelector
               selectedMethodId={paymentMethodId}
+              enabledMethodIds={enabledPaymentMethodIds}
               onSelect={setPaymentMethodId}
             />
           </ScrollView>
 
           <CartPaymentFooter
             selectedMethodId={paymentMethodId}
+            enabledMethodIds={enabledPaymentMethodIds}
             totalAmount={checkoutSummary.finalTotal}
+            loading={isPlacing || isMutating}
             onSelectMethod={setPaymentMethodId}
-            onPayPress={handlePay}
+            onPayPress={() => {
+              void handlePay();
+            }}
           />
         </View>
       )}

@@ -45,21 +45,26 @@ export function FavouritesScreen() {
               dish={dish}
               onToggleFavourite={() => removeFavourite(dish.id)}
               onAdd={() => {
-                addItem({
-                  dishId: dish.id,
-                  name: dish.name,
-                  description: dish.description,
-                  image: dish.image,
-                  diet: dish.diet,
-                  portionId: 'regular',
-                  portionLabel: 'Regular',
-                  addonIds: [],
-                  addonLabels: [],
-                  unitPrice: dish.price,
-                  quantity: 1,
-                });
-                openCart();
-                navigation.navigate('MainTabs');
+                void (async () => {
+                  const ok = await addItem({
+                    dishId: dish.id,
+                    name: dish.name,
+                    description: dish.description,
+                    image: dish.image,
+                    diet: dish.diet,
+                    portionId: 'regular',
+                    portionLabel: 'Regular',
+                    addonIds: [],
+                    addonLabels: [],
+                    unitPrice: dish.price,
+                    quantity: 1,
+                  });
+                  if (!ok) {
+                    return;
+                  }
+                  openCart();
+                  navigation.navigate('MainTabs');
+                })();
               }}
             />
           ))}

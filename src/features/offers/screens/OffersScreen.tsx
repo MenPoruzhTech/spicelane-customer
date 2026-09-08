@@ -12,6 +12,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { OfferCard } from '../components/OfferCard';
 import { useOffers } from '../hooks/useOffers';
 import type { AppStackParamList } from '@/types';
@@ -28,7 +31,8 @@ export function OffersScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { promoCode, setPromoCode, offers, applyCode, copyCode } = useOffers();
+  const { promoCode, setPromoCode, offers, status, error, retry, applyCode, copyCode } =
+    useOffers();
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
@@ -39,6 +43,14 @@ export function OffersScreen() {
         />
       </View>
 
+      {status === 'loading' ? (
+        <LoadingState message="Loading offers..." />
+      ) : status === 'error' ? (
+        <ErrorState
+          message={error?.message ?? 'Unable to load offers.'}
+          onRetry={retry}
+        />
+      ) : (
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
@@ -65,13 +77,20 @@ export function OffersScreen() {
           Available Offers
         </AppText>
 
-        {offers.map(offer => (
-          <OfferCard
-            key={offer.id}
-            offer={offer}
-            onCopy={() => copyCode(offer.code)}
+        {status === 'empty' || offers.length === 0 ? (
+          <EmptyState
+            title="No offers right now"
+            description="Check back soon for new promotions."
           />
-        ))}
+        ) : (
+          offers.map(offer => (
+            <OfferCard
+              key={offer.id}
+              offer={offer}
+              onCopy={() => copyCode(offer.code)}
+            />
+          ))
+        )}
 
         <View style={styles.comingSoon}>
           <View style={styles.comingSoonIcon}>
@@ -82,6 +101,7 @@ export function OffersScreen() {
           </AppText>
         </View>
       </ScrollView>
+      )}
     </View>
   );
 }

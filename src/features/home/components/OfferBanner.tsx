@@ -5,7 +5,6 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import {
   colors,
-  dimensions,
   offerBannerGradient,
   radius,
   shadows,
@@ -43,13 +42,19 @@ export function OfferBanner({ offer, onPress }: OfferBannerProps) {
             {offer.tag}
           </AppText>
         </View>
-        <AppText variant="displayMedium" color={colors.textOnPrimary}>
+        <AppText
+          variant="headingMedium"
+          color={colors.textOnPrimary}
+          style={styles.title}
+          numberOfLines={2}
+        >
           {offer.title}
         </AppText>
         <AppText
           variant="bodySmall"
           color={colors.textOnPrimary}
           style={styles.headline}
+          numberOfLines={2}
         >
           {offer.headline}
         </AppText>
@@ -68,7 +73,7 @@ export function OfferBanner({ offer, onPress }: OfferBannerProps) {
 
 const styles = StyleSheet.create({
   banner: {
-    height: dimensions.offerBannerHeight,
+    minHeight: 176,
     backgroundColor: colors.primary,
     borderRadius: radius.xl,
     overflow: 'hidden',
@@ -82,13 +87,10 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   copy: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: '54%',
+    width: '58%',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
+    gap: spacing.sm,
     justifyContent: 'center',
   },
   tag: {
@@ -97,13 +99,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    marginBottom: spacing.sm,
+  },
+  title: {
+    includeFontPadding: false,
   },
   headline: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
+    opacity: 0.95,
+    lineHeight: 18,
   },
   cta: {
     alignSelf: 'flex-start',
+    marginTop: spacing.xs,
   },
 });

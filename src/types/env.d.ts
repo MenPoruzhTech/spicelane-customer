@@ -5,4 +5,5 @@ declare module '@env' {
   export const FIREBASE_PROJECT_ID: string;
   export const SENTRY_DSN: string;
   export const APP_VERSION: string;
+  export const RESTAURANT_ID: string;
 }

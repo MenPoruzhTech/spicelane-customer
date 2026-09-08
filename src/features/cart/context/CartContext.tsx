@@ -1,99 +1,201 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-import type { AddCartItemInput, CartLineItem, CartState } from '../types/cart';
-import { buildCartState, createLineId } from '../utils/cartCalculations';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
+import type { ApiError } from '@/types';
+import type { AddCartItemInput, CartLineItem, CartSummary } from '../types/cart';
+import type { ApiCart } from '../types/api';
+import {
+  addCartItem,
+  clearServerCart,
+  fetchCart,
+  removeCartItem,
+  updateCartItem,
+} from '../services/cartApi';
+import {
+  isUuid,
+  mapApiCartToLines,
+  mapCartPricingToSummary,
+} from '../mappers/cartMappers';
 
-interface CartContextValue extends CartState {
-  addItem: (input: AddCartItemInput) => void;
-  updateQuantity: (lineId: string, quantity: number) => void;
-  removeItem: (lineId: string) => void;
-  clearCart: () => void;
+interface CartContextValue {
+  items: CartLineItem[];
+  summary: CartSummary;
+  couponCode: string | null;
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  error: ApiError | null;
+  isMutating: boolean;
+  refresh: () => Promise<void>;
+  addItem: (input: AddCartItemInput) => Promise<boolean>;
+  updateQuantity: (lineId: string, quantity: number) => Promise<void>;
+  removeItem: (lineId: string) => Promise<void>;
+  clearCart: () => Promise<void>;
+  applyServerCart: (cart: ApiCart) => void;
 }
+
+const emptySummary: CartSummary = {
+  itemCount: 0,
+  itemTotal: 0,
+  couponDiscount: 0,
+  handlingFee: 0,
+  deliveryFee: 0,
+  taxes: 0,
+  grandTotal: 0,
+};
 
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuthSession();
   const [items, setItems] = useState<CartLineItem[]>([]);
+  const [summary, setSummary] = useState<CartSummary>(emptySummary);
+  const [couponCode, setCouponCode] = useState<string | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
+    'idle',
+  );
+  const [error, setError] = useState<ApiError | null>(null);
+  const [isMutating, setIsMutating] = useState(false);
 
-  const value = useMemo<CartContextValue>(() => {
-    const addItem = (input: AddCartItemInput) => {
-      setItems(currentItems => {
-        const existingItem = currentItems.find(
-          item =>
-            item.dishId === input.dishId &&
-            item.portionId === input.portionId &&
-            item.addonIds.join(',') === input.addonIds.join(','),
-        );
+  const resetLocalCart = useCallback(() => {
+    setItems([]);
+    setSummary(emptySummary);
+    setCouponCode(null);
+    setStatus('idle');
+    setError(null);
+  }, []);
 
-        if (existingItem) {
-          return currentItems.map(item =>
-            item.lineId === existingItem.lineId
-              ? { ...item, quantity: item.quantity + input.quantity }
-              : item,
-          );
-        }
+  const applyServerCart = useCallback((cart: ApiCart) => {
+    const lines = mapApiCartToLines(cart);
+    setItems(lines);
+    setSummary(mapCartPricingToSummary(cart));
+    setCouponCode(cart.couponCode ?? null);
+    setStatus('ready');
+    setError(null);
+  }, []);
 
-        const nextItem: CartLineItem = {
-          lineId: createLineId(),
-          dishId: input.dishId,
-          name: input.name,
-          description: input.description,
-          image: input.image,
-          diet: input.diet,
-          portionId: input.portionId,
-          portionLabel: input.portionLabel,
-          addonIds: input.addonIds,
-          addonLabels: input.addonLabels,
-          unitPrice: input.unitPrice,
-          quantity: input.quantity,
-        };
+  const refresh = useCallback(async () => {
+    setStatus('loading');
+    setError(null);
+    const result = await fetchCart();
+    if (!result.success) {
+      setStatus('error');
+      setError(result.error);
+      return;
+    }
+    applyServerCart(result.data);
+  }, [applyServerCart]);
 
-        return [...currentItems, nextItem];
+  useEffect(() => {
+    if (!isAuthenticated) {
+      resetLocalCart();
+      return;
+    }
+    void refresh();
+  }, [isAuthenticated, refresh, resetLocalCart]);
+
+  const addItem = useCallback(
+    async (input: AddCartItemInput): Promise<boolean> => {
+      setIsMutating(true);
+      const variantId = isUuid(input.portionId) ? input.portionId : undefined;
+      const addonIds = input.addonIds.filter(isUuid);
+      const result = await addCartItem({
+        menuItemId: input.dishId,
+        variantId,
+        addonIds: addonIds.length > 0 ? addonIds : undefined,
+        quantity: input.quantity,
       });
-    };
+      setIsMutating(false);
 
-    const updateQuantity = (lineId: string, quantity: number) => {
-      setItems(currentItems => {
-        if (quantity <= 0) {
-          return currentItems.filter(item => item.lineId !== lineId);
-        }
+      if (!result.success) {
+        setError(result.error);
+        return false;
+      }
 
-        return currentItems.map(item =>
-          item.lineId === lineId ? { ...item, quantity } : item,
-        );
-      });
-    };
+      applyServerCart(result.data);
+      return true;
+    },
+    [applyServerCart],
+  );
 
-    const removeItem = (lineId: string) => {
-      setItems(currentItems =>
-        currentItems.filter(item => item.lineId !== lineId),
-      );
-    };
+  const updateQuantity = useCallback(
+    async (lineId: string, quantity: number) => {
+      setIsMutating(true);
+      const result =
+        quantity <= 0
+          ? await removeCartItem(lineId)
+          : await updateCartItem(lineId, { quantity });
+      setIsMutating(false);
 
-    const clearCart = () => {
-      setItems([]);
-    };
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+      applyServerCart(result.data);
+    },
+    [applyServerCart],
+  );
 
-    const cartState = buildCartState(items);
+  const removeItem = useCallback(
+    async (lineId: string) => {
+      await updateQuantity(lineId, 0);
+    },
+    [updateQuantity],
+  );
 
-    return {
-      items: cartState.items,
-      summary: cartState.summary,
+  const clearCart = useCallback(async () => {
+    setIsMutating(true);
+    const result = await clearServerCart();
+    setIsMutating(false);
+    if (!result.success) {
+      setError(result.error);
+      return;
+    }
+    applyServerCart(result.data);
+  }, [applyServerCart]);
+
+  const value = useMemo<CartContextValue>(
+    () => ({
+      items,
+      summary,
+      couponCode,
+      status,
+      error,
+      isMutating,
+      refresh,
       addItem,
       updateQuantity,
       removeItem,
       clearCart,
-    };
-  }, [items]);
+      applyServerCart,
+    }),
+    [
+      items,
+      summary,
+      couponCode,
+      status,
+      error,
+      isMutating,
+      refresh,
+      addItem,
+      updateQuantity,
+      removeItem,
+      clearCart,
+      applyServerCart,
+    ],
+  );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {
   const context = useContext(CartContext);
-
   if (!context) {
     throw new Error('useCart must be used within CartProvider');
   }
-
   return context;
 }

@@ -1,4 +1,9 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
 import type { MainTabName } from './MainTabBar';
 
 interface MainTabsNavigationContextValue {
@@ -12,14 +17,12 @@ const MainTabsNavigationContext =
   createContext<MainTabsNavigationContextValue | null>(null);
 
 export function MainTabsNavigationProvider({
-  activeTab,
-  setActiveTab,
   children,
 }: {
-  activeTab: MainTabName;
-  setActiveTab: (tab: MainTabName) => void;
   children: React.ReactNode;
 }) {
+  const [activeTab, setActiveTab] = useState<MainTabName>('Home');
+
   const value = useMemo(
     () => ({
       activeTab,
@@ -27,7 +30,7 @@ export function MainTabsNavigationProvider({
       openCart: () => setActiveTab('Cart'),
       openOrders: () => setActiveTab('Orders'),
     }),
-    [activeTab, setActiveTab],
+    [activeTab],
   );
 
   return (

@@ -71,7 +71,11 @@ export function MainTabBar({
                 </View>
               ) : null}
             </View>
-            <AppText variant="labelSmall" color={color}>
+            <AppText
+              variant="labelSmall"
+              color={color}
+              style={styles.tabLabel}
+            >
               {tab.label}
             </AppText>
           </Pressable>
@@ -97,6 +101,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: dimensions.minTouchTarget,
     gap: spacing.xs,
+    paddingBottom: spacing.xs,
+  },
+  tabLabel: {
+    includeFontPadding: false,
+    textAlign: 'center',
   },
   badge: {
     position: 'absolute',

@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MainTabsScreen } from './MainTabsScreen';
-import {
-  MainTabsNavigationProvider,
-} from './MainTabsNavigationContext';
-import type { MainTabName } from './MainTabBar';
+import { MainTabsNavigationProvider } from './MainTabsNavigationContext';
 import { SearchResultsScreen } from '@/features/search/screens/SearchResultsScreen';
 import { FoodDetailModal } from '@/features/menu/screens/FoodDetailModal';
 import { OrderConfirmationScreen } from '@/features/order/screens/OrderConfirmationScreen';
@@ -14,21 +11,16 @@ import { HelpSupportScreen } from '@/features/profile/screens/HelpSupportScreen'
 import { FavouritesScreen } from '@/features/favourites/screens/FavouritesScreen';
 import { OffersScreen } from '@/features/offers/screens/OffersScreen';
 import { SavedAddressesScreen } from '@/features/addresses/screens/SavedAddressesScreen';
+import { AddAddressScreen } from '@/features/addresses/screens/AddAddressScreen';
 import type { AppStackParamList } from '@/types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
 
 export function AppNavigator() {
-  const [activeTab, setActiveTab] = useState<MainTabName>('Home');
-
   return (
-    <MainTabsNavigationProvider activeTab={activeTab} setActiveTab={setActiveTab}>
+    <MainTabsNavigationProvider>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="MainTabs">
-          {() => (
-            <MainTabsScreen activeTab={activeTab} setActiveTab={setActiveTab} />
-          )}
-        </Stack.Screen>
+        <Stack.Screen name="MainTabs" component={MainTabsScreen} />
         <Stack.Screen name="SearchResults" component={SearchResultsScreen} />
         <Stack.Screen
           name="FoodDetail"
@@ -48,6 +40,7 @@ export function AppNavigator() {
         <Stack.Screen name="Favourites" component={FavouritesScreen} />
         <Stack.Screen name="Offers" component={OffersScreen} />
         <Stack.Screen name="SavedAddresses" component={SavedAddressesScreen} />
+        <Stack.Screen name="AddAddress" component={AddAddressScreen} />
       </Stack.Navigator>
     </MainTabsNavigationProvider>
   );

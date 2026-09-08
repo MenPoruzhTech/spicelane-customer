@@ -1,7 +1,65 @@
 import type { Result } from '@/types';
 import type { HomeFeed } from '../types/home';
-import { MOCK_HOME_FEED } from './mockHomeFeed';
+import {
+  fetchMenuItems,
+  fetchOffers,
+  fetchRestaurant,
+  fetchRestaurantCategories,
+} from '@/features/catalog/services/catalogApi';
+import {
+  mapCategoryToCuisine,
+  mapMenuItemToHomeDish,
+  mapPromotionToHomeOffer,
+} from '@/features/catalog/mappers/menuMappers';
 
-export function getHomeFeed(): Result<HomeFeed> {
-  return { success: true, data: MOCK_HOME_FEED };
+export async function getHomeFeed(): Promise<Result<HomeFeed>> {
+  const [restaurantResult, categoriesResult, menuResult, offersResult] =
+    await Promise.all([
+      fetchRestaurant(),
+      fetchRestaurantCategories(),
+      fetchMenuItems({ limit: 50 }),
+      fetchOffers(5),
+    ]);
+
+  if (!menuResult.success) {
+    return menuResult;
+  }
+
+  if (!restaurantResult.success) {
+    return restaurantResult;
+  }
+
+  const dishes = menuResult.data.map(mapMenuItemToHomeDish);
+  const midpoint = Math.ceil(dishes.length / 2);
+  const popularDishes = dishes.slice(0, midpoint || dishes.length);
+  const bestSellers =
+    dishes.length > 1 ? dishes.slice(midpoint) : [...dishes];
+
+  const cuisines = categoriesResult.success
+    ? categoriesResult.data.map(mapCategoryToCuisine)
+    : [];
+
+  const offer = mapPromotionToHomeOffer(
+    offersResult.success ? offersResult.data[0] : undefined,
+  );
+
+  const restaurant = restaurantResult.data;
+
+  return {
+    success: true,
+    data: {
+      location: {
+        label: restaurant.name || 'SpiceLane',
+        address:
+          restaurant.address?.trim() ||
+          restaurant.city?.trim() ||
+          'Delivering near you',
+      },
+      cartItemCount: 0,
+      offer,
+      cuisines,
+      popularDishes,
+      bestSellers,
+    },
+  };
 }

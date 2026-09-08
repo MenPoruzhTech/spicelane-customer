@@ -1,25 +1,5 @@
-import { searchDishes } from '@/features/catalog/services/catalogService';
 import { calculateCartSummary } from '@/features/cart/utils/cartCalculations';
 import type { CartLineItem } from '@/features/cart/types/cart';
-
-describe('searchDishes', () => {
-  it('returns biryani dishes when searching for biryani', () => {
-    const result = searchDishes('biryani');
-
-    expect(result.success).toBe(true);
-    if (!result.success) {
-      return;
-    }
-
-    expect(result.data.length).toBeGreaterThanOrEqual(3);
-    result.data.forEach(dish => {
-      const searchable = [dish.name, dish.description, ...dish.categories]
-        .join(' ')
-        .toLowerCase();
-      expect(searchable).toContain('biryani');
-    });
-  });
-});
 
 describe('calculateCartSummary', () => {
   it('calculates display totals for cart items', () => {

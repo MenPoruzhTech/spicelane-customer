@@ -115,6 +115,7 @@ class ApiClient {
 
     try {
       const authHeaders = config?.skipAuth ? {} : await getAuthHeaders();
+      const hadBearer = Boolean(authHeaders.Authorization);
       const response = await fetch(`${this.baseUrl}${path}`, {
         method,
         headers: {
@@ -137,9 +138,12 @@ class ApiClient {
 
       const parsed = parseServerEnvelope<T>(responseBody, response.status);
 
+      // Only refresh/revoke when we actually sent a Bearer token.
+      // Unauthenticated probes must not wipe a session that just logged in.
       if (
         !parsed.ok &&
         parsed.error.code === 'UNAUTHORIZED' &&
+        hadBearer &&
         !config?.skipAuth &&
         !config?.skipRefresh &&
         !isRetry

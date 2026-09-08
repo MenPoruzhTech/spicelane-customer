@@ -86,7 +86,7 @@ export const typography = {
     fontFamily: fontFamily.medium,
     fontSize: 10,
     fontWeight: '500',
-    lineHeight: 14,
+    lineHeight: 16,
     letterSpacing: 0.5,
   }),
 

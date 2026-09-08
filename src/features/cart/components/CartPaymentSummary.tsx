@@ -50,6 +50,16 @@ export function CartPaymentSummary({ summary }: CartPaymentSummaryProps) {
           {formatCurrency(summary.deliveryFee)}
         </AppText>
       </View>
+      {summary.taxes > 0 ? (
+        <View style={styles.row}>
+          <AppText variant="bodyMedium" color={colors.textSecondary}>
+            Tax
+          </AppText>
+          <AppText variant="bodyMedium" color={colors.textPrimary}>
+            {formatCurrency(summary.taxes)}
+          </AppText>
+        </View>
+      ) : null}
       <View style={[styles.row, styles.totalRow]}>
         <AppText variant="labelLarge" color={colors.textPrimary}>
           Final Total

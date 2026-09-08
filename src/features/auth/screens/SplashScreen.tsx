@@ -10,6 +10,7 @@ import { AppText } from '@/components/common/AppText';
 import { images } from '@/assets';
 import { colors, spacing } from '@/design-system';
 import { useAuthSession } from '../context/AuthSessionContext';
+import { hasCompletedOnboarding } from '../services/onboardingPreferences';
 import type { AuthStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Splash'>;
@@ -26,11 +27,22 @@ export function SplashScreen({ navigation }: Props) {
       return;
     }
 
+    let cancelled = false;
+
     const timer = setTimeout(() => {
-      navigation.replace('Onboarding');
+      void (async () => {
+        const completed = await hasCompletedOnboarding();
+        if (cancelled) {
+          return;
+        }
+        navigation.replace(completed ? 'Login' : 'Onboarding');
+      })();
     }, SPLASH_DURATION_MS);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [navigation, status]);
 
   return (

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,7 @@ import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { AppTopHeader } from '@/components/layout/AppTopHeader';
 import { AppIcon } from '@/components/icons';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { useCart } from '@/features/cart/context/CartContext';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
@@ -31,7 +33,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { addItem } = useCart();
   const { openCart } = useMainTabsNavigation();
-  const { status, data, error } = useFoodDetail(dishId);
+  const { status, data, error, retry } = useFoodDetail(dishId);
   const [selectedPortionId, setSelectedPortionId] = useState<string | null>(
     null,
   );
@@ -69,7 +71,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
     );
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!data || !activePortionId) {
       return;
     }
@@ -87,7 +89,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
       0,
     );
 
-    addItem({
+    const ok = await addItem({
       dishId: data.id,
       name: data.name,
       description: specialInstructions.trim() || data.description,
@@ -101,15 +103,24 @@ export function FoodDetailModal({ navigation, route }: Props) {
       quantity,
     });
 
+    if (!ok) {
+      Alert.alert('Cart', 'Could not add this item. Please try again.');
+      return;
+    }
+
     navigation.goBack();
     openCart();
   };
+
+  if (status === 'loading') {
+    return <LoadingState message="Loading dish..." />;
+  }
 
   if (status === 'error' || !data) {
     return (
       <ErrorState
         message={error?.message ?? 'Unable to load this dish.'}
-        onRetry={() => navigation.goBack()}
+        onRetry={retry}
       />
     );
   }
@@ -216,7 +227,9 @@ export function FoodDetailModal({ navigation, route }: Props) {
         />
         <AppButton
           title={`Add to Cart • ${formatCurrency(lineTotal)}`}
-          onPress={handleAddToCart}
+          onPress={() => {
+            void handleAddToCart();
+          }}
           style={styles.addButton}
         />
       </View>
