@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "spicelane_customer.app"
-               BlueprintName = "spicelane_customer"
-               ReferencedContainer = "container:spicelane_customer.xcodeproj">
+               BuildableName = "spicylane_customer.app"
+               BlueprintName = "spicylane_customer"
+               ReferencedContainer = "container:spicylane_customer.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "spicelane_customerTests.xctest"
-               BlueprintName = "spicelane_customerTests"
-               ReferencedContainer = "container:spicelane_customer.xcodeproj">
+               BuildableName = "spicylane_customerTests.xctest"
+               BlueprintName = "spicylane_customerTests"
+               ReferencedContainer = "container:spicylane_customer.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "spicelane_customer.app"
-            BlueprintName = "spicelane_customer"
-            ReferencedContainer = "container:spicelane_customer.xcodeproj">
+            BuildableName = "spicylane_customer.app"
+            BlueprintName = "spicylane_customer"
+            ReferencedContainer = "container:spicylane_customer.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "spicelane_customer.app"
-            BlueprintName = "spicelane_customer"
-            ReferencedContainer = "container:spicelane_customer.xcodeproj">
+            BuildableName = "spicylane_customer.app"
+            BlueprintName = "spicylane_customer"
+            ReferencedContainer = "container:spicylane_customer.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

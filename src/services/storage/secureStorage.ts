@@ -1,7 +1,7 @@
 import * as Keychain from 'react-native-keychain';
 import type { SecureStorageService } from './types';
 
-const SERVICE_PREFIX = 'com.spicelane.customer';
+const SERVICE_PREFIX = 'com.spicylane.customer';
 
 function serviceFor(key: string): string {
   return `${SERVICE_PREFIX}.${key}`;

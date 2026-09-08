@@ -1,4 +1,4 @@
-package com.spicelane_customer
+package com.spicylane_customer
 
 import android.app.Application
 import com.facebook.react.PackageList

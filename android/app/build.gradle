@@ -77,9 +77,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.spicelane_customer"
+    namespace "com.spicylane_customer"
     defaultConfig {
-        applicationId "com.spicelane_customer"
+        applicationId "com.spicylane_customer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
