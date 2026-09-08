@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { getLocationPermissionStatus } from '@/services/permissions/permissionService';
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
@@ -8,16 +8,23 @@ import type { DeliveryLocation } from '@/features/home/types/home';
 
 /**
  * Home delivery chip:
- * - Location already granted → show current location and sync/save nearby address.
- * - Otherwise → selected / default saved address (no permission prompt on Home).
+ * - Location already granted → refresh local GPS preview (no server save).
+ * - Does not override an explicit saved-address selection.
+ * - Otherwise → selected / default saved address.
  */
 export function useHomeDeliveryLocation() {
-  const { selectedAddressId, setSelectedAddressId } =
-    useDeliveryAddressSelection();
+  const {
+    selectedAddressId,
+    preferLocalCurrent,
+    localCurrentLocation,
+    setLocalCurrentLocation,
+    useLocalCurrentForDelivery,
+  } = useDeliveryAddressSelection();
   const { addresses, refresh: refreshAddresses } = useSavedAddresses();
-  const [currentPreview, setCurrentPreview] =
-    useState<DeliveryLocation | null>(null);
-  const [locationEnabled, setLocationEnabled] = useState(false);
+  const selectedAddressIdRef = useRef(selectedAddressId);
+  selectedAddressIdRef.current = selectedAddressId;
+  const preferLocalRef = useRef(preferLocalCurrent);
+  preferLocalRef.current = preferLocalCurrent;
 
   const selectedAddress = useMemo(() => {
     if (addresses.length === 0) {
@@ -33,36 +40,27 @@ export function useHomeDeliveryLocation() {
   const syncCurrentLocation = useCallback(async () => {
     const permission = await getLocationPermissionStatus();
     const enabled = permission === 'granted' || permission === 'limited';
-    setLocationEnabled(enabled);
 
     if (!enabled) {
-      setCurrentPreview(null);
       return;
     }
 
     const result = await captureCurrentLocationAddress({
       requestPermission: false,
-      persist: true,
-      isDefault: addresses.length === 0,
     });
 
     if (!result.success) {
-      setCurrentPreview(null);
       return;
     }
 
-    setCurrentPreview({
-      label: 'Current location',
-      address: result.data.formattedAddress,
-    });
+    // Keep GPS cached for display / later checkout — never POST from Home.
+    setLocalCurrentLocation(result.data);
 
-    if (result.data.savedAddress) {
-      setSelectedAddressId(result.data.savedAddress.id);
-      if (!result.data.reusedExisting) {
-        void refreshAddresses({ silent: true });
-      }
+    // Only auto-use current location when user has not picked a saved address.
+    if (!selectedAddressIdRef.current || preferLocalRef.current) {
+      useLocalCurrentForDelivery(result.data);
     }
-  }, [addresses.length, refreshAddresses, setSelectedAddressId]);
+  }, [setLocalCurrentLocation, useLocalCurrentForDelivery]);
 
   useFocusEffect(
     useCallback(() => {
@@ -72,11 +70,20 @@ export function useHomeDeliveryLocation() {
   );
 
   const location = useMemo((): DeliveryLocation => {
-    if (locationEnabled && currentPreview) {
-      return currentPreview;
+    if (preferLocalCurrent && localCurrentLocation) {
+      return {
+        label: 'Current location',
+        address: localCurrentLocation.formattedAddress,
+      };
     }
 
     if (!selectedAddress) {
+      if (localCurrentLocation) {
+        return {
+          label: 'Current location',
+          address: localCurrentLocation.formattedAddress,
+        };
+      }
       return {
         label: 'Add address',
         address: 'Tap to choose delivery location',
@@ -90,7 +97,7 @@ export function useHomeDeliveryLocation() {
           : selectedAddress.label,
       address: selectedAddress.addressLine,
     };
-  }, [locationEnabled, currentPreview, selectedAddress]);
+  }, [preferLocalCurrent, localCurrentLocation, selectedAddress]);
 
   return { location };
 }

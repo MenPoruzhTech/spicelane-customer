@@ -32,7 +32,7 @@ export function AppTopHeader({
         source={images.logo}
         style={styles.logo}
         resizeMode="contain"
-        accessibilityLabel="SpiceLane logo"
+        accessibilityLabel="SpicyLane logo"
       />
 
       <View style={styles.rightSlot}>

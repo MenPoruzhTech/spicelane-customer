@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ApiError } from '@/types';
 import { getDishById } from '@/features/catalog/services/catalogService';
+import {
+  fetchMenuItemReviews,
+  type ApiMenuItemReview,
+} from '@/features/catalog/services/catalogApi';
 import type { FoodDetail } from '@/features/catalog/types/dish';
 
 type FoodDetailState =
@@ -15,10 +19,12 @@ export function useFoodDetail(dishId: string) {
     data: null,
     error: null,
   });
+  const [reviews, setReviews] = useState<ApiMenuItemReview[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     setState({ status: 'loading', data: null, error: null });
+    setReviews([]);
 
     (async () => {
       const result = await getDishById(dishId);
@@ -32,6 +38,11 @@ export function useFoodDetail(dishId: string) {
       }
 
       setState({ status: 'success', data: result.data, error: null });
+
+      const reviewsResult = await fetchMenuItemReviews(dishId, 8);
+      if (!cancelled && reviewsResult.success) {
+        setReviews(reviewsResult.data);
+      }
     })();
 
     return () => {
@@ -43,5 +54,5 @@ export function useFoodDetail(dishId: string) {
     setRequestId(id => id + 1);
   }, []);
 
-  return { ...state, retry };
+  return { ...state, reviews, retry };
 }

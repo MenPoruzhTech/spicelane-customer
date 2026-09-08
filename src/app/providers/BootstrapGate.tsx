@@ -61,7 +61,7 @@ export function BootstrapGate({ children }: { children: React.ReactNode }) {
           color={colors.textSecondary}
           style={[styles.centerText, styles.body]}
         >
-          A newer version of SpiceLane is required to continue.
+          A newer version of SpicyLane is required to continue.
         </AppText>
         {!!state.storeUrl && (
           <AppButton

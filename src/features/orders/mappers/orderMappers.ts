@@ -12,10 +12,12 @@ import type {
   PastOrderSummary,
 } from '../types/orderHistory';
 import type {
+  OrderPriceSummary,
   OrderStatusId,
   OrderStatusStep,
   TrackedOrder,
 } from '../types/orderTracking';
+import { parseMoney } from '@/features/catalog/mappers/menuMappers';
 
 const ACTIVE_STATUSES = new Set<string>([
   'PLACED',
@@ -202,7 +204,7 @@ export function mapApiOrderToPast(order: ApiOrderListItem): PastOrderSummary {
     totalAmount: money(order.totalAmount),
     primaryItemName: item.name,
     extraItemCount: item.extra,
-    restaurantName: order.restaurant?.name ?? 'SpiceLane',
+    restaurantName: order.restaurant?.name ?? 'SpicyLane',
     image: fallbackImage(),
   };
 }
@@ -217,6 +219,113 @@ export function mapOrdersToOverview(
     currentOrder: current,
     previousOrders: past.map(mapApiOrderToPast),
   };
+}
+
+const CANCELLED_STATUSES = new Set<string>([
+  'CUSTOMER_CANCELLED',
+  'RESTAURANT_CANCELLED',
+  'PANEL_CANCELLED',
+  'RESTAURANT_REJECTED',
+  'PAYMENT_FAILED',
+  'PARTNER_REJECTED',
+  'DELIVERY_FAILED',
+  'REFUNDED',
+]);
+
+function isCancelledOrFailedStatus(status: ApiOrderStatus): boolean {
+  return CANCELLED_STATUSES.has(status);
+}
+
+function furthestReachedStepIndex(
+  history: ApiOrderStatusHistory[] | undefined,
+  status: ApiOrderStatus,
+): number {
+  let max = -1;
+  for (const entry of history ?? []) {
+    if (isCancelledOrFailedStatus(entry.status) || entry.status === 'DELIVERED') {
+      continue;
+    }
+    const idx = TIMELINE_STEPS.findIndex(step =>
+      step.statuses.includes(entry.status),
+    );
+    if (idx > max) {
+      max = idx;
+    }
+  }
+  if (max < 0 && !isCancelledOrFailedStatus(status) && status !== 'DELIVERED') {
+    return stepIndexForStatus(status);
+  }
+  // At least show "Order Confirmed" if anything was placed then cancelled
+  if (max < 0 && isCancelledOrFailedStatus(status)) {
+    return 0;
+  }
+  return max;
+}
+
+function buildStatusSteps(order: ApiOrderDetail): OrderStatusStep[] {
+  const history = order.statusHistory;
+  const cancelled = isCancelledOrFailedStatus(order.status);
+  const delivered = order.status === 'DELIVERED';
+
+  if (cancelled) {
+    const furthest = furthestReachedStepIndex(history, order.status);
+    const reached = TIMELINE_STEPS.slice(0, Math.max(0, furthest) + 1).map(
+      step => ({
+        id: step.id,
+        title: step.title,
+        description: step.description,
+        time: historyTime(history, step.statuses),
+        completed: true,
+        current: false,
+      }),
+    );
+
+    const cancelTime = historyTime(history, [
+      'CUSTOMER_CANCELLED',
+      'RESTAURANT_CANCELLED',
+      'PANEL_CANCELLED',
+      'RESTAURANT_REJECTED',
+      'PAYMENT_FAILED',
+      'PARTNER_REJECTED',
+      'DELIVERY_FAILED',
+      'REFUNDED',
+    ]);
+
+    reached.push({
+      id: 'cancelled',
+      title: statusLabel(order.status),
+      description:
+        order.status === 'CUSTOMER_CANCELLED'
+          ? 'You cancelled this order'
+          : order.status === 'RESTAURANT_CANCELLED' ||
+              order.status === 'RESTAURANT_REJECTED'
+            ? 'Restaurant could not complete this order'
+            : 'This order was not completed',
+      time: cancelTime,
+      completed: false,
+      current: true,
+    });
+
+    return reached;
+  }
+
+  const currentIdx = stepIndexForStatus(order.status);
+  return TIMELINE_STEPS.map((step, index) => {
+    const completed =
+      delivered || (currentIdx >= 0 && index < currentIdx);
+    const current = delivered
+      ? index === TIMELINE_STEPS.length - 1
+      : currentIdx === index;
+    return {
+      id: step.id,
+      title: step.title,
+      description: step.description,
+      time: historyTime(history, step.statuses),
+      completed:
+        completed || (delivered && index <= currentIdx),
+      current: Boolean(current),
+    };
+  });
 }
 
 function stepIndexForStatus(status: ApiOrderStatus): number {
@@ -246,28 +355,10 @@ function historyTime(
 }
 
 export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
-  const currentIdx = stepIndexForStatus(order.status);
-  const terminalFailed = !isActiveOrderStatus(order.status) &&
-    order.status !== 'DELIVERED';
-
-  const statusSteps: OrderStatusStep[] = TIMELINE_STEPS.map((step, index) => {
-    const completed =
-      !terminalFailed &&
-      (order.status === 'DELIVERED' ||
-        (currentIdx >= 0 && index < currentIdx));
-    const current =
-      !terminalFailed && currentIdx === index && order.status !== 'DELIVERED'
-        ? true
-        : order.status === 'DELIVERED' && index === TIMELINE_STEPS.length - 1;
-    return {
-      id: step.id,
-      title: step.title,
-      description: step.description,
-      time: historyTime(order.statusHistory, step.statuses),
-      completed: completed || (order.status === 'DELIVERED' && index <= currentIdx),
-      current: Boolean(current),
-    };
-  });
+  const statusSteps = buildStatusSteps(order);
+  const cancelled = isCancelledOrFailedStatus(order.status);
+  const delivered = order.status === 'DELIVERED';
+  const showMap = isActiveOrderStatus(order.status);
 
   const address = order.address;
   const destinationLabel = [
@@ -282,21 +373,41 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
   const lng = Number(address?.longitude);
   const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
 
+  const pricing: OrderPriceSummary = {
+    items: (order.items ?? []).map(item => ({
+      id: item.id,
+      name: [item.itemName, item.variantName].filter(Boolean).join(' · '),
+      quantity: item.quantity,
+      lineTotal: parseMoney(item.totalPrice),
+    })),
+    subtotal: parseMoney(order.subtotal),
+    discount: parseMoney(order.discount),
+    deliveryFee: parseMoney(order.deliveryFee),
+    tax: parseMoney(order.tax),
+    tip: parseMoney(order.tip),
+    total: parseMoney(order.totalAmount),
+  };
+
   return {
     orderId: displayId(order),
     internalId: order.id,
     status: order.status,
     statusLabel: statusLabel(order.status),
-    arrivingInMinutes: order.status === 'DELIVERED' ? 0 : 25,
-    estimatedArrival:
-      order.status === 'DELIVERED'
-        ? 'Delivered'
+    arrivingInMinutes: showMap ? 25 : 0,
+    estimatedArrival: delivered
+      ? 'Delivered'
+      : cancelled
+        ? statusLabel(order.status)
         : 'About 25–35 mins',
     destinationLabel,
     destinationLatitude: hasCoords ? lat : null,
     destinationLongitude: hasCoords ? lng : null,
     statusSteps,
     canCancel: canCancelOrderStatus(order.status),
+    showMap,
+    pricing,
+    invoiceNumber: null,
+    partnerLabel: null,
   };
 }
 

@@ -6,10 +6,15 @@ import { colors, dimensions, radius } from '@/design-system';
 
 interface BrandHeaderProps {
   avatarSource?: number;
+  avatarUri?: string;
   onAvatarPress?: () => void;
 }
 
-export function BrandHeader({ avatarSource, onAvatarPress }: BrandHeaderProps) {
+export function BrandHeader({
+  avatarSource,
+  avatarUri,
+  onAvatarPress,
+}: BrandHeaderProps) {
   return (
     <View style={styles.container}>
       <View style={styles.brandRow}>
@@ -18,7 +23,7 @@ export function BrandHeader({ avatarSource, onAvatarPress }: BrandHeaderProps) {
           source={images.logo}
           style={styles.logo}
           resizeMode="contain"
-          accessibilityLabel="SpiceLane logo"
+          accessibilityLabel="SpicyLane logo"
         />
       </View>
       <Pressable
@@ -28,7 +33,11 @@ export function BrandHeader({ avatarSource, onAvatarPress }: BrandHeaderProps) {
         style={styles.avatarButton}
       >
         <Image
-          source={avatarSource ?? images.onboardingHero2}
+          source={
+            avatarUri
+              ? { uri: avatarUri }
+              : avatarSource ?? images.onboardingHero2
+          }
           style={styles.avatar}
           resizeMode="cover"
         />

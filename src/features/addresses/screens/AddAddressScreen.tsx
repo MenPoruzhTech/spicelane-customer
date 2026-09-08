@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { Crosshair } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
@@ -15,9 +18,10 @@ import { AppText } from '@/components/common/AppText';
 import { getCurrentCoordinates } from '@/services/location/locationService';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
+import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
 import type { AddressLabel } from '../types/address';
 import type { AppStackParamList } from '@/types';
-import { colors, spacing } from '@/design-system';
+import { colors, radius, spacing } from '@/design-system';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'AddAddress'>;
 
@@ -30,11 +34,41 @@ export function AddAddressScreen({ navigation }: Props) {
   const [label, setLabel] = useState<AddressLabel>('Home');
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
-  const [city, setCity] = useState('Bengaluru');
-  const [state, setState] = useState('KA');
-  const [postalCode, setPostalCode] = useState('560001');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [postalCode, setPostalCode] = useState('');
+  const [coords, setCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [detecting, setDetecting] = useState(false);
+
+  const handleUseCurrentLocation = async () => {
+    if (detecting) {
+      return;
+    }
+    setDetecting(true);
+    setError('');
+    const result = await captureCurrentLocationAddress({
+      requestPermission: true,
+    });
+    setDetecting(false);
+
+    if (!result.success) {
+      Alert.alert('Current location', result.error.message);
+      return;
+    }
+
+    const data = result.data;
+    setAddressLine1(data.addressLine1);
+    setAddressLine2(data.addressLine2 ?? '');
+    setCity(data.city);
+    setState(data.state);
+    setPostalCode(data.postalCode);
+    setCoords({ latitude: data.latitude, longitude: data.longitude });
+  };
 
   const handleSave = async () => {
     if (!addressLine1.trim()) {
@@ -49,16 +83,28 @@ export function AddAddressScreen({ navigation }: Props) {
     setSaving(true);
     setError('');
 
-    const location = await getCurrentCoordinates();
-    if (!location.success) {
-      setSaving(false);
-      setError(
-        location.reason === 'permission_denied' ||
-          location.reason === 'permission_blocked'
-          ? 'Location permission is required to save this address on the map.'
-          : 'Unable to read your location. Try again.',
-      );
-      return;
+    let latitude = coords?.latitude;
+    let longitude = coords?.longitude;
+
+    if (
+      typeof latitude !== 'number' ||
+      typeof longitude !== 'number' ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      const location = await getCurrentCoordinates();
+      if (!location.success) {
+        setSaving(false);
+        setError(
+          location.reason === 'permission_denied' ||
+            location.reason === 'permission_blocked'
+            ? 'Location permission is required to save this address on the map.'
+            : 'Unable to read your location. Try again.',
+        );
+        return;
+      }
+      latitude = location.coords.latitude;
+      longitude = location.coords.longitude;
     }
 
     const saved = await saveAddress({
@@ -68,8 +114,8 @@ export function AddAddressScreen({ navigation }: Props) {
       city: city.trim(),
       state: state.trim(),
       postalCode: postalCode.trim(),
-      latitude: location.coords.latitude,
-      longitude: location.coords.longitude,
+      latitude,
+      longitude,
       isDefault: true,
     });
     setSaving(false);
@@ -83,7 +129,8 @@ export function AddAddressScreen({ navigation }: Props) {
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
       <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
         <View style={styles.header}>
@@ -94,9 +141,28 @@ export function AddAddressScreen({ navigation }: Props) {
         </View>
 
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.xxxl },
+          ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
         >
+          <Pressable
+            accessibilityRole="button"
+            disabled={detecting}
+            onPress={() => {
+              void handleUseCurrentLocation();
+            }}
+            style={[styles.currentLocation, detecting && styles.buttonDisabled]}
+          >
+            <Crosshair color={colors.primary} size={18} strokeWidth={2.5} />
+            <AppText variant="labelLarge" color={colors.primary}>
+              {detecting ? 'Detecting location…' : 'Use current location'}
+            </AppText>
+          </Pressable>
+
           <AppText variant="labelMedium" color={colors.textSecondary}>
             Label
           </AppText>
@@ -124,12 +190,23 @@ export function AddAddressScreen({ navigation }: Props) {
             onChangeText={setAddressLine2}
             placeholder="Landmark (optional)"
           />
-          <AppInput label="City" value={city} onChangeText={setCity} />
-          <AppInput label="State" value={state} onChangeText={setState} />
+          <AppInput
+            label="City"
+            value={city}
+            onChangeText={setCity}
+            placeholder="City"
+          />
+          <AppInput
+            label="State"
+            value={state}
+            onChangeText={setState}
+            placeholder="State"
+          />
           <AppInput
             label="Postal code"
             value={postalCode}
             onChangeText={setPostalCode}
+            placeholder="Postal code"
             keyboardType="number-pad"
           />
 
@@ -166,12 +243,26 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxxl,
     gap: spacing.lg,
   },
   labels: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  currentLocation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: 52,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderStyle: 'dashed',
+    backgroundColor: colors.surface,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
 });

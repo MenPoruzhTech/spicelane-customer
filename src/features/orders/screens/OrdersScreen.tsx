@@ -137,9 +137,14 @@ export function OrdersScreen() {
                   onReorder={() => {
                     void (async () => {
                       const ok = await reorderPastOrder(order.internalId);
-                      if (ok) {
-                        openCart();
+                      if (!ok) {
+                        return;
                       }
+                      // Leave any nested stack and open Cart tab.
+                      if (navigation.canGoBack()) {
+                        navigation.popToTop();
+                      }
+                      openCart();
                     })();
                   }}
                 />

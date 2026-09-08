@@ -27,7 +27,7 @@ export function ProfileScreen() {
 
   useFocusEffect(
     React.useCallback(() => {
-      refresh();
+      void refresh();
     }, [refresh]),
   );
 
@@ -56,6 +56,7 @@ export function ProfileScreen() {
       <View style={styles.header}>
         <BrandHeader
           avatarSource={profile?.avatarSource}
+          avatarUri={profile?.avatarUri}
           onAvatarPress={() => navigation.navigate('PersonalInformation')}
         />
       </View>

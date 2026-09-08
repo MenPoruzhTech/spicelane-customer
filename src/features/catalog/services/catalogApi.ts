@@ -78,5 +78,104 @@ export async function fetchOffers(limit = 20): Promise<Result<ApiPromotion[]>> {
     page: '1',
     limit: String(limit),
   });
-  return apiClient.get<ApiPromotion[]>(`${BASE}/offers?${query.toString()}`);
+  const result = await apiClient.get<unknown>(
+    `${BASE}/offers?${query.toString()}`,
+  );
+  if (!result.success) {
+    return result;
+  }
+  if (Array.isArray(result.data)) {
+    return { success: true, data: result.data as ApiPromotion[] };
+  }
+  if (
+    result.data &&
+    typeof result.data === 'object' &&
+    Array.isArray((result.data as { items?: unknown }).items)
+  ) {
+    return {
+      success: true,
+      data: (result.data as { items: ApiPromotion[] }).items,
+    };
+  }
+  return { success: true, data: [] };
+}
+
+export interface ApiBanner {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  imageUrl?: string;
+  ctaLabel?: string;
+  [key: string]: unknown;
+}
+
+export async function fetchBanners(
+  limit = 5,
+): Promise<Result<ApiBanner[]>> {
+  const query = new URLSearchParams({
+    page: '1',
+    limit: String(limit),
+  });
+  const result = await apiClient.get<unknown>(
+    `${BASE}/banners?${query.toString()}`,
+  );
+  if (!result.success) {
+    return result;
+  }
+  if (Array.isArray(result.data)) {
+    return { success: true, data: result.data as ApiBanner[] };
+  }
+  if (
+    result.data &&
+    typeof result.data === 'object' &&
+    Array.isArray((result.data as { items?: unknown }).items)
+  ) {
+    return {
+      success: true,
+      data: (result.data as { items: ApiBanner[] }).items,
+    };
+  }
+  return { success: true, data: [] };
+}
+
+export interface ApiMenuItemReview {
+  id: string;
+  foodRating?: number;
+  deliveryRating?: number;
+  comment?: string | null;
+  createdAt?: string;
+  customer?: {
+    firstName?: string | null;
+    lastName?: string | null;
+  } | null;
+}
+
+export async function fetchMenuItemReviews(
+  menuItemId: string,
+  limit = 10,
+): Promise<Result<ApiMenuItemReview[]>> {
+  const query = new URLSearchParams({
+    page: '1',
+    limit: String(limit),
+  });
+  const result = await apiClient.get<unknown>(
+    `${BASE}/menu-items/${encodeURIComponent(menuItemId)}/reviews?${query.toString()}`,
+  );
+  if (!result.success) {
+    return result;
+  }
+  if (Array.isArray(result.data)) {
+    return { success: true, data: result.data as ApiMenuItemReview[] };
+  }
+  if (
+    result.data &&
+    typeof result.data === 'object' &&
+    Array.isArray((result.data as { items?: unknown }).items)
+  ) {
+    return {
+      success: true,
+      data: (result.data as { items: ApiMenuItemReview[] }).items,
+    };
+  }
+  return { success: true, data: [] };
 }

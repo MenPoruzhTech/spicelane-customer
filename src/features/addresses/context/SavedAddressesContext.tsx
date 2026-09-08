@@ -15,6 +15,7 @@ import {
   deleteAddress,
   listAddresses,
   setDefaultAddress,
+  updateAddress,
 } from '../services/addressesService';
 import type { CreateAddressInput, SavedAddress } from '../types/address';
 import { useDeliveryAddressSelection } from './DeliveryAddressContext';
@@ -30,6 +31,10 @@ interface SavedAddressesContextValue {
   removeAddress: (id: string) => void;
   makeDefault: (id: string) => Promise<void>;
   saveAddress: (input: CreateAddressInput) => Promise<SavedAddress | null>;
+  editAddress: (
+    id: string,
+    input: CreateAddressInput,
+  ) => Promise<SavedAddress | null>;
 }
 
 const SavedAddressesContext =
@@ -96,7 +101,20 @@ export function SavedAddressesProvider({
           onPress: async () => {
             const result = await deleteAddress(id);
             if (!result.success) {
-              Alert.alert('Unable to delete', result.error.message);
+              const serverCode =
+                typeof result.error.details?.serverCode === 'string'
+                  ? result.error.details.serverCode
+                  : undefined;
+              const linkedToOrder =
+                serverCode === 'ADDRESS_IN_USE' ||
+                result.error.code === 'CONFLICT' ||
+                result.error.code === 'SERVER_ERROR';
+              Alert.alert(
+                'Unable to delete',
+                linkedToOrder
+                  ? 'This address was used for a past order, so it cannot be removed yet. Pick another address for new orders, or ask support if you need it cleared.'
+                  : result.error.message,
+              );
               return;
             }
             await refresh({ silent: true });
@@ -154,6 +172,30 @@ export function SavedAddressesProvider({
     [refresh, setSelectedAddressId],
   );
 
+  const editAddress = useCallback(
+    async (
+      id: string,
+      input: CreateAddressInput,
+    ): Promise<SavedAddress | null> => {
+      try {
+        const result = await updateAddress(id, input);
+        if (!result.success) {
+          Alert.alert('Unable to update', result.error.message);
+          return null;
+        }
+        await refresh({ silent: true });
+        return result.data;
+      } catch (err) {
+        Alert.alert(
+          'Unable to update',
+          err instanceof Error ? err.message : 'Something went wrong.',
+        );
+        return null;
+      }
+    },
+    [refresh],
+  );
+
   const value = useMemo(
     () => ({
       addresses,
@@ -164,6 +206,7 @@ export function SavedAddressesProvider({
       removeAddress,
       makeDefault,
       saveAddress,
+      editAddress,
     }),
     [
       addresses,
@@ -174,6 +217,7 @@ export function SavedAddressesProvider({
       removeAddress,
       makeDefault,
       saveAddress,
+      editAddress,
     ],
   );
 

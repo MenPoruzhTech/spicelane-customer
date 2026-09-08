@@ -113,7 +113,7 @@ export function mapPromotionToHomeOffer(
   if (!promotion) {
     return {
       id: 'default-offer',
-      tag: 'SPICELANE',
+      tag: 'SpicyLane',
       title: 'Order fresh',
       headline: 'Delicious food delivered hot',
       ctaLabel: 'Browse menu',

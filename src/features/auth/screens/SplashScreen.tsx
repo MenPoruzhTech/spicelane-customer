@@ -52,7 +52,7 @@ export function SplashScreen({ navigation }: Props) {
         source={images.logo}
         style={[styles.logo, { width: logoWidth }]}
         resizeMode="contain"
-        accessibilityLabel="SpiceLane logo"
+        accessibilityLabel="SpicyLane logo"
       />
       <AppText
         variant="bodyLarge"

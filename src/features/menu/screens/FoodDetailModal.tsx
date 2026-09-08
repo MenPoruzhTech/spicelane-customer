@@ -33,7 +33,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { addItem } = useCart();
   const { openCart } = useMainTabsNavigation();
-  const { status, data, error, retry } = useFoodDetail(dishId);
+  const { status, data, error, retry, reviews } = useFoodDetail(dishId);
   const [selectedPortionId, setSelectedPortionId] = useState<string | null>(
     null,
   );
@@ -186,6 +186,35 @@ export function FoodDetailModal({ navigation, route }: Props) {
             {data.longDescription}
           </AppText>
 
+          {reviews.length > 0 ? (
+            <View style={styles.reviewsSection}>
+              <AppText variant="headingSmall" color={colors.textPrimary}>
+                Reviews
+              </AppText>
+              {reviews.slice(0, 5).map(review => {
+                const name = [review.customer?.firstName, review.customer?.lastName]
+                  .filter(Boolean)
+                  .join(' ')
+                  .trim();
+                return (
+                  <View key={review.id} style={styles.reviewItem}>
+                    <AppText variant="labelMedium" color={colors.textPrimary}>
+                      {name || 'Customer'}
+                      {typeof review.foodRating === 'number'
+                        ? ` · ${review.foodRating}/5`
+                        : ''}
+                    </AppText>
+                    {review.comment ? (
+                      <AppText variant="bodySmall" color={colors.textSecondary}>
+                        {review.comment}
+                      </AppText>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
           <PortionSelector
             portions={data.portions}
             selectedPortionId={activePortionId ?? data.portions[0].id}
@@ -283,6 +312,15 @@ const styles = StyleSheet.create({
   },
   description: {
     lineHeight: 22,
+  },
+  reviewsSection: {
+    gap: spacing.sm,
+  },
+  reviewItem: {
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.divider,
   },
   instructionsSection: {
     gap: spacing.sm,

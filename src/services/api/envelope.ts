@@ -31,6 +31,10 @@ function mapServerCodeToApiError(
       return createApiError('VALIDATION_ERROR', userMessage, statusCode, {
         serverCode: normalized || undefined,
       });
+    case 'ADDRESS_IN_USE':
+      return createApiError('CONFLICT', userMessage, statusCode, {
+        serverCode: normalized || undefined,
+      });
     case 'UNAUTHORIZED':
     case 'SESSION_REVOKED':
       return createApiError('UNAUTHORIZED', userMessage, statusCode, {

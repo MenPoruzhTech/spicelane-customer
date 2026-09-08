@@ -1,5 +1,5 @@
 /**
- * SpiceLane brand color system.
+ * SpicyLane brand color system.
  * Brand palette: Primary #E31E24, Secondary #008A3E, Tertiary #1B1C19, Neutral #8C716E
  */
 

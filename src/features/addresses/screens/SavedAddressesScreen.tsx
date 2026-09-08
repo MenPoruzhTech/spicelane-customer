@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Plus, MapPinned, Crosshair } from 'lucide-react-native';
+import React, { useCallback } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Plus, MapPinned } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useFocusEffect,
@@ -16,7 +16,6 @@ import { LoadingState } from '@/components/feedback/LoadingState';
 import { SavedAddressCard } from '../components/SavedAddressCard';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
-import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
@@ -37,7 +36,6 @@ export function SavedAddressesScreen() {
     removeAddress,
     makeDefault,
   } = useSavedAddresses();
-  const [detecting, setDetecting] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -53,54 +51,6 @@ export function SavedAddressesScreen() {
   };
 
   const openAddAddress = () => navigation.navigate('AddAddress');
-
-  const handleUseCurrentLocation = async () => {
-    if (detecting) {
-      return;
-    }
-    setDetecting(true);
-    const result = await captureCurrentLocationAddress({
-      requestPermission: true,
-      persist: true,
-      isDefault: addresses.length === 0,
-    });
-    setDetecting(false);
-
-    if (!result.success) {
-      Alert.alert('Current location', result.error.message);
-      return;
-    }
-
-    if (result.data.savedAddress) {
-      setSelectedAddressId(result.data.savedAddress.id);
-      await refresh({ silent: true });
-      if (selectMode) {
-        navigation.goBack();
-      }
-      return;
-    }
-
-    Alert.alert(
-      'Current location',
-      'Location captured but could not be saved.',
-    );
-  };
-
-  const currentLocationButton = (
-    <Pressable
-      accessibilityRole="button"
-      disabled={detecting}
-      onPress={() => {
-        void handleUseCurrentLocation();
-      }}
-      style={[styles.secondaryAdd, detecting && styles.buttonDisabled]}
-    >
-      <Crosshair color={colors.primary} size={18} strokeWidth={2.5} />
-      <AppText variant="labelLarge" color={colors.primary}>
-        {detecting ? 'Detecting location…' : 'Use current location'}
-      </AppText>
-    </Pressable>
-  );
 
   return (
     <View
@@ -149,23 +99,21 @@ export function SavedAddressesScreen() {
               color={colors.textSecondary}
               style={styles.emptyDescription}
             >
-              Detect your location or add a delivery address to get started.
+              Add a delivery address to get started. You can type it or fill
+              fields from your current location on the next screen.
             </AppText>
           </View>
 
-          <View style={styles.emptyActions}>
-            {currentLocationButton}
-            <Pressable
-              accessibilityRole="button"
-              onPress={openAddAddress}
-              style={styles.primaryAdd}
-            >
-              <Plus color={colors.textOnPrimary} size={20} strokeWidth={2.5} />
-              <AppText variant="labelLarge" color={colors.textOnPrimary}>
-                Add New Address
-              </AppText>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={openAddAddress}
+            style={styles.primaryAdd}
+          >
+            <Plus color={colors.textOnPrimary} size={20} strokeWidth={2.5} />
+            <AppText variant="labelLarge" color={colors.textOnPrimary}>
+              Add New Address
+            </AppText>
+          </Pressable>
         </View>
       ) : (
         <ScrollView
@@ -184,11 +132,12 @@ export function SavedAddressesScreen() {
                   void makeDefault(address.id);
                 }
               }}
+              onEdit={() =>
+                navigation.navigate('EditAddress', { addressId: address.id })
+              }
               onDelete={() => removeAddress(address.id)}
             />
           ))}
-
-          {currentLocationButton}
 
           <Pressable
             accessibilityRole="button"
@@ -251,10 +200,6 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     lineHeight: 22,
   },
-  emptyActions: {
-    gap: spacing.md,
-    alignSelf: 'stretch',
-  },
   primaryAdd: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -278,8 +223,5 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     backgroundColor: colors.surface,
     marginTop: spacing.sm,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
   },
 });

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
+import { persistLocalCurrentForCheckout } from '@/features/addresses/services/localCheckoutAddressService';
+import { fetchOffers } from '@/features/catalog/services/catalogApi';
 import type { ApiError } from '@/types';
 import type { CartCheckoutSummary, CartLineItem } from '../types/cart';
 import {
   KNOWN_CART_COUPONS,
+  mapPromotionsToCartCoupons,
   type CartCoupon,
 } from '../constants/coupons';
 import {
@@ -24,6 +27,7 @@ import { useCart } from '../context/CartContext';
 import { useDeliveryAddressSelection } from '@/features/addresses/context/DeliveryAddressContext';
 import type { AddCartItemInput } from '../types/cart';
 import type { UpsellItem } from '../types/upsell';
+import type { SavedAddress } from '@/features/addresses/types/address';
 
 export interface PlaceOrderResult {
   orderId: string;
@@ -46,11 +50,36 @@ export function mapUpsellToCartInput(item: UpsellItem): AddCartItemInput {
   };
 }
 
+function toDisplayAddressFromLocal(
+  location: NonNullable<
+    ReturnType<typeof useDeliveryAddressSelection>['localCurrentLocation']
+  >,
+): SavedAddress {
+  return {
+    id: '__local_current__',
+    label: 'Current',
+    addressLine: location.formattedAddress,
+    addressLine1: location.addressLine1,
+    addressLine2: location.addressLine2,
+    city: location.city,
+    state: location.state,
+    postalCode: location.postalCode,
+    latitude: location.latitude,
+    longitude: location.longitude,
+  };
+}
+
 export function useCartCheckout(items: CartLineItem[]) {
   const { summary, couponCode, applyServerCart, refresh } = useCart();
-  const { selectedAddressId, setSelectedAddressId } =
-    useDeliveryAddressSelection();
-  const { addresses } = useSavedAddresses();
+  const {
+    selectedAddressId,
+    setSelectedAddressId,
+    preferLocalCurrent,
+    localCurrentLocation,
+    localCheckoutAddressId,
+    setLocalCheckoutAddressId,
+  } = useDeliveryAddressSelection();
+  const { addresses, refresh: refreshAddresses } = useSavedAddresses();
   const [paymentMethod, setPaymentMethod] =
     useState<ServerPaymentMethod>('UPI');
   const [enabledMethods, setEnabledMethods] = useState<ServerPaymentMethod[]>([
@@ -59,6 +88,7 @@ export function useCartCheckout(items: CartLineItem[]) {
   const [methodReasons, setMethodReasons] = useState<Record<string, string>>(
     {},
   );
+  const [coupons, setCoupons] = useState<CartCoupon[]>(KNOWN_CART_COUPONS);
   const [checkoutSummary, setCheckoutSummary] = useState<CartCheckoutSummary>({
     ...summary,
     finalTotal: summary.grandTotal,
@@ -69,13 +99,27 @@ export function useCartCheckout(items: CartLineItem[]) {
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
   const selectedAddressIdRef = useRef(selectedAddressId);
   selectedAddressIdRef.current = selectedAddressId;
+  const preferLocalRef = useRef(preferLocalCurrent);
+  preferLocalRef.current = preferLocalCurrent;
+  const localCheckoutAddressIdRef = useRef(localCheckoutAddressId);
+  localCheckoutAddressIdRef.current = localCheckoutAddressId;
 
-  const selectedAddress = useMemo(
-    () => addresses.find(a => a.id === selectedAddressId) ?? null,
-    [addresses, selectedAddressId],
-  );
+  const selectedAddress = useMemo((): SavedAddress | null => {
+    if (preferLocalCurrent && localCurrentLocation) {
+      return toDisplayAddressFromLocal(localCurrentLocation);
+    }
+    return addresses.find(a => a.id === selectedAddressId) ?? null;
+  }, [
+    preferLocalCurrent,
+    localCurrentLocation,
+    addresses,
+    selectedAddressId,
+  ]);
 
   useEffect(() => {
+    if (preferLocalRef.current) {
+      return;
+    }
     if (addresses.length === 0) {
       return;
     }
@@ -89,8 +133,46 @@ export function useCartCheckout(items: CartLineItem[]) {
     }
   }, [addresses, setSelectedAddressId]);
 
+  /** Preview never creates addresses — only uses an already-known server id. */
+  const getPreviewAddressId = useCallback((): string | null => {
+    if (preferLocalCurrent && localCurrentLocation) {
+      return localCheckoutAddressIdRef.current;
+    }
+    return selectedAddressId;
+  }, [preferLocalCurrent, localCurrentLocation, selectedAddressId]);
+
+  /** Place-order only: create/reuse one server address for session GPS. */
+  const ensurePlaceOrderAddressId = useCallback(async (): Promise<
+    string | null
+  > => {
+    if (preferLocalCurrent && localCurrentLocation) {
+      if (localCheckoutAddressIdRef.current) {
+        return localCheckoutAddressIdRef.current;
+      }
+      const created = await persistLocalCurrentForCheckout(localCurrentLocation);
+      if (!created.success) {
+        setError(created.error);
+        Alert.alert('Address', created.error.message);
+        return null;
+      }
+      setLocalCheckoutAddressId(created.data.id);
+      void refreshAddresses({ silent: true });
+      return created.data.id;
+    }
+    return selectedAddressId;
+  }, [
+    preferLocalCurrent,
+    localCurrentLocation,
+    setLocalCheckoutAddressId,
+    refreshAddresses,
+    selectedAddressId,
+  ]);
+
   const loadMeta = useCallback(async () => {
-    const methodsResult = await fetchPaymentMethods();
+    const [methodsResult, offersResult] = await Promise.all([
+      fetchPaymentMethods(),
+      fetchOffers(20),
+    ]);
 
     if (methodsResult.success) {
       const enabled = methodsResult.data.methods
@@ -108,6 +190,11 @@ export function useCartCheckout(items: CartLineItem[]) {
         enabled.includes(prev) ? prev : (enabled[0] ?? 'UPI'),
       );
     }
+
+    if (offersResult.success) {
+      const mapped = mapPromotionsToCartCoupons(offersResult.data);
+      setCoupons(mapped.length > 0 ? mapped : KNOWN_CART_COUPONS);
+    }
   }, []);
 
   useEffect(() => {
@@ -123,7 +210,9 @@ export function useCartCheckout(items: CartLineItem[]) {
   }, [summary]);
 
   useEffect(() => {
-    if (!selectedAddressId || itemCount === 0) {
+    const addressId = getPreviewAddressId();
+    if (!addressId || itemCount === 0) {
+      setIsRefreshingPreview(false);
       return;
     }
 
@@ -132,7 +221,7 @@ export function useCartCheckout(items: CartLineItem[]) {
 
     (async () => {
       const result = await previewCheckout({
-        addressId: selectedAddressId,
+        addressId,
         paymentMethod,
         couponCode: couponCode ?? undefined,
       });
@@ -153,7 +242,7 @@ export function useCartCheckout(items: CartLineItem[]) {
     return () => {
       cancelled = true;
     };
-  }, [selectedAddressId, paymentMethod, couponCode, itemCount]);
+  }, [getPreviewAddressId, paymentMethod, couponCode, itemCount]);
 
   const selectCoupon = useCallback(
     async (coupon: CartCoupon) => {
@@ -182,7 +271,8 @@ export function useCartCheckout(items: CartLineItem[]) {
 
   const placeOrder = useCallback(
     async (specialInstructions: string): Promise<PlaceOrderResult | null> => {
-      if (!selectedAddressId) {
+      const addressId = await ensurePlaceOrderAddressId();
+      if (!addressId) {
         Alert.alert('Address required', 'Add a delivery address to continue.');
         return null;
       }
@@ -200,7 +290,7 @@ export function useCartCheckout(items: CartLineItem[]) {
       setError(null);
 
       const preview = await previewCheckout({
-        addressId: selectedAddressId,
+        addressId,
         paymentMethod,
         couponCode: couponCode ?? undefined,
       });
@@ -214,7 +304,7 @@ export function useCartCheckout(items: CartLineItem[]) {
 
       const orderResult = await createOrder(
         {
-          addressId: selectedAddressId,
+          addressId,
           paymentMethod,
           couponCode: couponCode ?? undefined,
           specialInstructions: specialInstructions.trim() || undefined,
@@ -256,7 +346,7 @@ export function useCartCheckout(items: CartLineItem[]) {
       methodReasons,
       paymentMethod,
       refresh,
-      selectedAddressId,
+      ensurePlaceOrderAddressId,
     ],
   );
 
@@ -276,9 +366,9 @@ export function useCartCheckout(items: CartLineItem[]) {
   };
 
   return {
-    coupons: KNOWN_CART_COUPONS,
+    coupons,
     selectedCouponId: couponCode
-      ? KNOWN_CART_COUPONS.find(c => c.code === couponCode)?.id
+      ? coupons.find(c => c.code === couponCode)?.id
       : undefined,
     paymentMethodId,
     enabledPaymentMethodIds: enabledMethods.map(m =>

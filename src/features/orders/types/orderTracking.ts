@@ -5,7 +5,8 @@ export type OrderStatusId =
   | 'preparing'
   | 'picked_up'
   | 'out_for_delivery'
-  | 'delivered';
+  | 'delivered'
+  | 'cancelled';
 
 export interface OrderStatusStep {
   id: OrderStatusId;
@@ -14,6 +15,23 @@ export interface OrderStatusStep {
   time: string;
   completed: boolean;
   current: boolean;
+}
+
+export interface OrderPriceLineItem {
+  id: string;
+  name: string;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface OrderPriceSummary {
+  items: OrderPriceLineItem[];
+  subtotal: number;
+  discount: number;
+  deliveryFee: number;
+  tax: number;
+  tip: number;
+  total: number;
 }
 
 export interface TrackedOrder {
@@ -28,4 +46,9 @@ export interface TrackedOrder {
   destinationLongitude: number | null;
   statusSteps: OrderStatusStep[];
   canCancel: boolean;
+  /** Map + live ETA only while order is still in progress */
+  showMap: boolean;
+  pricing: OrderPriceSummary;
+  invoiceNumber: string | null;
+  partnerLabel: string | null;
 }

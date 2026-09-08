@@ -5,6 +5,7 @@ import {
   Check,
   Home,
   MapPin,
+  Pencil,
   Trash2,
 } from 'lucide-react-native';
 import { AppText } from '@/components/common/AppText';
@@ -17,6 +18,7 @@ interface SavedAddressCardProps {
   selectMode?: boolean;
   onPress?: () => void;
   onSetDefault: () => void;
+  onEdit?: () => void;
   onDelete: () => void;
 }
 
@@ -45,6 +47,7 @@ export function SavedAddressCard({
   selectMode,
   onPress,
   onSetDefault,
+  onEdit,
   onDelete,
 }: SavedAddressCardProps) {
   const accent =
@@ -131,6 +134,16 @@ export function SavedAddressCard({
               }
             >
               {address.isDefault ? 'Default' : 'Set default'}
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onEdit}
+            style={styles.actionButton}
+          >
+            <Pencil color={colors.textPrimary} size={16} strokeWidth={2.2} />
+            <AppText variant="labelMedium" color={colors.textPrimary}>
+              Edit
             </AppText>
           </Pressable>
           <Pressable

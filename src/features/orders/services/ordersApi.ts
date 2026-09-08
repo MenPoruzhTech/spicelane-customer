@@ -61,3 +61,47 @@ export async function reorderOrder(
     `${BASE}/${encodeURIComponent(orderId)}/reorder`,
   );
 }
+
+export interface ApiOrderTrackingPayload {
+  orderId: string;
+  status: string;
+  liveLocation?: { latitude: number; longitude: number } | null;
+  trip?: {
+    partner?: {
+      name?: string | null;
+      phone?: string | null;
+      vehicleType?: string | null;
+      vehicleNumber?: string | null;
+    } | null;
+  } | null;
+}
+
+export interface ApiOrderInvoicePayload {
+  invoiceNumber: string;
+  orderNumber: string;
+  pricing: {
+    subtotal: number;
+    discount: number;
+    deliveryFee: number;
+    tax: number;
+    tip: number;
+    total: number;
+  };
+  status: string;
+}
+
+export async function getOrderTracking(
+  orderId: string,
+): Promise<Result<ApiOrderTrackingPayload>> {
+  return apiClient.get<ApiOrderTrackingPayload>(
+    `${BASE}/${encodeURIComponent(orderId)}/tracking`,
+  );
+}
+
+export async function getOrderInvoice(
+  orderId: string,
+): Promise<Result<ApiOrderInvoicePayload>> {
+  return apiClient.get<ApiOrderInvoicePayload>(
+    `${BASE}/${encodeURIComponent(orderId)}/invoice`,
+  );
+}

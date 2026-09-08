@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ApiError } from '@/types';
 import {
   getUserProfile,
   updateUserProfile,
@@ -6,70 +7,101 @@ import {
 import type { UserProfile } from '../types/profile';
 
 export function useProfile() {
-  const initial = getUserProfile();
-  const [profile, setProfile] = useState<UserProfile | null>(
-    initial.success ? initial.data : null,
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'success'>(
+    'idle',
   );
+  const [error, setError] = useState<ApiError | null>(null);
 
-  const refresh = useCallback(() => {
-    const result = getUserProfile();
-    if (result.success) {
-      setProfile(result.data);
+  const refresh = useCallback(async () => {
+    setStatus('loading');
+    setError(null);
+    const result = await getUserProfile();
+    if (!result.success) {
+      setStatus('error');
+      setError(result.error);
+      return;
     }
+    setProfile(result.data);
+    setStatus('success');
   }, []);
 
-  return { profile, refresh };
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return { profile, status, error, refresh };
 }
 
 export function usePersonalInfoForm() {
-  const initial = getUserProfile();
-  const [form, setForm] = useState<UserProfile>(
-    initial.success ? initial.data : {
-      fullName: '',
-      email: '',
-      phoneNumber: '',
-      dateOfBirth: '',
-      place: '',
-    },
-  );
+  const [form, setForm] = useState<UserProfile>({
+    fullName: '',
+    email: '',
+    phoneNumber: '',
+    dateOfBirth: '',
+    place: '',
+  });
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const result = await getUserProfile();
+      if (cancelled) {
+        return;
+      }
+      setIsLoading(false);
+      if (result.success) {
+        setForm(result.data);
+      } else {
+        setError(result.error.message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const updateField = useCallback(
     <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
       setForm(current => ({ ...current, [key]: value }));
       setSaved(false);
+      setError(null);
     },
     [],
   );
 
-  const saveChanges = useCallback(() => {
+  const saveChanges = useCallback(async () => {
     setIsSaving(true);
-    const result = updateUserProfile(form);
+    setError(null);
+    const result = await updateUserProfile(form);
     setIsSaving(false);
 
-    if (result.success) {
-      setForm(result.data);
-      setSaved(true);
-      return true;
+    if (!result.success) {
+      setError(result.error.message);
+      return false;
     }
 
-    return false;
+    setForm(result.data);
+    setSaved(true);
+    return true;
   }, [form]);
 
   const isValid = useMemo(
-    () =>
-      form.fullName.trim().length > 0 &&
-      form.email.trim().length > 0 &&
-      form.phoneNumber.trim().length > 0,
+    () => form.fullName.trim().length > 0 && form.email.trim().length > 0,
     [form],
   );
 
   return {
     form,
     isSaving,
+    isLoading,
     saved,
     isValid,
+    error,
     updateField,
     saveChanges,
   };

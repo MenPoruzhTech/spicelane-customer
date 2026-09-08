@@ -123,7 +123,7 @@ export function LoginScreen({ navigation }: Props) {
             color={colors.textTertiary}
             style={styles.disclaimer}
           >
-            By continuing, you agree to SpiceLane Terms of Service and Privacy
+            By continuing, you agree to SpicyLane Terms of Service and Privacy
             Policy.
           </AppText>
 

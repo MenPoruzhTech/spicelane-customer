@@ -8,6 +8,8 @@ const SERVER_CODE_MESSAGES: Record<string, string> = {
   FORBIDDEN: 'You do not have permission to do that.',
   NOT_FOUND: 'We could not find what you were looking for.',
   VALIDATION_ERROR: 'Please check your details and try again.',
+  ADDRESS_IN_USE:
+    'This address is linked to an order and cannot be deleted yet.',
   NETWORK_ERROR: 'No internet connection. Check your network and try again.',
   TIMEOUT: 'The request timed out. Please try again.',
   SERVER_ERROR: 'Something went wrong on our side. Please try again.',

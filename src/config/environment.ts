@@ -14,7 +14,7 @@ function isValidEnvironment(value: string): value is AppEnvironment {
 function requireEnv(key: string, value: string | undefined): string {
   if (!value || value.trim() === '') {
     throw new Error(
-      `[SpiceLane] Missing required environment variable: ${key}. ` +
+      `[SpicyLane] Missing required environment variable: ${key}. ` +
         'Copy .env.example to .env and provide the required values.',
     );
   }
@@ -26,7 +26,7 @@ function parseEnvironment(): EnvironmentConfig {
 
   if (!isValidEnvironment(appEnv)) {
     throw new Error(
-      `[SpiceLane] Invalid APP_ENV "${appEnv}". ` +
+      `[SpicyLane] Invalid APP_ENV "${appEnv}". ` +
         `Expected one of: ${VALID_ENVIRONMENTS.join(', ')}`,
     );
   }

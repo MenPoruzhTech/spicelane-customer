@@ -113,7 +113,11 @@ export function CartScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <CartDeliveryAddress
-              label={selectedAddress?.label ?? 'Address'}
+              label={
+                selectedAddress?.label === 'Current'
+                  ? 'Current location'
+                  : selectedAddress?.label ?? 'Address'
+              }
               address={
                 selectedAddress?.addressLine ??
                 'Add a delivery address to continue'
@@ -158,6 +162,7 @@ export function CartScreen() {
               onSelectCoupon={coupon => {
                 void selectCoupon(coupon);
               }}
+              onViewAll={() => navigation.navigate('Offers')}
             />
 
             <CartPaymentSummary summary={checkoutSummary} />

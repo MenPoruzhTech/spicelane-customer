@@ -13,7 +13,7 @@ export const ONBOARDING_SLIDES: OnboardingSlide[] = [
     id: '1',
     title: 'Delicious food. Delivered fresh.',
     description:
-      'SpiceLane brings restaurant-quality meals to your door, hot and ready when you are.',
+      'SpicyLane brings restaurant-quality meals to your door, hot and ready when you are.',
     image: images.onboardingHero1,
   },
   {

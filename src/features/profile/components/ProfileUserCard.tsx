@@ -18,7 +18,11 @@ export function ProfileUserCard({ profile, onPress }: ProfileUserCardProps) {
       style={[styles.card, shadows.small]}
     >
       <Image
-        source={profile.avatarSource ?? images.onboardingHero2}
+        source={
+          profile.avatarUri
+            ? { uri: profile.avatarUri }
+            : profile.avatarSource ?? images.onboardingHero2
+        }
         style={styles.avatar}
         resizeMode="cover"
       />

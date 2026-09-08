@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { OrderMapCard } from '../components/OrderMapCard';
+import { OrderPriceSummaryCard } from '../components/OrderPriceSummaryCard';
 import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
 import { useOrderTracking } from '../hooks/useOrderTracking';
 import { useTrackOrderLocation } from '../hooks/useTrackOrderLocation';
@@ -78,22 +79,56 @@ export function OrderTrackingScreen() {
             {order.statusLabel}
           </AppText>
 
-          <View style={styles.badge}>
-            <AppText variant="labelMedium" color={colors.textSecondary}>
-              {order.arrivingInMinutes > 0
-                ? `ARRIVING IN ~${order.arrivingInMinutes} MINS`
-                : order.estimatedArrival.toUpperCase()}
-            </AppText>
-          </View>
+          {order.showMap ? (
+            <View style={styles.badge}>
+              <AppText variant="labelMedium" color={colors.textSecondary}>
+                {order.arrivingInMinutes > 0
+                  ? `ARRIVING IN ~${order.arrivingInMinutes} MINS`
+                  : order.estimatedArrival.toUpperCase()}
+              </AppText>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.badge,
+                order.statusSteps.some(s => s.id === 'cancelled') &&
+                  styles.badgeCancelled,
+              ]}
+            >
+              <AppText
+                variant="labelMedium"
+                color={
+                  order.statusSteps.some(s => s.id === 'cancelled')
+                    ? colors.error
+                    : colors.textSecondary
+                }
+              >
+                {order.estimatedArrival.toUpperCase()}
+              </AppText>
+            </View>
+          )}
 
-          <OrderMapCard
-            destinationLabel={order.destinationLabel}
-            estimatedArrival={order.estimatedArrival}
-            latitude={order.destinationLatitude}
-            longitude={order.destinationLongitude}
-          />
+          {order.showMap ? (
+            <OrderMapCard
+              destinationLabel={order.destinationLabel}
+              estimatedArrival={order.estimatedArrival}
+              latitude={order.destinationLatitude}
+              longitude={order.destinationLongitude}
+            />
+          ) : null}
+
+          {order.showMap && order.partnerLabel ? (
+            <AppText variant="bodyMedium" color={colors.textSecondary}>
+              Partner: {order.partnerLabel}
+            </AppText>
+          ) : null}
 
           <OrderStatusTimeline steps={order.statusSteps} />
+
+          <OrderPriceSummaryCard
+            pricing={order.pricing}
+            invoiceNumber={order.invoiceNumber}
+          />
 
           {order.canCancel ? (
             <Pressable
@@ -144,6 +179,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  badgeCancelled: {
+    backgroundColor: '#FDECEC',
   },
   cancelButton: {
     minHeight: 48,

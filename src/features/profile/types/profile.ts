@@ -5,6 +5,7 @@ export interface UserProfile {
   dateOfBirth: string;
   place: string;
   avatarSource?: number;
+  avatarUri?: string;
 }
 
 export interface ProfileMenuItem {

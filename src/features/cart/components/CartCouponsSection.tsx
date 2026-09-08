@@ -8,12 +8,21 @@ interface CartCouponsSectionProps {
   coupons: CartCoupon[];
   selectedCouponId?: string;
   onSelectCoupon: (coupon: CartCoupon) => void;
+  onViewAll?: () => void;
+}
+
+function minOrderLabel(minOrder: number): string {
+  if (!Number.isFinite(minOrder) || minOrder <= 0) {
+    return 'No minimum order';
+  }
+  return `Above ₹${minOrder}`;
 }
 
 export function CartCouponsSection({
   coupons,
   selectedCouponId,
   onSelectCoupon,
+  onViewAll,
 }: CartCouponsSectionProps) {
   return (
     <View style={styles.container}>
@@ -21,9 +30,16 @@ export function CartCouponsSection({
         <AppText variant="headingSmall" color={colors.textPrimary}>
           Coupons & Offers
         </AppText>
-        <AppText variant="labelLarge" color={colors.primary}>
-          View all
-        </AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="View all offers"
+          onPress={onViewAll}
+          hitSlop={8}
+        >
+          <AppText variant="labelLarge" color={colors.primary}>
+            View all
+          </AppText>
+        </Pressable>
       </View>
       <ScrollView
         horizontal
@@ -44,7 +60,7 @@ export function CartCouponsSection({
                 {coupon.title}
               </AppText>
               <AppText variant="bodySmall" color={colors.textSecondary}>
-                Above ₹{coupon.minOrder}
+                {minOrderLabel(coupon.minOrder)}
               </AppText>
               <View style={styles.codeBox}>
                 <AppText variant="labelMedium" color={colors.primary}>

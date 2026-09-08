@@ -22,7 +22,7 @@ const COPY = {
   },
   server: {
     title: 'Kitchen taking a short break',
-    body: "SpiceLane can't reach the kitchen just now. Hang tight — we're warming things back up.",
+    body: "SpicyLane can't reach the kitchen just now. Hang tight — we're warming things back up.",
     hint: 'Your cart and login stay safe on this device.',
   },
 } as const;

@@ -116,3 +116,28 @@ export async function setDefaultAddress(
   }
   return { success: true, data: mapApiAddress(result.data) };
 }
+
+export async function updateAddress(
+  id: string,
+  input: CreateAddressInput,
+): Promise<Result<SavedAddress>> {
+  const result = await apiClient.patch<ApiCustomerAddress>(
+    `${BASE}/${encodeURIComponent(id)}`,
+    {
+      label: input.label,
+      addressLine1: input.addressLine1,
+      addressLine2: input.addressLine2,
+      landmark: input.landmark,
+      city: input.city,
+      state: input.state,
+      postalCode: input.postalCode,
+      latitude: Number(input.latitude),
+      longitude: Number(input.longitude),
+      isDefault: input.isDefault,
+    },
+  );
+  if (!result.success) {
+    return result;
+  }
+  return { success: true, data: mapApiAddress(result.data) };
+}

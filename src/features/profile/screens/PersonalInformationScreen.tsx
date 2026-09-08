@@ -1,6 +1,9 @@
 import React from 'react';
 import {
+  Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +16,7 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { AppIcon } from '@/components/icons';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { images } from '@/assets';
 import { ProfileFormField } from '../components/ProfileFormField';
 import { usePersonalInfoForm } from '../hooks/useProfile';
@@ -23,36 +27,66 @@ export function PersonalInformationScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { form, isSaving, isValid, updateField, saveChanges } =
-    usePersonalInfoForm();
+  const {
+    form,
+    isSaving,
+    isLoading,
+    isValid,
+    error,
+    updateField,
+    saveChanges,
+  } = usePersonalInfoForm();
 
-  const handleSave = () => {
-    const ok = saveChanges();
+  const handleSave = async () => {
+    const ok = await saveChanges();
     if (ok) {
       navigation.goBack();
+      return;
+    }
+    if (error) {
+      Alert.alert('Unable to save', error);
     }
   };
 
-  return (
-    <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
-      <View style={styles.header}>
-        <ScreenTitleHeader
-          title="Personal Information"
-          onBackPress={() => navigation.goBack()}
-        />
-      </View>
+  if (isLoading) {
+    return <LoadingState message="Loading profile..." />;
+  }
 
-      <View style={styles.body}>
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
+    >
+      <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
+        <View style={styles.header}>
+          <ScreenTitleHeader
+            title="Personal Information"
+            onBackPress={() => navigation.goBack()}
+          />
+        </View>
+
         <ScrollView
           style={styles.scroll}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingBottom:
+                Math.max(insets.bottom, spacing.md) + spacing.xxxl + 72,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           <View style={styles.avatarSection}>
             <View style={styles.avatarWrap}>
               <Image
-                source={form.avatarSource ?? images.onboardingHero2}
+                source={
+                  form.avatarUri
+                    ? { uri: form.avatarUri }
+                    : form.avatarSource ?? images.onboardingHero2
+                }
                 style={styles.avatar}
                 resizeMode="cover"
               />
@@ -60,12 +94,18 @@ export function PersonalInformationScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Change photo"
                 style={styles.editBadge}
+                onPress={() =>
+                  Alert.alert(
+                    'Photo',
+                    'Profile photo upload will be available in a later update.',
+                  )
+                }
               >
                 <AppIcon name="pencil" color={colors.textOnPrimary} size={14} />
               </Pressable>
             </View>
             <AppText variant="bodySmall" color={colors.textTertiary}>
-              Tap to change photo
+              Photo upload coming soon
             </AppText>
           </View>
 
@@ -81,12 +121,7 @@ export function PersonalInformationScreen() {
               icon="calendar"
               value={form.dateOfBirth}
               onChangeText={value => updateField('dateOfBirth', value)}
-            />
-            <ProfileFormField
-              label="Place"
-              icon="pin"
-              value={form.place}
-              onChangeText={value => updateField('place', value)}
+              placeholder="YYYY-MM-DD"
             />
             <ProfileFormField
               label="Email"
@@ -101,31 +136,38 @@ export function PersonalInformationScreen() {
               icon="phone"
               value={form.phoneNumber}
               keyboardType="phone-pad"
-              onChangeText={value => updateField('phoneNumber', value)}
+              editable={false}
             />
+            <AppText variant="bodySmall" color={colors.textTertiary}>
+              Phone number is managed via login and cannot be edited here.
+            </AppText>
           </View>
-        </ScrollView>
 
-        <View
-          style={[
-            styles.footer,
-            { paddingBottom: Math.max(insets.bottom, spacing.md) },
-          ]}
-        >
+          {error ? (
+            <AppText variant="bodySmall" color={colors.error}>
+              {error}
+            </AppText>
+          ) : null}
+
           <AppButton
             title="Save Changes"
             fullWidth
             loading={isSaving}
-            disabled={!isValid}
-            onPress={handleSave}
+            disabled={!isValid || isSaving}
+            onPress={() => {
+              void handleSave();
+            }}
           />
-        </View>
+        </ScrollView>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -134,15 +176,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
   },
-  body: {
-    flex: 1,
-  },
   scroll: {
     flex: 1,
   },
   content: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
     gap: spacing.xl,
   },
   avatarSection: {
@@ -177,12 +215,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     padding: spacing.lg,
     gap: spacing.lg,
-  },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    backgroundColor: colors.background,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
 });

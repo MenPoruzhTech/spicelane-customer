@@ -19,20 +19,28 @@ export function OrderStatusTimeline({ steps }: OrderStatusTimelineProps) {
       <View style={styles.timeline}>
         {steps.map((step, index) => {
           const isLast = index === steps.length - 1;
-          const titleColor = step.current ? colors.primary : colors.textPrimary;
+          const isCancelled = step.id === 'cancelled';
+          const titleColor = isCancelled
+            ? colors.error
+            : step.current
+              ? colors.primary
+              : colors.textPrimary;
 
           return (
-            <View key={step.id} style={styles.stepRow}>
+            <View key={`${step.id}-${index}`} style={styles.stepRow}>
               <View style={styles.rail}>
                 <View
                   style={[
                     styles.dot,
                     step.completed && styles.dotCompleted,
-                    step.current && styles.dotCurrent,
+                    step.current && !isCancelled && styles.dotCurrent,
+                    isCancelled && styles.dotCancelled,
                   ]}
                 >
                   {step.completed ? (
                     <AppIcon name="check" color={colors.textOnSecondary} size={14} />
+                  ) : isCancelled ? (
+                    <AppIcon name="close" color={colors.textOnPrimary} size={12} />
                   ) : null}
                 </View>
                 {!isLast ? (
@@ -100,6 +108,10 @@ const styles = StyleSheet.create({
   },
   dotCurrent: {
     borderWidth: 3,
+  },
+  dotCancelled: {
+    backgroundColor: colors.error,
+    borderColor: colors.error,
   },
   connector: {
     width: 2,

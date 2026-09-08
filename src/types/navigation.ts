@@ -23,6 +23,7 @@ export type AppStackParamList = {
   Offers: undefined;
   SavedAddresses: { selectMode?: boolean } | undefined;
   AddAddress: undefined;
+  EditAddress: { addressId: string };
 };
 
 export type RootStackParamList = {
