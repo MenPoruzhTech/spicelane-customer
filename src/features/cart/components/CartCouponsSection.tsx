@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { colors, radius, shadows, spacing } from '@/design-system';
-import type { CartCoupon } from '../constants/mockCoupons';
+import type { CartCoupon } from '../constants/coupons';
 
 interface CartCouponsSectionProps {
   coupons: CartCoupon[];

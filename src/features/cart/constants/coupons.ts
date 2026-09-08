@@ -6,7 +6,8 @@ export interface CartCoupon {
   title: string;
 }
 
-export const MOCK_CART_COUPONS: CartCoupon[] = [
+/** Seeded server coupon shown in cart UI (apply still validated by API). */
+export const KNOWN_CART_COUPONS: CartCoupon[] = [
   {
     id: 'welcome10',
     code: 'WELCOME10',

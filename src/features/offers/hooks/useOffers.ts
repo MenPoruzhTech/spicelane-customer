@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import type { ApiError } from '@/types';
 import { getPromoOffers } from '../services/offersService';
-import type { PromoOffer } from '../constants/mockOffers';
+import type { PromoOffer } from '../types/offer';
 
 type OffersStatus = 'loading' | 'success' | 'empty' | 'error';
 

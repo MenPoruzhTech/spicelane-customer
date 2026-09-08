@@ -3,8 +3,10 @@ import { Alert, Linking } from 'react-native';
 import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
 import type { ApiError } from '@/types';
 import type { CartCheckoutSummary, CartLineItem } from '../types/cart';
-import type { CartCoupon } from '../constants/mockCoupons';
-import { MOCK_CART_COUPONS } from '../constants/mockCoupons';
+import {
+  KNOWN_CART_COUPONS,
+  type CartCoupon,
+} from '../constants/coupons';
 import {
   applyCartCoupon,
   removeCartCoupon,
@@ -21,7 +23,7 @@ import { mapCheckoutPricingToSummary } from '../mappers/cartMappers';
 import { useCart } from '../context/CartContext';
 import { useDeliveryAddressSelection } from '@/features/addresses/context/DeliveryAddressContext';
 import type { AddCartItemInput } from '../types/cart';
-import type { UpsellItem } from '../constants/mockUpsell';
+import type { UpsellItem } from '../types/upsell';
 
 export interface PlaceOrderResult {
   orderId: string;
@@ -274,9 +276,9 @@ export function useCartCheckout(items: CartLineItem[]) {
   };
 
   return {
-    coupons: MOCK_CART_COUPONS,
+    coupons: KNOWN_CART_COUPONS,
     selectedCouponId: couponCode
-      ? MOCK_CART_COUPONS.find(c => c.code === couponCode)?.id
+      ? KNOWN_CART_COUPONS.find(c => c.code === couponCode)?.id
       : undefined,
     paymentMethodId,
     enabledPaymentMethodIds: enabledMethods.map(m =>

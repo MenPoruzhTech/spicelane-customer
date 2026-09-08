@@ -1,7 +1,7 @@
 import type { Result } from '@/types';
 import { fetchOffers } from '@/features/catalog/services/catalogApi';
 import { mapPromotionToPromoOffer } from '@/features/catalog/mappers/menuMappers';
-import type { PromoOffer } from '../constants/mockOffers';
+import type { PromoOffer } from '../types/offer';
 
 export async function getPromoOffers(): Promise<Result<PromoOffer[]>> {
   const result = await fetchOffers(20);

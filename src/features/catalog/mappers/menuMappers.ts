@@ -14,7 +14,7 @@ import type {
   ApiCategoryRef,
 } from '../types/api';
 import type { CuisineCategory, HomeDish, HomeOffer } from '@/features/home/types/home';
-import type { PromoOffer } from '@/features/offers/constants/mockOffers';
+import type { PromoOffer } from '@/features/offers/types/offer';
 
 export function parseMoney(value: ApiMoney | null | undefined): number {
   if (value === null || value === undefined) {

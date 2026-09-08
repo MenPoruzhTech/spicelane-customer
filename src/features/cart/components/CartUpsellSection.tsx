@@ -9,7 +9,7 @@ import {
 import { AppText } from '@/components/common/AppText';
 import { colors, radius, shadows, spacing } from '@/design-system';
 import { formatCurrency } from '@/utils/formatCurrency';
-import type { UpsellItem } from '../constants/mockUpsell';
+import type { UpsellItem } from '../types/upsell';
 
 interface CartUpsellSectionProps {
   items: UpsellItem[];

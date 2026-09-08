@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { colors, radius, shadows, spacing } from '@/design-system';
-import type { PromoOffer } from '../constants/mockOffers';
+import type { PromoOffer } from '../types/offer';
 
 interface OfferCardProps {
   offer: PromoOffer;
