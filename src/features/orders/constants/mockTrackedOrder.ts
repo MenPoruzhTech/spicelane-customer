@@ -1,42 +1,55 @@
 import type { TrackedOrder } from '../types/orderTracking';
 
+/** Dev-only sample; live app uses GET /customer/v1/orders/:id. */
 export const MOCK_TRACKED_ORDER: TrackedOrder = {
-  orderId: '#SL-8924',
-  arrivingInMinutes: 15,
-  estimatedArrival: '8:45 PM',
-  destinationLabel: 'One Avighna Park, Lower Parel',
+  orderId: 'SL-DEMO',
+  internalId: '00000000-0000-4000-8000-000000000099',
+  status: 'OUT_FOR_DELIVERY',
+  statusLabel: 'Out for delivery',
+  arrivingInMinutes: 18,
+  estimatedArrival: 'About 15–25 mins',
+  destinationLabel: 'Home · Brigade Road',
+  canCancel: false,
   statusSteps: [
     {
       id: 'confirmed',
       title: 'Order Confirmed',
-      description: 'Restaurant accepted your order.',
-      time: '7:30 PM',
+      description: 'Restaurant received your order',
+      time: '12:01 PM',
       completed: true,
       current: false,
     },
     {
       id: 'preparing',
-      title: 'Preparing Food',
-      description: 'Your food is being prepared.',
-      time: '7:35 PM',
+      title: 'Preparing',
+      description: 'Kitchen is preparing your food',
+      time: '12:08 PM',
       completed: true,
       current: false,
     },
     {
       id: 'picked_up',
       title: 'Picked Up',
-      description: 'Delivery partner has picked up your order.',
-      time: '8:10 PM',
+      description: 'Partner picked up your order',
+      time: '12:28 PM',
       completed: true,
       current: false,
     },
     {
       id: 'out_for_delivery',
       title: 'Out for Delivery',
-      description: 'Your food is on the way',
-      time: '8:15 PM',
+      description: 'On the way to you',
+      time: '12:35 PM',
       completed: false,
       current: true,
+    },
+    {
+      id: 'delivered',
+      title: 'Delivered',
+      description: 'Enjoy your meal',
+      time: '',
+      completed: false,
+      current: false,
     },
   ],
 };
@@ -45,5 +58,6 @@ export function createTrackedOrder(orderId: string): TrackedOrder {
   return {
     ...MOCK_TRACKED_ORDER,
     orderId,
+    internalId: orderId,
   };
 }

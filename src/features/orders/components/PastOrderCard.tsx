@@ -32,7 +32,7 @@ export function PastOrderCard({
             <AppIcon name="check" color={colors.textOnSecondary} size={12} />
           </View>
           <AppText variant="bodySmall" color={colors.textSecondary}>
-            Delivered on {order.deliveredOn}
+            {order.completedLabel}
           </AppText>
         </View>
         <AppText variant="labelLarge" color={colors.textPrimary}>

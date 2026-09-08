@@ -1,14 +1,30 @@
 import type { Result } from '@/types';
-import {
-  createTrackedOrder,
-  MOCK_TRACKED_ORDER,
-} from '../constants/mockTrackedOrder';
+import { getOrder, getOrderTimeline } from './ordersApi';
+import { mapApiOrderToTracked } from '../mappers/orderMappers';
 import type { TrackedOrder } from '../types/orderTracking';
 
-export function getTrackedOrder(orderId?: string): Result<TrackedOrder> {
-  if (orderId) {
-    return { success: true, data: createTrackedOrder(orderId) };
+export async function fetchTrackedOrder(
+  orderId: string,
+): Promise<Result<TrackedOrder>> {
+  const [orderResult, timelineResult] = await Promise.all([
+    getOrder(orderId),
+    getOrderTimeline(orderId),
+  ]);
+
+  if (!orderResult.success) {
+    return orderResult;
   }
 
-  return { success: true, data: MOCK_TRACKED_ORDER };
+  const detail = {
+    ...orderResult.data,
+    statusHistory:
+      timelineResult.success
+        ? timelineResult.data.timeline
+        : orderResult.data.statusHistory,
+  };
+
+  return {
+    success: true,
+    data: mapApiOrderToTracked(detail),
+  };
 }

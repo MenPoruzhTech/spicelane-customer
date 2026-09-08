@@ -1,3 +1,5 @@
+import type { ApiOrderStatus } from './api';
+
 export type OrderStatusId =
   | 'confirmed'
   | 'preparing'
@@ -16,8 +18,12 @@ export interface OrderStatusStep {
 
 export interface TrackedOrder {
   orderId: string;
+  internalId: string;
+  status: ApiOrderStatus;
+  statusLabel: string;
   arrivingInMinutes: number;
   estimatedArrival: string;
   destinationLabel: string;
   statusSteps: OrderStatusStep[];
+  canCancel: boolean;
 }

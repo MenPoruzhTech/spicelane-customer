@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppText } from '@/components/common/AppText';
+import { AppVersionText } from '@/components/common/AppVersionText';
 import { AppIcon } from '@/components/icons';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { useHelpSupport } from '../hooks/useHelpSupport';
@@ -153,6 +154,8 @@ export function HelpSupportScreen() {
             Chat Support
           </AppText>
         </Pressable>
+
+        <AppVersionText style={styles.version} showEnvironment />
       </ScrollView>
     </View>
   );
@@ -241,5 +244,8 @@ const styles = StyleSheet.create({
     minHeight: dimensions.buttonHeight,
     borderRadius: radius.lg,
     backgroundColor: colors.primary,
+  },
+  version: {
+    marginTop: spacing.md,
   },
 });

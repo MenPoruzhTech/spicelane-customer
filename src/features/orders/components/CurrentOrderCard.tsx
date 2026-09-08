@@ -56,20 +56,22 @@ export function CurrentOrderCard({
       </View>
 
       <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onCancel}
-          style={styles.cancelButton}
-        >
-          <AppIcon name="close" color={colors.primary} size={16} />
-          <AppText variant="labelLarge" color={colors.primary}>
-            Cancel
-          </AppText>
-        </Pressable>
+        {onCancel ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onCancel}
+            style={styles.cancelButton}
+          >
+            <AppIcon name="close" color={colors.primary} size={16} />
+            <AppText variant="labelLarge" color={colors.primary}>
+              Cancel
+            </AppText>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           onPress={onTrack}
-          style={styles.trackButton}
+          style={[styles.trackButton, !onCancel && styles.trackButtonFull]}
         >
           <AppIcon name="orders" color={colors.textOnPrimary} size={16} />
           <AppText variant="labelLarge" color={colors.textOnPrimary}>
@@ -143,5 +145,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
+  },
+  trackButtonFull: {
+    flex: 1,
   },
 });

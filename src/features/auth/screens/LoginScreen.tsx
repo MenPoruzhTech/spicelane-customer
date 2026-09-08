@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
+import { AppVersionText } from '@/components/common/AppVersionText';
 import { images } from '@/assets';
 import { colors, spacing } from '@/design-system';
 import { formatIndianPhoneNumber } from '@/utils/formatPhoneNumber';
@@ -125,6 +126,8 @@ export function LoginScreen({ navigation }: Props) {
             By continuing, you agree to SpiceLane Terms of Service and Privacy
             Policy.
           </AppText>
+
+          <AppVersionText style={styles.version} showEnvironment />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -183,5 +186,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  version: {
+    marginTop: spacing.xl,
   },
 });

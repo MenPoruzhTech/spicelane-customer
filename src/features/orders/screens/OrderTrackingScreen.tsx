@@ -1,12 +1,18 @@
-import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppText } from '@/components/common/AppText';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { OrderMapCard } from '../components/OrderMapCard';
 import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
 import { useOrderTracking } from '../hooks/useOrderTracking';
@@ -20,7 +26,21 @@ export function OrderTrackingScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute<OrderTrackingRoute>();
-  const { order } = useOrderTracking(route.params.orderId);
+  const {
+    order,
+    status,
+    error,
+    isMutating,
+    refresh,
+    retry,
+    cancelTrackedOrder,
+  } = useOrderTracking(route.params.orderId);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refresh({ silent: true });
+    }, [refresh]),
+  );
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
@@ -31,7 +51,14 @@ export function OrderTrackingScreen() {
         />
       </View>
 
-      {!order ? (
+      {status === 'loading' && !order ? (
+        <LoadingState message="Loading order..." />
+      ) : status === 'error' && !order ? (
+        <ErrorState
+          message={error?.message ?? 'Unable to load this order.'}
+          onRetry={retry}
+        />
+      ) : !order ? (
         <EmptyState
           title="Order not found"
           description="We could not find tracking details for this order."
@@ -45,9 +72,15 @@ export function OrderTrackingScreen() {
             Order {order.orderId}
           </AppText>
 
+          <AppText variant="bodyMedium" color={colors.textSecondary}>
+            {order.statusLabel}
+          </AppText>
+
           <View style={styles.badge}>
             <AppText variant="labelMedium" color={colors.textSecondary}>
-              ARRIVING IN {order.arrivingInMinutes} MINS
+              {order.arrivingInMinutes > 0
+                ? `ARRIVING IN ~${order.arrivingInMinutes} MINS`
+                : order.estimatedArrival.toUpperCase()}
             </AppText>
           </View>
 
@@ -57,6 +90,30 @@ export function OrderTrackingScreen() {
           />
 
           <OrderStatusTimeline steps={order.statusSteps} />
+
+          {order.canCancel ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={isMutating}
+              onPress={() => {
+                Alert.alert('Cancel Order', 'Cancel this order?', [
+                  { text: 'Keep', style: 'cancel' },
+                  {
+                    text: 'Cancel order',
+                    style: 'destructive',
+                    onPress: () => {
+                      void cancelTrackedOrder();
+                    },
+                  },
+                ]);
+              }}
+              style={styles.cancelButton}
+            >
+              <AppText variant="labelLarge" color={colors.primary}>
+                {isMutating ? 'Cancelling…' : 'Cancel order'}
+              </AppText>
+            </Pressable>
+          ) : null}
         </ScrollView>
       )}
     </View>
@@ -83,5 +140,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  cancelButton: {
+    minHeight: 48,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

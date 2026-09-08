@@ -6,6 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandHeader } from '@/components/layout/BrandHeader';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
+import { AppVersionText } from '@/components/common/AppVersionText';
 import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { PROFILE_MENU_ITEMS } from '../constants/mockProfile';
@@ -86,6 +87,8 @@ export function ProfileScreen() {
             Logout
           </AppText>
         </Pressable>
+
+        <AppVersionText style={styles.version} showEnvironment />
       </ScrollView>
     </View>
   );
@@ -113,5 +116,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     paddingVertical: spacing.lg,
+  },
+  version: {
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
   },
 });

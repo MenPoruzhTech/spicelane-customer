@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { LoadingState } from '@/components/feedback/LoadingState';
+import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { CurrentOrderCard } from '../components/CurrentOrderCard';
 import { PastOrderCard } from '../components/PastOrderCard';
 import { useOrdersOverview } from '../hooks/useOrdersOverview';
@@ -17,7 +20,23 @@ export function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { overview } = useOrdersOverview();
+  const { openCart } = useMainTabsNavigation();
+  const {
+    overview,
+    status,
+    error,
+    isMutating,
+    refresh,
+    retry,
+    cancelActiveOrder,
+    reorderPastOrder,
+  } = useOrdersOverview();
+
+  useFocusEffect(
+    useCallback(() => {
+      void refresh({ silent: true });
+    }, [refresh]),
+  );
 
   const hasOrders =
     Boolean(overview?.currentOrder) ||
@@ -37,7 +56,14 @@ export function OrdersScreen() {
         </Pressable>
       </View>
 
-      {!hasOrders || !overview ? (
+      {status === 'loading' && !overview ? (
+        <LoadingState message="Loading orders..." />
+      ) : status === 'error' && !overview ? (
+        <ErrorState
+          message={error?.message ?? 'Unable to load orders.'}
+          onRetry={retry}
+        />
+      ) : !hasOrders || !overview ? (
         <EmptyState
           title="No orders yet"
           description="Your upcoming and past orders will show up here."
@@ -61,15 +87,29 @@ export function OrdersScreen() {
               </View>
               <CurrentOrderCard
                 order={overview.currentOrder}
-                onCancel={() =>
-                  Alert.alert(
-                    'Cancel Order',
-                    'Cancel requests will be available once order APIs are connected.',
-                  )
+                onCancel={
+                  overview.currentOrder.canCancel
+                    ? () => {
+                        Alert.alert(
+                          'Cancel Order',
+                          'Cancel this order?',
+                          [
+                            { text: 'Keep', style: 'cancel' },
+                            {
+                              text: 'Cancel order',
+                              style: 'destructive',
+                              onPress: () => {
+                                void cancelActiveOrder();
+                              },
+                            },
+                          ],
+                        );
+                      }
+                    : undefined
                 }
                 onTrack={() =>
                   navigation.navigate('OrderTracking', {
-                    orderId: overview.currentOrder!.orderId,
+                    orderId: overview.currentOrder!.internalId,
                   })
                 }
               />
@@ -80,25 +120,38 @@ export function OrdersScreen() {
             <AppText variant="labelLarge" color={colors.textPrimary}>
               PREVIOUS ORDERS
             </AppText>
-            {overview.previousOrders.map(order => (
-              <PastOrderCard
-                key={order.orderId}
-                order={order}
-                onViewDetails={() =>
-                  Alert.alert(
-                    'Order Details',
-                    `Details for ${order.orderId} will open here.`,
-                  )
-                }
-                onReorder={() =>
-                  Alert.alert(
-                    'Reorder',
-                    `${order.primaryItemName} will be added to cart soon.`,
-                  )
-                }
-              />
-            ))}
+            {overview.previousOrders.length === 0 ? (
+              <AppText variant="bodyMedium" color={colors.textSecondary}>
+                No previous orders yet.
+              </AppText>
+            ) : (
+              overview.previousOrders.map(order => (
+                <PastOrderCard
+                  key={order.internalId}
+                  order={order}
+                  onViewDetails={() =>
+                    navigation.navigate('OrderTracking', {
+                      orderId: order.internalId,
+                    })
+                  }
+                  onReorder={() => {
+                    void (async () => {
+                      const ok = await reorderPastOrder(order.internalId);
+                      if (ok) {
+                        openCart();
+                      }
+                    })();
+                  }}
+                />
+              ))
+            )}
           </View>
+
+          {isMutating ? (
+            <AppText variant="caption" color={colors.textTertiary}>
+              Updating…
+            </AppText>
+          ) : null}
         </ScrollView>
       )}
     </View>

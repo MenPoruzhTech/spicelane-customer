@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppText } from '@/components/common/AppText';
+import { AppVersionText } from '@/components/common/AppVersionText';
 import { images } from '@/assets';
 import { colors, spacing } from '@/design-system';
 import { useAuthSession } from '../context/AuthSessionContext';
@@ -60,6 +61,7 @@ export function SplashScreen({ navigation }: Props) {
       >
         Delicious food. Delivered fresh.
       </AppText>
+      <AppVersionText style={styles.version} showEnvironment />
     </View>
   );
 }
@@ -78,5 +80,9 @@ const styles = StyleSheet.create({
   tagline: {
     marginTop: spacing.lg,
     textAlign: 'center',
+  },
+  version: {
+    position: 'absolute',
+    bottom: spacing.xxxl,
   },
 });
