@@ -1,6 +1,9 @@
-export const APP_NAME = 'SpiceLane';
+import { environment } from '@/config/environment';
+
+export const APP_NAME = 'SpicyLane';
 export const APP_DEVELOPER = 'MenporuzhTech';
-export const APP_VERSION = '1.0.0';
+/** Fallback only; runtime version comes from `APP_VERSION` env via `appConfig.version`. */
+export const APP_VERSION = environment.appVersion;
 export const SUPPORTED_CURRENCY = 'INR';
 
 export const SUPPORTED_ENVIRONMENTS = [

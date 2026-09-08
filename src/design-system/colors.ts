@@ -1,5 +1,5 @@
 /**
- * SpiceLane brand color system.
+ * SpicyLane brand color system.
  * Brand palette: Primary #E31E24, Secondary #008A3E, Tertiary #1B1C19, Neutral #8C716E
  */
 
@@ -54,6 +54,9 @@ export const colors = {
   disabled: '#D4C8C6',
   disabledText: '#B5A8A6',
   overlay: 'rgba(27, 28, 25, 0.5)',
+
+  primaryGradientMid: 'rgba(227, 30, 36, 0.72)',
+  primaryGradientSoft: 'rgba(227, 30, 36, 0.28)',
 
   transparent: 'transparent',
 } as const;

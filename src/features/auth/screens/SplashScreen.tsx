@@ -1,26 +1,50 @@
 import React, { useEffect } from 'react';
-import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppText } from '@/components/common/AppText';
+import { AppVersionText } from '@/components/common/AppVersionText';
 import { images } from '@/assets';
 import { colors, spacing } from '@/design-system';
+import { useAuthSession } from '../context/AuthSessionContext';
+import { hasCompletedOnboarding } from '../services/onboardingPreferences';
 import type { AuthStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Splash'>;
 
-const SPLASH_DURATION_MS = 2500;
+const SPLASH_DURATION_MS = 1800;
 
 export function SplashScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const logoWidth = Math.min(width * 0.62, 280);
+  const { status } = useAuthSession();
 
   useEffect(() => {
+    if (status === 'hydrating' || status === 'authenticated') {
+      return;
+    }
+
+    let cancelled = false;
+
     const timer = setTimeout(() => {
-      navigation.replace('Onboarding');
+      void (async () => {
+        const completed = await hasCompletedOnboarding();
+        if (cancelled) {
+          return;
+        }
+        navigation.replace(completed ? 'Login' : 'Onboarding');
+      })();
     }, SPLASH_DURATION_MS);
 
-    return () => clearTimeout(timer);
-  }, [navigation]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [navigation, status]);
 
   return (
     <View style={styles.container}>
@@ -28,7 +52,7 @@ export function SplashScreen({ navigation }: Props) {
         source={images.logo}
         style={[styles.logo, { width: logoWidth }]}
         resizeMode="contain"
-        accessibilityLabel="SpiceLane logo"
+        accessibilityLabel="SpicyLane logo"
       />
       <AppText
         variant="bodyLarge"
@@ -37,6 +61,7 @@ export function SplashScreen({ navigation }: Props) {
       >
         Delicious food. Delivered fresh.
       </AppText>
+      <AppVersionText style={styles.version} showEnvironment />
     </View>
   );
 }
@@ -55,5 +80,9 @@ const styles = StyleSheet.create({
   tagline: {
     marginTop: spacing.lg,
     textAlign: 'center',
+  },
+  version: {
+    position: 'absolute',
+    bottom: spacing.xxxl,
   },
 });

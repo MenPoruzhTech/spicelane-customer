@@ -17,6 +17,7 @@ import { images } from '@/assets';
 import { ONBOARDING_SLIDES, OnboardingSlide } from '@/constants/onboarding';
 import { colors, radius, shadows, spacing } from '@/design-system';
 import type { AuthStackParamList } from '@/types';
+import { markOnboardingCompleted } from '../services/onboardingPreferences';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Onboarding'>;
 
@@ -38,7 +39,10 @@ export function OnboardingScreen({ navigation }: Props) {
   ).current;
 
   const goToLogin = useCallback(() => {
-    navigation.replace('Login');
+    void (async () => {
+      await markOnboardingCompleted();
+      navigation.replace('Login');
+    })();
   }, [navigation]);
 
   const handleNext = () => {

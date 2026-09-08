@@ -13,12 +13,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
+import { AppVersionText } from '@/components/common/AppVersionText';
 import { images } from '@/assets';
 import { colors, spacing } from '@/design-system';
-import {
-  formatIndianPhoneNumber,
-  isValidIndianPhoneNumber,
-} from '@/utils/formatPhoneNumber';
+import { formatIndianPhoneNumber } from '@/utils/formatPhoneNumber';
+import { useLogin } from '../hooks/useLogin';
 import type { AuthStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -28,23 +27,29 @@ export function LoginScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const logoWidth = Math.min(width * 0.5, 220);
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [error, setError] = useState('');
+  const { isSubmitting, error, clearError, submitPhone } = useLogin();
 
   const handlePhoneChange = (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 10);
     setPhoneNumber(digits);
     if (error) {
-      setError('');
+      clearError();
     }
   };
 
-  const handleContinue = () => {
-    if (!isValidIndianPhoneNumber(phoneNumber)) {
-      setError('Enter a valid 10-digit mobile number');
+  const handleContinue = async () => {
+    const result = await submitPhone(phoneNumber);
+    if (!result) {
       return;
     }
 
-    navigation.navigate('OtpVerification', { phoneNumber });
+    navigation.navigate('OtpVerification', {
+      phoneNumber,
+      verificationToken: result.verificationToken,
+      ...(typeof __DEV__ !== 'undefined' && __DEV__ && result.debugOtp
+        ? { debugOtp: result.debugOtp }
+        : {}),
+    });
   };
 
   return (
@@ -107,6 +112,8 @@ export function LoginScreen({ navigation }: Props) {
           <AppButton
             title="Continue"
             fullWidth
+            loading={isSubmitting}
+            disabled={isSubmitting}
             onPress={handleContinue}
             style={styles.button}
           />
@@ -116,9 +123,11 @@ export function LoginScreen({ navigation }: Props) {
             color={colors.textTertiary}
             style={styles.disclaimer}
           >
-            By continuing, you agree to SpiceLane Terms of Service and Privacy
+            By continuing, you agree to SpicyLane Terms of Service and Privacy
             Policy.
           </AppText>
+
+          <AppVersionText style={styles.version} showEnvironment />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -177,5 +186,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  version: {
+    marginTop: spacing.xl,
   },
 });

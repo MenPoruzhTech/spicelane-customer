@@ -1,11 +1,26 @@
 import { createApiError } from './errors';
+import { toUserFacingMessage } from './userMessages';
 
 type AuthTokenProvider = () => Promise<string | null>;
+type SessionRevokedHandler = () => void | Promise<void>;
 
 let authTokenProvider: AuthTokenProvider | null = null;
+let sessionRevokedHandler: SessionRevokedHandler | null = null;
 
 export function setAuthTokenProvider(provider: AuthTokenProvider): void {
   authTokenProvider = provider;
+}
+
+export function setSessionRevokedHandler(
+  handler: SessionRevokedHandler | null,
+): void {
+  sessionRevokedHandler = handler;
+}
+
+export async function notifySessionRevoked(): Promise<void> {
+  if (sessionRevokedHandler) {
+    await sessionRevokedHandler();
+  }
 }
 
 export async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -26,34 +41,58 @@ export function normalizeFetchError(
 ): ReturnType<typeof createApiError> {
   if (error instanceof Error) {
     if (error.name === 'AbortError') {
-      return createApiError('TIMEOUT', 'Request timed out');
+      return createApiError(
+        'TIMEOUT',
+        toUserFacingMessage('TIMEOUT'),
+      );
     }
-    return createApiError('NETWORK_ERROR', error.message);
+    return createApiError(
+      'NETWORK_ERROR',
+      toUserFacingMessage('NETWORK_ERROR'),
+    );
   }
-  return createApiError('UNKNOWN_ERROR', 'An unexpected error occurred');
+  return createApiError(
+    'UNKNOWN_ERROR',
+    toUserFacingMessage(undefined, undefined),
+  );
 }
 
 export function normalizeHttpError(
   status: number,
   message?: string,
+  serverCode?: string,
 ): ReturnType<typeof createApiError> {
-  const defaultMessage = message ?? 'Request failed';
+  const userMessage = toUserFacingMessage(serverCode, message);
 
   switch (status) {
     case 401:
-      return createApiError('UNAUTHORIZED', defaultMessage, status);
+      return createApiError('UNAUTHORIZED', userMessage, status, {
+        serverCode,
+      });
     case 403:
-      return createApiError('FORBIDDEN', defaultMessage, status);
+      return createApiError('FORBIDDEN', userMessage, status, {
+        serverCode,
+      });
     case 404:
-      return createApiError('NOT_FOUND', defaultMessage, status);
+      return createApiError('NOT_FOUND', userMessage, status, {
+        serverCode,
+      });
     case 409:
-      return createApiError('CONFLICT', defaultMessage, status);
+      return createApiError('CONFLICT', userMessage, status, {
+        serverCode,
+      });
     case 422:
-      return createApiError('VALIDATION_ERROR', defaultMessage, status);
+      return createApiError('VALIDATION_ERROR', userMessage, status, {
+        serverCode,
+      });
     default:
       if (status >= 500) {
-        return createApiError('SERVER_ERROR', defaultMessage, status);
+        return createApiError('SERVER_ERROR', userMessage, status, {
+          serverCode,
+        });
       }
-      return createApiError('UNKNOWN_ERROR', defaultMessage, status);
+      return createApiError('UNKNOWN_ERROR', userMessage, status, {
+        serverCode,
+      });
   }
 }

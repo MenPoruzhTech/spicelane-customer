@@ -44,7 +44,7 @@ function log(level: LogLevel, message: string, data?: unknown): void {
     return;
   }
 
-  const prefix = `[SpiceLane:${level.toUpperCase()}]`;
+  const prefix = `[SpicyLane:${level.toUpperCase()}]`;
   const sanitizedData = data !== undefined ? sanitize(data) : undefined;
 
   switch (level) {

@@ -1,9 +1,9 @@
-import { APP_NAME, APP_VERSION, SUPPORTED_CURRENCY } from '@/constants';
+import { APP_NAME, SUPPORTED_CURRENCY } from '@/constants';
 import { environment } from './environment';
 
 export const appConfig = {
   appName: APP_NAME,
-  version: APP_VERSION,
+  version: environment.appVersion,
   environment: environment.appEnv,
   supportedCurrency: SUPPORTED_CURRENCY,
   featureFlags: {

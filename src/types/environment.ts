@@ -7,4 +7,6 @@ export interface EnvironmentConfig {
   firebaseProjectId: string;
   sentryDsn: string;
   appVersion: string;
+  /** Single restaurant this app sells for (UUID or RST-…) */
+  restaurantId: string;
 }

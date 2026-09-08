@@ -1,6 +1,6 @@
 export const dimensions = {
   headerHeight: 56,
-  bottomTabHeight: 64,
+  bottomTabHeight: 72,
   buttonHeight: 48,
   buttonHeightSmall: 40,
   inputHeight: 48,
@@ -10,7 +10,9 @@ export const dimensions = {
   avatarSizeSmall: 32,
   avatarSizeMedium: 48,
   avatarSizeLarge: 64,
+  cuisineImageSize: 72,
   foodCardImageSize: 120,
+  offerBannerHeight: 176,
   minTouchTarget: 44,
 } as const;
 

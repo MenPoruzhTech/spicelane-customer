@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "435075536083",
+    "project_id": "spicylane-6b7a3",
+    "storage_bucket": "spicylane-6b7a3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:435075536083:android:42bea5dc00b6fe70ea7026",
+        "android_client_info": {
+          "package_name": "com.spicylane_customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCuuz8Fj7Aeil-lp73VoFgkIOhphxWiAU4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

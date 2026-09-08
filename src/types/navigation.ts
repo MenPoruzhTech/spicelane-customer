@@ -4,11 +4,26 @@ export type AuthStackParamList = {
   Splash: undefined;
   Onboarding: undefined;
   Login: undefined;
-  OtpVerification: { phoneNumber: string };
+  OtpVerification: {
+    phoneNumber: string;
+    verificationToken: string;
+    debugOtp?: string;
+  };
 };
 
 export type AppStackParamList = {
-  FoundationPlaceholder: undefined;
+  MainTabs: undefined;
+  SearchResults: { query: string };
+  FoodDetail: { dishId: string };
+  OrderConfirmation: { orderId: string; estimatedDelivery: string };
+  OrderTracking: { orderId: string };
+  PersonalInformation: undefined;
+  HelpSupport: undefined;
+  Favourites: undefined;
+  Offers: undefined;
+  SavedAddresses: { selectMode?: boolean } | undefined;
+  AddAddress: undefined;
+  EditAddress: { addressId: string };
 };
 
 export type RootStackParamList = {

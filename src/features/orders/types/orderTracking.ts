@@ -1,0 +1,54 @@
+import type { ApiOrderStatus } from './api';
+
+export type OrderStatusId =
+  | 'confirmed'
+  | 'preparing'
+  | 'picked_up'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled';
+
+export interface OrderStatusStep {
+  id: OrderStatusId;
+  title: string;
+  description: string;
+  time: string;
+  completed: boolean;
+  current: boolean;
+}
+
+export interface OrderPriceLineItem {
+  id: string;
+  name: string;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface OrderPriceSummary {
+  items: OrderPriceLineItem[];
+  subtotal: number;
+  discount: number;
+  deliveryFee: number;
+  tax: number;
+  tip: number;
+  total: number;
+}
+
+export interface TrackedOrder {
+  orderId: string;
+  internalId: string;
+  status: ApiOrderStatus;
+  statusLabel: string;
+  arrivingInMinutes: number;
+  estimatedArrival: string;
+  destinationLabel: string;
+  destinationLatitude: number | null;
+  destinationLongitude: number | null;
+  statusSteps: OrderStatusStep[];
+  canCancel: boolean;
+  /** Map + live ETA only while order is still in progress */
+  showMap: boolean;
+  pricing: OrderPriceSummary;
+  invoiceNumber: string | null;
+  partnerLabel: string | null;
+}

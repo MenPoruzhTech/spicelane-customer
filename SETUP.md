@@ -1,6 +1,6 @@
 You are a Senior React Native Architect and Production Mobile Engineer working for MenporuzhTech.
 
-We are starting a NEW production-grade React Native application for the SpiceLane food-delivery platform.
+We are starting a NEW production-grade React Native application for the SpicyLane food-delivery platform.
 
 IMPORTANT:
 This task is ONLY for INITIAL PROJECT SETUP AND ENGINEERING FOUNDATION.
@@ -332,15 +332,15 @@ src/design-system/dimensions.ts
 src/design-system/index.ts
 
 ============================================================
-8. SPICELANE COLOR SYSTEM
+8. SPICYLANE COLOR SYSTEM
 ============================================================
 
-Use the supplied SpiceLane logo as the visual branding reference.
+Use the supplied SpicyLane logo as the visual branding reference.
 
 Primary visual direction:
 
 - Black
-- SpiceLane red
+- SpicyLane red
 - Green accent
 - White
 - Warm/light neutral backgrounds
@@ -913,7 +913,7 @@ src/assets/
 ├── icons/
 └── fonts/
 
-The SpiceLane logo and future approved brand assets should be organized here.
+The SpicyLane logo and future approved brand assets should be organized here.
 
 Do not duplicate the same image under multiple feature folders.
 
@@ -1412,7 +1412,7 @@ Do not configure App Store production signing yet unless required.
 Prepare clear identity:
 
 App Name:
-SpiceLane
+SpicyLane
 
 Developer:
 MenporuzhTech
@@ -1597,5 +1597,5 @@ One correction I'd make to the above
 
 Don't blindly create .env.development, .env.staging, and .env.production as tracked files. Only .env.example should normally be committed. Your actual environment values should come from your local/CI configuration. The prompt explicitly tells Cursor to follow that distinction.
 
-Also, for the SpiceLane design tokens, your logo is a good starting reference, but don't let Cursor invent dozens of colours. Keep the palette small and semantic. The actual product flow already gives you enough UI categories to know what tokens you'll eventually need—food cards, offers, cart, checkout, order tracking, notifications, profile, etc.
+Also, for the SpicyLane design tokens, your logo is a good starting reference, but don't let Cursor invent dozens of colours. Keep the palette small and semantic. The actual product flow already gives you enough UI categories to know what tokens you'll eventually need—food cards, offers, cart, checkout, order tracking, notifications, profile, etc.
 .

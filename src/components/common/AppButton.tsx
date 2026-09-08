@@ -15,11 +15,15 @@ type ButtonVariant =
   | 'outline'
   | 'ghost'
   | 'danger'
-  | 'inverted';
+  | 'inverted'
+  | 'onPrimary';
+
+type ButtonSize = 'md' | 'sm';
 
 interface AppButtonProps extends Omit<PressableProps, 'children'> {
   title: string;
   variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
   fullWidth?: boolean;
 }
@@ -62,11 +66,17 @@ const variantStyles: Record<
     textColor: colors.textInverse,
     pressedBg: '#2A2B28',
   },
+  onPrimary: {
+    container: { backgroundColor: colors.surface },
+    textColor: colors.primary,
+    pressedBg: colors.surfaceMuted,
+  },
 };
 
 export function AppButton({
   title,
   variant = 'primary',
+  size = 'md',
   loading = false,
   disabled = false,
   fullWidth = false,
@@ -75,6 +85,7 @@ export function AppButton({
 }: AppButtonProps) {
   const variantStyle = variantStyles[variant];
   const isDisabled = disabled || loading;
+  const isSmall = size === 'sm';
 
   return (
     <Pressable
@@ -83,6 +94,7 @@ export function AppButton({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.container,
+        isSmall && styles.containerSmall,
         variantStyle.container,
         fullWidth && styles.fullWidth,
         pressed && !isDisabled && { backgroundColor: variantStyle.pressedBg },
@@ -94,7 +106,10 @@ export function AppButton({
       {loading ? (
         <ActivityIndicator color={variantStyle.textColor} />
       ) : (
-        <AppText variant="labelLarge" color={variantStyle.textColor}>
+        <AppText
+          variant={isSmall ? 'labelMedium' : 'labelLarge'}
+          color={variantStyle.textColor}
+        >
           {title}
         </AppText>
       )}
@@ -109,6 +124,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
+    minWidth: dimensions.minTouchTarget,
+  },
+  containerSmall: {
+    height: dimensions.buttonHeightSmall,
+    paddingHorizontal: spacing.md,
     minWidth: dimensions.minTouchTarget,
   },
   fullWidth: {

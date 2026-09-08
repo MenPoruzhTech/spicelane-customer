@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,10 +12,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { OtpInput } from '@/components/auth/OtpInput';
-import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
 import { useCountdown } from '@/hooks/useCountdown';
 import { colors, spacing } from '@/design-system';
 import { toDisplayPhoneNumber } from '@/utils/formatPhoneNumber';
+import { useOtpVerification } from '../hooks/useOtpVerification';
 import type { AuthStackParamList } from '@/types';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'OtpVerification'>;
@@ -24,38 +24,38 @@ const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
 export function OtpVerificationScreen({ navigation, route }: Props) {
-  const { phoneNumber } = route.params;
-  const { completeAuth } = useAuthSession();
+  const { phoneNumber, verificationToken, debugOtp } = route.params;
   const insets = useSafeAreaInsets();
   const [otp, setOtp] = useState('');
-  const [error, setError] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
   const { seconds, canResend, restart } = useCountdown(RESEND_SECONDS);
+  const {
+    isVerifying,
+    isResending,
+    error,
+    clearError,
+    setInitialToken,
+    verify,
+    resend,
+  } = useOtpVerification(phoneNumber);
 
-  const handleVerify = () => {
-    if (otp.length !== OTP_LENGTH) {
-      setError('Please enter the 6-digit code');
-      return;
-    }
+  useEffect(() => {
+    setInitialToken(verificationToken);
+  }, [setInitialToken, verificationToken]);
 
-    setIsVerifying(true);
-    setError('');
-
-    // Mock verification — no API integration
-    setTimeout(() => {
-      setIsVerifying(false);
-      completeAuth();
-    }, 800);
+  const handleVerify = async () => {
+    await verify(otp);
   };
 
-  const handleResend = () => {
-    if (!canResend) {
+  const handleResend = async () => {
+    if (!canResend || isResending) {
       return;
     }
 
-    setOtp('');
-    setError('');
-    restart();
+    const ok = await resend();
+    if (ok) {
+      setOtp('');
+      restart();
+    }
   };
 
   return (
@@ -97,12 +97,22 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
             Enter the 6-digit code sent to {toDisplayPhoneNumber(phoneNumber)}
           </AppText>
 
+          {typeof __DEV__ !== 'undefined' && __DEV__ && !!debugOtp && (
+            <AppText
+              variant="caption"
+              color={colors.textTertiary}
+              style={styles.devHint}
+            >
+              Dev OTP: {debugOtp}
+            </AppText>
+          )}
+
           <OtpInput
             value={otp}
             onChange={value => {
               setOtp(value);
               if (error) {
-                setError('');
+                clearError();
               }
             }}
             error={error}
@@ -112,6 +122,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
             title="VERIFY"
             fullWidth
             loading={isVerifying}
+            disabled={isVerifying || otp.length !== OTP_LENGTH}
             onPress={handleVerify}
             style={styles.verifyButton}
           />
@@ -123,15 +134,21 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
           </AppText>
           <Pressable
             accessibilityRole="button"
-            disabled={!canResend}
+            disabled={!canResend || isResending}
             onPress={handleResend}
             style={styles.resendButton}
           >
             <AppText
               variant="labelMedium"
-              color={canResend ? colors.primary : colors.textTertiary}
+              color={
+                canResend && !isResending ? colors.primary : colors.textTertiary
+              }
             >
-              {canResend ? 'RESEND OTP' : `RESEND OTP IN ${seconds} S`}
+              {isResending
+                ? 'SENDING…'
+                : canResend
+                  ? 'RESEND OTP'
+                  : `RESEND OTP IN ${seconds} S`}
             </AppText>
           </Pressable>
         </View>
@@ -164,8 +181,11 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: spacing.sm,
-    marginBottom: spacing.xxxl,
+    marginBottom: spacing.lg,
     lineHeight: 22,
+  },
+  devHint: {
+    marginBottom: spacing.lg,
   },
   verifyButton: {
     marginTop: spacing.xxxl,

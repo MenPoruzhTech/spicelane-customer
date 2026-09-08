@@ -5,6 +5,7 @@ import {
   FIREBASE_PROJECT_ID,
   SENTRY_DSN,
   APP_VERSION,
+  RESTAURANT_ID,
 } from '@env';
 
 export const rawEnv = {
@@ -14,4 +15,5 @@ export const rawEnv = {
   FIREBASE_PROJECT_ID,
   SENTRY_DSN,
   APP_VERSION,
+  RESTAURANT_ID,
 } as const;
