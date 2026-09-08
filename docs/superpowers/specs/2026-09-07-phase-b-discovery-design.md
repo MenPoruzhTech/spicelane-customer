@@ -2,7 +2,7 @@
 
 **Status:** Approved  
 **Date:** 2026-09-07  
-**Product:** SpiceLane Customer App  
+**Product:** SpicyLane Customer App  
 **Rules:** `SPICYLANE_RULES.md`  
 **Depends on:** Phase A (auth + apiClient)
 

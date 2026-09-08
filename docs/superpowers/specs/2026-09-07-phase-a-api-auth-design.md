@@ -2,7 +2,7 @@
 
 **Status:** Draft for review  
 **Date:** 2026-09-07  
-**Product:** SpiceLane Customer App (`spicylane_customer`)
+**Product:** SpicyLane Customer App (`spicylane_customer`)
 **Rules:** `SPICYLANE_RULES.md` (mandatory)  
 **API contract:** `spicylane-server/docs/apps/customer/CUSTOMER_APP_API_INTEGRATION.md`
 

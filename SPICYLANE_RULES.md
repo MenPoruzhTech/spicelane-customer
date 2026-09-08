@@ -1,7 +1,7 @@
-# SpiceLane React Native --- Strict Engineering Rules
+# SpicyLane React Native --- Strict Engineering Rules
 
 **Company:** MenporuzhTech\
-**Product:** SpiceLane Customer Mobile Application\
+**Product:** SpicyLane Customer Mobile Application\
 **Platforms:** Android + iOS\
 **Document Type:** Mandatory Engineering Rules\
 **Status:** Project-wide rules
@@ -11,7 +11,7 @@
 ## 1. Purpose
 
 This file defines the mandatory engineering rules for every developer,
-AI coding agent, reviewer, and automation working on the SpiceLane React
+AI coding agent, reviewer, and automation working on the SpicyLane React
 Native project.
 
 These rules apply to:
@@ -68,7 +68,7 @@ overrides them.**
 
 # 3. Source of Truth
 
-The approved SpiceLane functional flow, approved UI designs, API
+The approved SpicyLane functional flow, approved UI designs, API
 contracts, technical decisions, and signed project scope are the sources
 of truth.
 
@@ -385,14 +385,14 @@ marginTop: spacing.lg
 
 ------------------------------------------------------------------------
 
-# 13. SpiceLane Branding Rules
+# 13. SpicyLane Branding Rules
 
-The SpiceLane logo and approved UI design are the branding references.
+The SpicyLane logo and approved UI design are the branding references.
 
 Primary visual direction:
 
 -   Black
--   SpiceLane red
+-   SpicyLane red
 -   Green accent
 -   White
 -   Warm/light neutral backgrounds
@@ -1826,4 +1826,4 @@ DO NOT silently implement it.
 Clearly identify the conflict, explain the risk, and propose the safest
 compliant approach.
 
-**These rules apply to every change made to the SpiceLane codebase.**
+**These rules apply to every change made to the SpicyLane codebase.**

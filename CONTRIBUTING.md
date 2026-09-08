@@ -1,4 +1,4 @@
-# Contributing to SpiceLane Customer App
+# Contributing to SpicyLane Customer App
 
 ## Branch Naming
 

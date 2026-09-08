@@ -1,6 +1,6 @@
-# SpiceLane Customer App
+# SpicyLane Customer App
 
-Production-grade React Native application for the SpiceLane food-delivery platform.
+Production-grade React Native application for the SpicyLane food-delivery platform.
 
 **Developer:** MenporuzhTech
 
@@ -93,4 +93,4 @@ src/
 
 ## License
 
-Proprietary — MenporuzhTech / SpiceLane
+Proprietary — MenporuzhTech / SpicyLane
