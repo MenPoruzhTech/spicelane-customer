@@ -35,8 +35,26 @@ export function useHomeFeed() {
       }
 
       if (!result.success) {
+        if (__DEV__) {
+          console.warn('[HomeFeed API] error', {
+            code: result.error.code,
+            message: result.error.message,
+            statusCode: result.error.statusCode,
+            details: result.error.details,
+          });
+        }
         setState({ status: 'error', data: null, error: result.error });
         return;
+      }
+
+      if (__DEV__) {
+        console.log('[HomeFeed API] success', {
+          cuisines: result.data.cuisines.length,
+          popularDishes: result.data.popularDishes.length,
+          bestSellers: result.data.bestSellers.length,
+          offer: result.data.offer,
+          location: result.data.location,
+        });
       }
 
       if (isFeedEmpty(result.data)) {

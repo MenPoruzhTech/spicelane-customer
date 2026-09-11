@@ -5,21 +5,27 @@ import { AppText } from '@/components/common/AppText';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
 import { colors, radius, shadows, spacing } from '@/design-system';
 import { formatCurrency } from '@/utils/formatCurrency';
-import type { FavouriteDish } from '../constants/mockFavourites';
+import type { FavouriteDish } from '../types/favourite';
 
 interface FavouriteDishCardProps {
   dish: FavouriteDish;
   onToggleFavourite: () => void;
   onAdd: () => void;
+  onPress?: () => void;
 }
 
 export function FavouriteDishCard({
   dish,
   onToggleFavourite,
   onAdd,
+  onPress,
 }: FavouriteDishCardProps) {
   return (
-    <View style={[styles.card, shadows.small]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.card, shadows.small]}
+    >
       <Image source={dish.image} style={styles.image} resizeMode="cover" />
       <View style={styles.content}>
         <View style={styles.topRow}>
@@ -32,7 +38,10 @@ export function FavouriteDishCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Remove from favourites"
-            onPress={onToggleFavourite}
+            onPress={event => {
+              event.stopPropagation?.();
+              onToggleFavourite();
+            }}
           >
             <AppIcon name="heart" color={colors.primary} size={20} />
           </Pressable>
@@ -66,7 +75,10 @@ export function FavouriteDishCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Add ${dish.name}`}
-            onPress={onAdd}
+            onPress={event => {
+              event.stopPropagation?.();
+              onAdd();
+            }}
             style={styles.addButton}
           >
             <AppText variant="headingSmall" color={colors.textOnPrimary}>
@@ -75,7 +87,7 @@ export function FavouriteDishCard({
           </Pressable>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

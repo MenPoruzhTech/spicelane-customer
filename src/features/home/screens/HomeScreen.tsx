@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -35,6 +35,37 @@ export function HomeScreen() {
     }, []),
   );
 
+  useEffect(() => {
+    if (!__DEV__) {
+      return;
+    }
+
+    if (status === 'loading') {
+      console.log('[Home] loading feed...');
+      return;
+    }
+
+    if (status === 'error') {
+      console.warn('[Home] feed error', {
+        code: error?.code,
+        message: error?.message,
+        statusCode: error?.statusCode,
+        details: error?.details,
+      });
+      return;
+    }
+
+    if (status === 'empty' || status === 'success') {
+      console.log('[Home] feed response', {
+        status,
+        cuisines: data?.cuisines?.length ?? 0,
+        popularDishes: data?.popularDishes?.length ?? 0,
+        bestSellers: data?.bestSellers?.length ?? 0,
+        offer: data?.offer ?? null,
+        location,
+      });
+    }
+  }, [status, data, error, location]);
 
   const openFoodDetail = useCallback(
     (dish: Pick<DishSummary, 'id'>) => {
@@ -91,7 +122,9 @@ export function HomeScreen() {
       ]}
     >
       <View style={styles.top}>
-        <AppTopHeader />
+        <AppTopHeader
+          onNotificationPress={() => navigation.navigate('Notifications')}
+        />
         <HomeHeader
           location={location}
           onLocationPress={() =>

@@ -20,6 +20,7 @@ export type AppStackParamList = {
   PersonalInformation: undefined;
   HelpSupport: undefined;
   Favourites: undefined;
+  Notifications: undefined;
   Offers: undefined;
   SavedAddresses: { selectMode?: boolean } | undefined;
   AddAddress: undefined;

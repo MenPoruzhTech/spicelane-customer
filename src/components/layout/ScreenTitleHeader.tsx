@@ -8,12 +8,14 @@ interface ScreenTitleHeaderProps {
   title: string;
   onBackPress?: () => void;
   align?: 'center' | 'left';
+  rightSlot?: React.ReactNode;
 }
 
 export function ScreenTitleHeader({
   title,
   onBackPress,
   align = 'center',
+  rightSlot,
 }: ScreenTitleHeaderProps) {
   return (
     <View style={styles.container}>
@@ -29,7 +31,7 @@ export function ScreenTitleHeader({
       >
         {title}
       </AppText>
-      <View style={styles.sideSlot} />
+      <View style={styles.sideSlot}>{rightSlot ?? null}</View>
     </View>
   );
 }
@@ -41,7 +43,7 @@ const styles = StyleSheet.create({
     minHeight: dimensions.headerHeight,
   },
   sideSlot: {
-    width: dimensions.minTouchTarget,
+    minWidth: dimensions.minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },

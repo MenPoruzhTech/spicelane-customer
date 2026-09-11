@@ -10,6 +10,7 @@ import { OrderTrackingScreen } from '@/features/orders/screens/OrderTrackingScre
 import { PersonalInformationScreen } from '@/features/profile/screens/PersonalInformationScreen';
 import { HelpSupportScreen } from '@/features/profile/screens/HelpSupportScreen';
 import { FavouritesScreen } from '@/features/favourites/screens/FavouritesScreen';
+import { NotificationsScreen } from '@/features/notifications/screens/NotificationsScreen';
 import { OffersScreen } from '@/features/offers/screens/OffersScreen';
 import { SavedAddressesScreen } from '@/features/addresses/screens/SavedAddressesScreen';
 import { AddAddressScreen } from '@/features/addresses/screens/AddAddressScreen';
@@ -41,6 +42,7 @@ function AppStack() {
       />
       <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
       <Stack.Screen name="Favourites" component={FavouritesScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="Offers" component={OffersScreen} />
       <Stack.Screen name="SavedAddresses" component={SavedAddressesScreen} />
       <Stack.Screen name="AddAddress" component={AddAddressScreen} />

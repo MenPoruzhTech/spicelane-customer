@@ -8,7 +8,7 @@ export const appConfig = {
   supportedCurrency: SUPPORTED_CURRENCY,
   featureFlags: {
     ENABLE_OFFERS: false,
-    ENABLE_FAVOURITES: false,
+    ENABLE_FAVOURITES: true,
     ENABLE_REVIEWS: false,
     ENABLE_PROMOTIONS: false,
   },

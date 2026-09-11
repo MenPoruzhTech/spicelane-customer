@@ -40,7 +40,7 @@ export function CartItemCard({
           value={item.quantity}
           onDecrease={onDecrease}
           onIncrease={onIncrease}
-          min={1}
+          min={0}
         />
       </View>
     </View>

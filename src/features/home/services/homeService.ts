@@ -1,6 +1,7 @@
 import type { Result } from '@/types';
 import type { HomeFeed } from '../types/home';
 import { images } from '@/assets';
+import { environment } from '@/config';
 import {
   fetchBanners,
   fetchMenuItems,
@@ -15,6 +16,7 @@ import {
 } from '@/features/catalog/mappers/menuMappers';
 
 export async function getHomeFeed(): Promise<Result<HomeFeed>> {
+  const restaurantKey = environment.restaurantId;
   const [
     restaurantResult,
     categoriesResult,
@@ -28,6 +30,50 @@ export async function getHomeFeed(): Promise<Result<HomeFeed>> {
     fetchOffers(5),
     fetchBanners(5),
   ]);
+
+  if (__DEV__) {
+    console.log('[HomeFeed API] calls', {
+      restaurantId: restaurantKey,
+      restaurant: restaurantResult.success
+        ? { ok: true, name: restaurantResult.data.name }
+        : {
+            ok: false,
+            code: restaurantResult.error.code,
+            message: restaurantResult.error.message,
+            statusCode: restaurantResult.error.statusCode,
+          },
+      categories: categoriesResult.success
+        ? { ok: true, count: categoriesResult.data.length }
+        : {
+            ok: false,
+            code: categoriesResult.error.code,
+            message: categoriesResult.error.message,
+            statusCode: categoriesResult.error.statusCode,
+          },
+      menu: menuResult.success
+        ? { ok: true, count: menuResult.data.length }
+        : {
+            ok: false,
+            code: menuResult.error.code,
+            message: menuResult.error.message,
+            statusCode: menuResult.error.statusCode,
+          },
+      offers: offersResult.success
+        ? { ok: true, count: offersResult.data.length }
+        : {
+            ok: false,
+            code: offersResult.error.code,
+            message: offersResult.error.message,
+          },
+      banners: bannersResult.success
+        ? { ok: true, count: bannersResult.data.length }
+        : {
+            ok: false,
+            code: bannersResult.error.code,
+            message: bannersResult.error.message,
+          },
+    });
+  }
 
   if (!menuResult.success) {
     return menuResult;

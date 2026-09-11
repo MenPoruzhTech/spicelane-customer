@@ -1,10 +1,17 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { AppText } from '@/components/common/AppText';
 import { useCart } from '@/features/cart/context/CartContext';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { FavouriteDishCard } from '../components/FavouriteDishCard';
@@ -18,7 +25,15 @@ export function FavouritesScreen() {
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { openCart } = useMainTabsNavigation();
   const { addItem } = useCart();
-  const { items, isEmpty, removeFavourite } = useFavourites();
+  const {
+    items,
+    isEmpty,
+    loading,
+    refreshing,
+    error,
+    refresh,
+    removeFavourite,
+  } = useFavourites();
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
@@ -29,6 +44,14 @@ export function FavouritesScreen() {
         />
       </View>
 
+      {loading && items.length === 0 ? (
+        <ActivityIndicator color={colors.primary} style={styles.loader} />
+      ) : null}
+
+      {error && items.length === 0 ? (
+        <EmptyState title="Couldn’t load favourites" description={error} />
+      ) : null}
+
       {isEmpty ? (
         <EmptyState
           title="No favourites yet"
@@ -38,16 +61,35 @@ export function FavouritesScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                void refresh();
+              }}
+              tintColor={colors.primary}
+            />
+          }
         >
+          {error ? (
+            <AppText variant="bodySmall" color={colors.error}>
+              {error}
+            </AppText>
+          ) : null}
           {items.map(dish => (
             <FavouriteDishCard
-              key={dish.id}
+              key={dish.menuItemId}
               dish={dish}
-              onToggleFavourite={() => removeFavourite(dish.id)}
+              onToggleFavourite={() => {
+                void removeFavourite(dish.menuItemId);
+              }}
+              onPress={() =>
+                navigation.navigate('FoodDetail', { dishId: dish.menuItemId })
+              }
               onAdd={() => {
                 void (async () => {
                   const ok = await addItem({
-                    dishId: dish.id,
+                    dishId: dish.menuItemId,
                     name: dish.name,
                     description: dish.description,
                     image: dish.image,
@@ -82,6 +124,9 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.md,
+  },
+  loader: {
+    marginTop: spacing.xxl,
   },
   content: {
     paddingHorizontal: spacing.lg,

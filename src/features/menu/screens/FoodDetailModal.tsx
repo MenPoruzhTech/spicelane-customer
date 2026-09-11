@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -19,6 +20,7 @@ import { LoadingState } from '@/components/feedback/LoadingState';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { useCart } from '@/features/cart/context/CartContext';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
+import { useFavouriteToggle } from '@/features/favourites/hooks/useFavouriteToggle';
 import { AddonSelector } from '../components/AddonSelector';
 import { PortionSelector } from '../components/PortionSelector';
 import { useFoodDetail } from '../hooks/useFoodDetail';
@@ -34,6 +36,11 @@ export function FoodDetailModal({ navigation, route }: Props) {
   const { addItem } = useCart();
   const { openCart } = useMainTabsNavigation();
   const { status, data, error, retry, reviews } = useFoodDetail(dishId);
+  const {
+    isFavourite,
+    updating: favouriteUpdating,
+    toggle: toggleFavourite,
+  } = useFavouriteToggle(dishId);
   const [selectedPortionId, setSelectedPortionId] = useState<string | null>(
     null,
   );
@@ -156,6 +163,23 @@ export function FoodDetailModal({ navigation, route }: Props) {
             <AppText variant="headingLarge" color={colors.textPrimary} style={styles.title}>
               {data.name}
             </AppText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                isFavourite ? 'Remove from favourites' : 'Add to favourites'
+              }
+              onPress={() => {
+                void toggleFavourite();
+              }}
+              disabled={favouriteUpdating}
+              style={styles.favButton}
+            >
+              <AppIcon
+                name="heart"
+                color={isFavourite ? colors.primary : colors.textTertiary}
+                size={dimensions.iconSizeMedium}
+              />
+            </Pressable>
             <AppText variant="headingMedium" color={colors.primary}>
               {formatCurrency(data.price)}
             </AppText>
@@ -301,6 +325,12 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+  },
+  favButton: {
+    width: dimensions.minTouchTarget,
+    height: dimensions.minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   metaRow: {
     gap: spacing.xs,

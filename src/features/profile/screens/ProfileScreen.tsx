@@ -15,6 +15,7 @@ import { ProfileUserCard } from '../components/ProfileUserCard';
 import { useProfile } from '../hooks/useProfile';
 import type { ProfileMenuItem } from '../types/profile';
 import type { AppStackParamList } from '@/types';
+import { appConfig } from '@/config';
 import { colors, radius, shadows, spacing } from '@/design-system';
 
 export function ProfileScreen() {
@@ -24,6 +25,16 @@ export function ProfileScreen() {
   const { signOut } = useAuthSession();
   const { openOrders } = useMainTabsNavigation();
   const { profile, refresh } = useProfile();
+
+  const menuItems = PROFILE_MENU_ITEMS.filter(item => {
+    if (item.id === 'favourites') {
+      return appConfig.featureFlags.ENABLE_FAVOURITES;
+    }
+    if (item.id === 'offers') {
+      return appConfig.featureFlags.ENABLE_OFFERS;
+    }
+    return true;
+  });
 
   useFocusEffect(
     React.useCallback(() => {
@@ -72,10 +83,7 @@ export function ProfileScreen() {
           />
         ) : null}
 
-        <ProfileMenuList
-          items={PROFILE_MENU_ITEMS}
-          onItemPress={handleMenuPress}
-        />
+        <ProfileMenuList items={menuItems} onItemPress={handleMenuPress} />
 
         <Pressable
           accessibilityRole="button"
