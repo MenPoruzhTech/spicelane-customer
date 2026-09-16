@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -19,7 +19,7 @@ import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
 import { useOrderTracking } from '../hooks/useOrderTracking';
 import { useOrderLiveTracking } from '../hooks/useOrderLiveTracking';
 import { partnerToDropPolyline } from '../utils/partnerToDropPolyline';
-import { useTrackOrderLocation } from '../hooks/useTrackOrderLocation';
+import { fetchRoutePolyline } from '@/services/maps/routePolyline';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
@@ -40,6 +40,10 @@ export function OrderTrackingScreen() {
     cancelTrackedOrder,
   } = useOrderTracking(route.params.orderId);
   const { polyline, partnerPoint, dropPoint } = useOrderLiveTracking(order);
+  const [roadPolyline, setRoadPolyline] = useState<
+    Array<{ latitude: number; longitude: number }>
+  >([]);
+
   const rider = partnerPoint
     ? { lat: partnerPoint.lat, lng: partnerPoint.lng }
     : order
@@ -67,11 +71,43 @@ export function OrderTrackingScreen() {
       : null,
     drop,
   );
-  useTrackOrderLocation();
+
+  const originLat = rider?.lat ?? order?.pickupLatitude ?? null;
+  const originLng = rider?.lng ?? order?.pickupLongitude ?? null;
+  const destLat = drop?.lat ?? null;
+  const destLng = drop?.lng ?? null;
+
+  // Fetch real road driving polyline between partner/restaurant and drop destination
+  useEffect(() => {
+    if (
+      originLat == null ||
+      originLng == null ||
+      destLat == null ||
+      destLng == null
+    ) {
+      return undefined;
+    }
+
+    const originPoint = { latitude: originLat, longitude: originLng };
+    const destinationPoint = { latitude: destLat, longitude: destLng };
+
+    let isMounted = true;
+    fetchRoutePolyline(originPoint, destinationPoint)
+      .then(result => {
+        if (isMounted && result.coordinates.length > 0) {
+          setRoadPolyline(result.coordinates);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [originLat, originLng, destLat, destLng]);
 
   useFocusEffect(
     useCallback(() => {
-      void refresh({ silent: true });
+      refresh({ silent: true }).catch(() => {});
     }, [refresh]),
   );
 
@@ -164,9 +200,11 @@ export function OrderTrackingScreen() {
                     : null
               }
               polyline={
-                routeLine.length > 1
-                  ? routeLine
-                  : order.polyline
+                roadPolyline.length > 1
+                  ? roadPolyline
+                  : routeLine.length > 1
+                    ? routeLine
+                    : order.polyline
               }
             />
           ) : null}
@@ -195,7 +233,7 @@ export function OrderTrackingScreen() {
                     text: 'Cancel order',
                     style: 'destructive',
                     onPress: () => {
-                      void cancelTrackedOrder();
+                      cancelTrackedOrder().catch(() => {});
                     },
                   },
                 ]);

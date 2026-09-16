@@ -22,11 +22,19 @@ export type TrackingSnapshot = {
   seq?: number;
 };
 
+export type OrderStatusUpdatedPayload = {
+  orderId?: string;
+  status?: string;
+  statusHistory?: unknown[];
+};
+
 type LocationHandler = (payload: LocationUpdatedPayload) => void;
+type OrderStatusHandler = (payload: OrderStatusUpdatedPayload) => void;
 
 let socket: Socket | null = null;
 let connectedToken: string | null = null;
 const locationHandlers = new Set<LocationHandler>();
+const orderStatusHandlers = new Set<OrderStatusHandler>();
 const connectHandlers = new Set<() => void>();
 const disconnectHandlers = new Set<() => void>();
 
@@ -39,6 +47,12 @@ function bindCoreListeners(next: Socket): void {
   });
   next.on('partner.location.updated', (payload: LocationUpdatedPayload) => {
     locationHandlers.forEach(handler => handler(payload));
+  });
+  next.on('order.status.updated', (payload: OrderStatusUpdatedPayload) => {
+    orderStatusHandlers.forEach(handler => handler(payload));
+  });
+  next.on('order.cancelled', (payload: OrderStatusUpdatedPayload) => {
+    orderStatusHandlers.forEach(handler => handler(payload));
   });
 }
 
@@ -89,6 +103,7 @@ export function disconnectRealtime(clearHandlers = true): void {
   connectedToken = null;
   if (clearHandlers) {
     locationHandlers.clear();
+    orderStatusHandlers.clear();
     connectHandlers.clear();
     disconnectHandlers.clear();
   }
@@ -116,6 +131,15 @@ export function onPartnerLocationUpdated(handler: LocationHandler): () => void {
   locationHandlers.add(handler);
   return () => {
     locationHandlers.delete(handler);
+  };
+}
+
+export function onOrderStatusUpdated(
+  handler: OrderStatusHandler,
+): () => void {
+  orderStatusHandlers.add(handler);
+  return () => {
+    orderStatusHandlers.delete(handler);
   };
 }
 

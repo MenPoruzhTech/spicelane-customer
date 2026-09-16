@@ -125,34 +125,38 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         if (pollId || isRealtimeConnected()) {
           return;
         }
-        void pollTracking();
+        pollTracking().catch(() => {});
         pollId = setInterval(() => {
-          void pollTracking();
+          pollTracking().catch(() => {});
         }, REST_POLL_MS);
       };
 
       const applySubscribeSnapshot = () => {
-        void subscribeOrder(orderId).then(snapshot => {
-          if (!snapshot || cancelled) {
-            return;
-          }
-          const points = (snapshot.polyline ?? []).filter(
-            (point): point is TrackPoint =>
-              typeof point.lat === 'number' && typeof point.lng === 'number',
-          );
-          setPolyline(points);
-          lastSeqRef.current =
-            typeof snapshot.seq === 'number' ? snapshot.seq : lastSeqRef.current;
-          if (snapshot.current) {
-            setPartnerPoint(snapshot.current);
-          }
-          if (snapshot.drop) {
-            setDropPoint({
-              lat: snapshot.drop.lat,
-              lng: snapshot.drop.lng,
-            });
-          }
-        });
+        subscribeOrder(orderId)
+          .then(snapshot => {
+            if (!snapshot || cancelled) {
+              return;
+            }
+            const points = (snapshot.polyline ?? []).filter(
+              (point): point is TrackPoint =>
+                typeof point.lat === 'number' && typeof point.lng === 'number',
+            );
+            setPolyline(points);
+            lastSeqRef.current =
+              typeof snapshot.seq === 'number'
+                ? snapshot.seq
+                : lastSeqRef.current;
+            if (snapshot.current) {
+              setPartnerPoint(snapshot.current);
+            }
+            if (snapshot.drop) {
+              setDropPoint({
+                lat: snapshot.drop.lat,
+                lng: snapshot.drop.lng,
+              });
+            }
+          })
+          .catch(() => {});
       };
 
       applySubscribeSnapshot();
@@ -161,18 +165,29 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         if (payload.orderId && payload.orderId !== orderId) {
           return;
         }
-        const current = payload.current;
-        const seq = payload.seq;
-        if (!current || typeof seq !== 'number') {
+        const raw = payload as Record<string, unknown>;
+        const current =
+          payload.current ??
+          toPoint(
+            Number(raw.latitude ?? raw.lat),
+            Number(raw.longitude ?? raw.lng),
+            typeof raw.timestamp === 'string' ? raw.timestamp : undefined,
+          );
+        if (!current) {
           return;
         }
+        const seq =
+          typeof payload.seq === 'number'
+            ? payload.seq
+            : (lastSeqRef.current ?? 0) + 1;
+
+        setPartnerPoint(current);
         setPolyline(currentLine => {
           const next = applyLocationDelta(
             { polyline: currentLine, lastSeq: lastSeqRef.current },
             { current, seq },
           );
           lastSeqRef.current = next.lastSeq;
-          setPartnerPoint(current);
           return next.polyline;
         });
       });
