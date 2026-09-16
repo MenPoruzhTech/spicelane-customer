@@ -94,3 +94,19 @@ src/
 ## License
 
 Proprietary — MenporuzhTech / SpicyLane
+
+
+cd D:\SL\spicylane_customer
+
+# drop Metro / Babel caches
+Remove-Item -Recurse -Force node_modules\.cache -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force $env:TEMP\metro-* -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force $env:TEMP\haste-map-* -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force $env:TEMP\react-* -ErrorAction SilentlyContinue
+
+npx react-native start --reset-cache
+
+cd D:\SL\spicylane_customer
+npx react-native run-android
+
+Get-Process node | Stop-Process -Force

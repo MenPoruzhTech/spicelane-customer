@@ -17,6 +17,8 @@ import { OrderMapCard } from '../components/OrderMapCard';
 import { OrderPriceSummaryCard } from '../components/OrderPriceSummaryCard';
 import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
 import { useOrderTracking } from '../hooks/useOrderTracking';
+import { useOrderLiveTracking } from '../hooks/useOrderLiveTracking';
+import { partnerToDropPolyline } from '../utils/partnerToDropPolyline';
 import { useTrackOrderLocation } from '../hooks/useTrackOrderLocation';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
@@ -37,6 +39,34 @@ export function OrderTrackingScreen() {
     retry,
     cancelTrackedOrder,
   } = useOrderTracking(route.params.orderId);
+  const { polyline, partnerPoint, dropPoint } = useOrderLiveTracking(order);
+  const rider = partnerPoint
+    ? { lat: partnerPoint.lat, lng: partnerPoint.lng }
+    : order
+      ? {
+          lat: order.partnerLatitude,
+          lng: order.partnerLongitude,
+        }
+      : null;
+  const drop =
+    dropPoint ??
+    (order?.destinationLatitude != null && order.destinationLongitude != null
+      ? {
+          lat: order.destinationLatitude,
+          lng: order.destinationLongitude,
+        }
+      : null);
+  const routeLine = partnerToDropPolyline(
+    polyline,
+    rider && rider.lat != null && rider.lng != null
+      ? {
+          lat: rider.lat,
+          lng: rider.lng,
+          ts: partnerPoint?.ts ?? new Date().toISOString(),
+        }
+      : null,
+    drop,
+  );
   useTrackOrderLocation();
 
   useFocusEffect(
@@ -114,6 +144,30 @@ export function OrderTrackingScreen() {
               estimatedArrival={order.estimatedArrival}
               latitude={order.destinationLatitude}
               longitude={order.destinationLongitude}
+              pickup={
+                order.pickupLatitude != null && order.pickupLongitude != null
+                  ? {
+                      latitude: order.pickupLatitude,
+                      longitude: order.pickupLongitude,
+                    }
+                  : null
+              }
+              partner={
+                partnerPoint
+                  ? { latitude: partnerPoint.lat, longitude: partnerPoint.lng }
+                  : order.partnerLatitude != null &&
+                      order.partnerLongitude != null
+                    ? {
+                        latitude: order.partnerLatitude,
+                        longitude: order.partnerLongitude,
+                      }
+                    : null
+              }
+              polyline={
+                routeLine.length > 1
+                  ? routeLine
+                  : order.polyline
+              }
             />
           ) : null}
 

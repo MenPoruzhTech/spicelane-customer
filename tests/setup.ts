@@ -75,3 +75,14 @@ jest.mock('@react-native-community/netinfo', () => {
     })),
   };
 });
+
+jest.mock('socket.io-client', () => ({
+  io: jest.fn(() => ({
+    connected: false,
+    on: jest.fn(),
+    off: jest.fn(),
+    emit: jest.fn(),
+    disconnect: jest.fn(),
+    removeAllListeners: jest.fn(),
+  })),
+}));

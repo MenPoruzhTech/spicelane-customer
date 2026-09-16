@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { AuthSessionProvider } from '@/features/auth/context/AuthSessionContext';
+import { RealtimeProvider } from './RealtimeProvider';
 import { CartProvider } from '@/features/cart/context/CartContext';
 import { DeliveryAddressProvider } from '@/features/addresses/context/DeliveryAddressContext';
 import { SavedAddressesProvider } from '@/features/addresses/context/SavedAddressesContext';
@@ -30,15 +31,17 @@ export function AppProviders({ children }: { children?: React.ReactNode }) {
     <NetworkStatusProvider>
       <ServiceAvailabilityProvider>
         <AuthSessionProvider>
-          <DeliveryAddressProvider>
-            <SavedAddressesProvider>
-              <CartProvider>
-                <BootstrapGate>
-                  <AppShell>{children}</AppShell>
-                </BootstrapGate>
-              </CartProvider>
-            </SavedAddressesProvider>
-          </DeliveryAddressProvider>
+          <RealtimeProvider>
+            <DeliveryAddressProvider>
+              <SavedAddressesProvider>
+                <CartProvider>
+                  <BootstrapGate>
+                    <AppShell>{children}</AppShell>
+                  </BootstrapGate>
+                </CartProvider>
+              </SavedAddressesProvider>
+            </DeliveryAddressProvider>
+          </RealtimeProvider>
         </AuthSessionProvider>
       </ServiceAvailabilityProvider>
     </NetworkStatusProvider>

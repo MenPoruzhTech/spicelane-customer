@@ -74,6 +74,11 @@ export interface ApiOrderTrackingPayload {
       vehicleNumber?: string | null;
     } | null;
   } | null;
+  current?: { lat?: number; lng?: number; ts?: string } | null;
+  polyline?: Array<{ lat?: number; lng?: number; ts?: string }>;
+  pickup?: { lat?: number; lng?: number } | null;
+  drop?: { lat?: number; lng?: number } | null;
+  seq?: number;
 }
 
 export interface ApiOrderInvoicePayload {

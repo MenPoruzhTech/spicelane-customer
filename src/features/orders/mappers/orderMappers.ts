@@ -408,6 +408,12 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     pricing,
     invoiceNumber: null,
     partnerLabel: null,
+    pickupLatitude: null,
+    pickupLongitude: null,
+    partnerLatitude: null,
+    partnerLongitude: null,
+    polyline: [],
+    trackingSeq: null,
   };
 }
 

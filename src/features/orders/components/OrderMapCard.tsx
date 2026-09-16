@@ -1,15 +1,23 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { colors, radius, shadows, spacing } from '@/design-system';
+
+interface MapPoint {
+  latitude: number;
+  longitude: number;
+}
 
 interface OrderMapCardProps {
   destinationLabel: string;
   estimatedArrival: string;
   latitude?: number | null;
   longitude?: number | null;
+  pickup?: MapPoint | null;
+  partner?: MapPoint | null;
+  polyline?: MapPoint[];
 }
 
 export function OrderMapCard({
@@ -17,22 +25,41 @@ export function OrderMapCard({
   estimatedArrival,
   latitude,
   longitude,
+  pickup,
+  partner,
+  polyline = [],
 }: OrderMapCardProps) {
-  const hasCoords =
+  const destination =
     typeof latitude === 'number' &&
     Number.isFinite(latitude) &&
     typeof longitude === 'number' &&
-    Number.isFinite(longitude);
-
-  const region =
-    hasCoords && latitude != null && longitude != null
-      ? {
-          latitude,
-          longitude,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        }
+    Number.isFinite(longitude)
+      ? { latitude, longitude }
       : null;
+
+  const region = useMemo(() => {
+    const points = [
+      destination,
+      pickup,
+      partner,
+      ...polyline,
+    ].filter((point): point is MapPoint => Boolean(point));
+    if (points.length === 0) {
+      return null;
+    }
+    const lats = points.map(point => point.latitude);
+    const lngs = points.map(point => point.longitude);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    return {
+      latitude: (minLat + maxLat) / 2,
+      longitude: (minLng + maxLng) / 2,
+      latitudeDelta: Math.max(0.01, (maxLat - minLat) * 1.6 || 0.01),
+      longitudeDelta: Math.max(0.01, (maxLng - minLng) * 1.6 || 0.01),
+    };
+  }, [destination, pickup, partner, polyline]);
 
   return (
     <View style={[styles.card, shadows.small]}>
@@ -41,20 +68,36 @@ export function OrderMapCard({
           <MapView
             style={StyleSheet.absoluteFill}
             provider={PROVIDER_GOOGLE}
-            initialRegion={region}
+            region={region}
             scrollEnabled
             zoomEnabled
             pitchEnabled={false}
             rotateEnabled={false}
           >
-            <Marker
-              coordinate={{
-                latitude: region.latitude,
-                longitude: region.longitude,
-              }}
-              title={destinationLabel}
-              pinColor={colors.secondary}
-            />
+            {polyline.length > 1 ? (
+              <Polyline
+                coordinates={polyline}
+                strokeColor={colors.primary}
+                strokeWidth={4}
+              />
+            ) : null}
+            {pickup ? (
+              <Marker coordinate={pickup} title="Pickup" pinColor={colors.tertiary} />
+            ) : null}
+            {destination ? (
+              <Marker
+                coordinate={destination}
+                title={destinationLabel}
+                pinColor={colors.secondary}
+              />
+            ) : null}
+            {partner ? (
+              <Marker
+                coordinate={partner}
+                title="Delivery partner"
+                pinColor={colors.primary}
+              />
+            ) : null}
           </MapView>
         ) : (
           <View style={styles.mapFallback}>

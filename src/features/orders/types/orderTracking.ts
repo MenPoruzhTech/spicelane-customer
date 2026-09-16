@@ -51,4 +51,10 @@ export interface TrackedOrder {
   pricing: OrderPriceSummary;
   invoiceNumber: string | null;
   partnerLabel: string | null;
+  pickupLatitude: number | null;
+  pickupLongitude: number | null;
+  partnerLatitude: number | null;
+  partnerLongitude: number | null;
+  polyline: Array<{ latitude: number; longitude: number }>;
+  trackingSeq: number | null;
 }
