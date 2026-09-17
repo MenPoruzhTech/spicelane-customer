@@ -51,6 +51,7 @@ export interface TrackedOrder {
   pricing: OrderPriceSummary;
   invoiceNumber: string | null;
   partnerLabel: string | null;
+  restaurantName?: string | null;
   pickupLatitude: number | null;
   pickupLongitude: number | null;
   partnerLatitude: number | null;

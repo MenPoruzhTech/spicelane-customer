@@ -25,6 +25,7 @@ interface OrderMapCardProps {
   pickup?: MapPoint | null;
   partner?: MapPoint | null;
   polyline?: MapPoint[];
+  restaurantName?: string | null;
 }
 
 export function OrderMapCard({
@@ -35,6 +36,7 @@ export function OrderMapCard({
   pickup,
   partner,
   polyline = [],
+  restaurantName,
 }: OrderMapCardProps) {
   const mapRef = useRef<MapView | null>(null);
   const { height: screenHeight } = useWindowDimensions();
@@ -82,7 +84,7 @@ export function OrderMapCard({
     if (!mapRef.current) {
       return;
     }
-    const points = [partner ?? pickup, destination].filter(
+    const points = [pickup, destination, partner].filter(
       (p): p is MapPoint => Boolean(p),
     );
     if (points.length >= 2) {
@@ -148,14 +150,14 @@ export function OrderMapCard({
               </>
             ) : null}
 
-            {/* Restaurant pickup marker (visible when partner has not yet picked up, or as origin) */}
-            {pickup && !partner ? (
+            {/* Restaurant pickup marker (origin of delivery route) */}
+            {pickup ? (
               <Marker
                 identifier="pickup_marker"
                 coordinate={pickup}
-                title="SpicyLane Restaurant"
+                title={restaurantName || 'Restaurant'}
                 description="Pickup location"
-                pinColor={colors.secondary}
+                pinColor={colors.tertiary}
               />
             ) : null}
 

@@ -33,6 +33,10 @@ export interface ApiOrderRestaurant {
   id: string;
   name: string;
   logoUrl?: string | null;
+  address?: string | null;
+  city?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }
 
 export interface ApiOrderAddress {

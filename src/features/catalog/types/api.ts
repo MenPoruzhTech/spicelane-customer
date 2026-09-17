@@ -16,6 +16,8 @@ export interface ApiRestaurantSummary {
   description?: string | null;
   logoUrl?: string | null;
   coverImageUrl?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }
 
 export interface ApiMenuItemVariant {

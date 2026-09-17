@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -18,8 +18,9 @@ import { OrderPriceSummaryCard } from '../components/OrderPriceSummaryCard';
 import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
 import { useOrderTracking } from '../hooks/useOrderTracking';
 import { useOrderLiveTracking } from '../hooks/useOrderLiveTracking';
+import { useOrderRoutePolyline } from '../hooks/useOrderRoutePolyline';
 import { partnerToDropPolyline } from '../utils/partnerToDropPolyline';
-import { fetchRoutePolyline } from '@/services/maps/routePolyline';
+import { useRestaurantLocation } from '@/features/catalog/hooks/useRestaurantLocation';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
@@ -39,10 +40,9 @@ export function OrderTrackingScreen() {
     retry,
     cancelTrackedOrder,
   } = useOrderTracking(route.params.orderId);
-  const { polyline, partnerPoint, dropPoint } = useOrderLiveTracking(order);
-  const [roadPolyline, setRoadPolyline] = useState<
-    Array<{ latitude: number; longitude: number }>
-  >([]);
+  const { polyline, partnerPoint, dropPoint, pickupPoint: livePickupPoint } =
+    useOrderLiveTracking(order);
+  const restaurantLocation = useRestaurantLocation();
 
   const rider = partnerPoint
     ? { lat: partnerPoint.lat, lng: partnerPoint.lng }
@@ -72,38 +72,40 @@ export function OrderTrackingScreen() {
     drop,
   );
 
-  const originLat = rider?.lat ?? order?.pickupLatitude ?? null;
-  const originLng = rider?.lng ?? order?.pickupLongitude ?? null;
-  const destLat = drop?.lat ?? null;
-  const destLng = drop?.lng ?? null;
-
-  // Fetch real road driving polyline between partner/restaurant and drop destination
-  useEffect(() => {
-    if (
-      originLat == null ||
-      originLng == null ||
-      destLat == null ||
-      destLng == null
-    ) {
-      return undefined;
-    }
-
-    const originPoint = { latitude: originLat, longitude: originLng };
-    const destinationPoint = { latitude: destLat, longitude: destLng };
-
-    let isMounted = true;
-    fetchRoutePolyline(originPoint, destinationPoint)
-      .then(result => {
-        if (isMounted && result.coordinates.length > 0) {
-          setRoadPolyline(result.coordinates);
+  const pickupPoint = useMemo(() => {
+    const lat =
+      order?.pickupLatitude ??
+      livePickupPoint?.lat ??
+      restaurantLocation?.latitude ??
+      null;
+    const lng =
+      order?.pickupLongitude ??
+      livePickupPoint?.lng ??
+      restaurantLocation?.longitude ??
+      null;
+    return lat != null && lng != null
+      ? {
+          latitude: lat,
+          longitude: lng,
         }
-      })
-      .catch(() => {});
+      : null;
+  }, [
+    order?.pickupLatitude,
+    order?.pickupLongitude,
+    livePickupPoint?.lat,
+    livePickupPoint?.lng,
+    restaurantLocation?.latitude,
+    restaurantLocation?.longitude,
+  ]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [originLat, originLng, destLat, destLng]);
+  const dropPointCoords = useMemo(() => {
+    const lat = drop?.lat ?? order?.destinationLatitude;
+    const lng = drop?.lng ?? order?.destinationLongitude;
+    return lat != null && lng != null ? { latitude: lat, longitude: lng } : null;
+  }, [drop?.lat, drop?.lng, order?.destinationLatitude, order?.destinationLongitude]);
+
+  // Generate real road driving polyline from pickup location to customer address
+  const roadPolyline = useOrderRoutePolyline(pickupPoint, dropPointCoords);
 
   useFocusEffect(
     useCallback(() => {
@@ -178,16 +180,13 @@ export function OrderTrackingScreen() {
             <OrderMapCard
               destinationLabel={order.destinationLabel}
               estimatedArrival={order.estimatedArrival}
-              latitude={order.destinationLatitude}
-              longitude={order.destinationLongitude}
-              pickup={
-                order.pickupLatitude != null && order.pickupLongitude != null
-                  ? {
-                      latitude: order.pickupLatitude,
-                      longitude: order.pickupLongitude,
-                    }
-                  : null
+              latitude={
+                dropPointCoords?.latitude ?? order.destinationLatitude
               }
+              longitude={
+                dropPointCoords?.longitude ?? order.destinationLongitude
+              }
+              pickup={pickupPoint}
               partner={
                 partnerPoint
                   ? { latitude: partnerPoint.lat, longitude: partnerPoint.lng }
@@ -205,6 +204,9 @@ export function OrderTrackingScreen() {
                   : routeLine.length > 1
                     ? routeLine
                     : order.polyline
+              }
+              restaurantName={
+                order.restaurantName ?? restaurantLocation?.name ?? 'Restaurant'
               }
             />
           ) : null}

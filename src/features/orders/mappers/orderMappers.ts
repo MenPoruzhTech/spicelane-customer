@@ -388,6 +388,11 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     total: parseMoney(order.totalAmount),
   };
 
+  const restaurantLat = Number(order.restaurant?.latitude);
+  const restaurantLng = Number(order.restaurant?.longitude);
+  const hasRestaurantCoords =
+    Number.isFinite(restaurantLat) && Number.isFinite(restaurantLng);
+
   return {
     orderId: displayId(order),
     internalId: order.id,
@@ -408,8 +413,9 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     pricing,
     invoiceNumber: null,
     partnerLabel: null,
-    pickupLatitude: null,
-    pickupLongitude: null,
+    restaurantName: order.restaurant?.name ?? null,
+    pickupLatitude: hasRestaurantCoords ? restaurantLat : null,
+    pickupLongitude: hasRestaurantCoords ? restaurantLng : null,
     partnerLatitude: null,
     partnerLongitude: null,
     polyline: [],

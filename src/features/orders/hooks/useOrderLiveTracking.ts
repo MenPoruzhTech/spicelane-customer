@@ -8,11 +8,13 @@ import {
 } from '../utils/liveTracking';
 import {
   isRealtimeConnected,
+  onOrderStatusUpdated,
   onPartnerLocationUpdated,
   onRealtimeConnect,
   onRealtimeDisconnect,
   subscribeOrder,
 } from '@/services/realtime/realtimeClient';
+import { getCachedRestaurantLocation } from '@/services/restaurant/restaurantService';
 
 const REST_POLL_MS = 3000;
 
@@ -38,6 +40,10 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
   const [dropPoint, setDropPoint] = useState<{ lat: number; lng: number } | null>(
     null,
   );
+  const [pickupPoint, setPickupPoint] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const lastSeqRef = useRef<number | null>(null);
 
   const seedFromOrder = useCallback((tracked: TrackedOrder | null) => {
@@ -46,6 +52,7 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
       lastSeqRef.current = null;
       setPartnerPoint(null);
       setDropPoint(null);
+      setPickupPoint(null);
       return;
     }
     setPolyline(
@@ -56,9 +63,22 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
       })),
     );
     lastSeqRef.current = tracked.trackingSeq;
-    setPartnerPoint(
-      toPoint(tracked.partnerLatitude, tracked.partnerLongitude),
-    );
+
+    const cachedRestaurant = getCachedRestaurantLocation();
+    const isPickedUp =
+      tracked.status === 'PICKED_UP' || tracked.status === 'OUT_FOR_DELIVERY';
+    const fallbackLat =
+      tracked.partnerLatitude ??
+      (isPickedUp
+        ? (tracked.pickupLatitude ?? cachedRestaurant?.latitude ?? null)
+        : null);
+    const fallbackLng =
+      tracked.partnerLongitude ??
+      (isPickedUp
+        ? (tracked.pickupLongitude ?? cachedRestaurant?.longitude ?? null)
+        : null);
+
+    setPartnerPoint(toPoint(fallbackLat, fallbackLng));
     setDropPoint(
       tracked.destinationLatitude != null &&
         tracked.destinationLongitude != null
@@ -68,6 +88,14 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
           }
         : null,
     );
+
+    const initialPickupLat =
+      tracked.pickupLatitude ?? cachedRestaurant?.latitude ?? null;
+    const initialPickupLng =
+      tracked.pickupLongitude ?? cachedRestaurant?.longitude ?? null;
+    if (initialPickupLat != null && initialPickupLng != null) {
+      setPickupPoint({ lat: initialPickupLat, lng: initialPickupLng });
+    }
   }, []);
 
   useEffect(() => {
@@ -119,6 +147,13 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         if (drop) {
           setDropPoint({ lat: drop.lat, lng: drop.lng });
         }
+        const pickup = toPoint(
+          Number(result.data.pickup?.lat),
+          Number(result.data.pickup?.lng),
+        );
+        if (pickup) {
+          setPickupPoint({ lat: pickup.lat, lng: pickup.lng });
+        }
       };
 
       const startPoll = () => {
@@ -153,6 +188,12 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
               setDropPoint({
                 lat: snapshot.drop.lat,
                 lng: snapshot.drop.lng,
+              });
+            }
+            if (snapshot.pickup) {
+              setPickupPoint({
+                lat: snapshot.pickup.lat,
+                lng: snapshot.pickup.lng,
               });
             }
           })
@@ -199,6 +240,12 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
       const offDisconnect = onRealtimeDisconnect(() => {
         startPoll();
       });
+      const offStatus = onOrderStatusUpdated(payload => {
+        if (!payload.orderId || payload.orderId === orderId) {
+          applySubscribeSnapshot();
+          pollTracking().catch(() => {});
+        }
+      });
 
       if (!isRealtimeConnected()) {
         startPoll();
@@ -210,6 +257,7 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         offDelta();
         offConnect();
         offDisconnect();
+        offStatus();
       };
     }, [order?.internalId, order?.showMap]),
   );
@@ -218,5 +266,6 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
     polyline,
     partnerPoint,
     dropPoint,
+    pickupPoint,
   };
 }
