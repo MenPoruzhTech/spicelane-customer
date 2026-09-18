@@ -58,4 +58,5 @@ export interface TrackedOrder {
   partnerLongitude: number | null;
   polyline: Array<{ latitude: number; longitude: number }>;
   trackingSeq: number | null;
+  specialInstructions?: string | null;
 }

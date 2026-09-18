@@ -22,6 +22,11 @@ import {
   mapApiCartToLines,
   mapCartPricingToSummary,
 } from '../mappers/cartMappers';
+import {
+  cartLineFingerprint,
+  clearCartLineExtras,
+  setCartLineExtras,
+} from '../utils/cartLineExtras';
 
 interface CartContextValue {
   items: CartLineItem[];
@@ -31,7 +36,8 @@ interface CartContextValue {
   error: ApiError | null;
   isMutating: boolean;
   refresh: () => Promise<void>;
-  addItem: (input: AddCartItemInput) => Promise<boolean>;
+  /** null = success; string = user-facing error from server */
+  addItem: (input: AddCartItemInput) => Promise<string | null>;
   updateQuantity: (lineId: string, quantity: number) => Promise<void>;
   removeItem: (lineId: string) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -62,6 +68,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isMutating, setIsMutating] = useState(false);
 
   const resetLocalCart = useCallback(() => {
+    clearCartLineExtras();
     setItems([]);
     setSummary(emptySummary);
     setCouponCode(null);
@@ -99,7 +106,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, refresh, resetLocalCart]);
 
   const addItem = useCallback(
-    async (input: AddCartItemInput): Promise<boolean> => {
+    async (input: AddCartItemInput): Promise<string | null> => {
       setIsMutating(true);
       const variantId = isUuid(input.portionId) ? input.portionId : undefined;
       const addonIds = input.addonIds.filter(isUuid);
@@ -113,11 +120,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       if (!result.success) {
         setError(result.error);
-        return false;
+        return result.error.message;
       }
 
+      setCartLineExtras(
+        cartLineFingerprint(input.dishId, variantId, addonIds),
+        {
+          specialInstructions: input.specialInstructions,
+          addonLabels: input.addonLabels,
+        },
+      );
       applyServerCart(result.data);
-      return true;
+      return null;
     },
     [applyServerCart],
   );
@@ -155,6 +169,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setError(result.error);
       return;
     }
+    clearCartLineExtras();
     applyServerCart(result.data);
   }, [applyServerCart]);
 

@@ -64,14 +64,19 @@ export interface ApiCheckoutPreview {
   pricing: ApiCheckoutPricing;
 }
 
+/** Flat create-order payload (server 2026-09-18+). Legacy `order` nest still accepted. */
 export interface ApiCreateOrderResult {
-  order: {
+  id: string;
+  orderNumber?: string;
+  status?: string;
+  estimatedDeliveryTime?: string | null;
+  pricing: ApiCheckoutPricing;
+  order?: {
     id: string;
     orderNumber?: string;
     status?: string;
     estimatedDeliveryTime?: string | null;
   };
-  pricing: ApiCheckoutPricing;
 }
 
 export interface ApiStartPaymentResult {

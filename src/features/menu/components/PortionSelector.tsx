@@ -28,7 +28,7 @@ export function PortionSelector({
     <View style={styles.container}>
       <View style={styles.header}>
         <AppText variant="headingSmall" color={colors.textPrimary}>
-          Choose Size
+          Serving size
         </AppText>
         <AppText variant="labelMedium" color={colors.primary}>
           *Required

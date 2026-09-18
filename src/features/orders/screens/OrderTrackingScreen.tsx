@@ -219,6 +219,17 @@ export function OrderTrackingScreen() {
 
           <OrderStatusTimeline steps={order.statusSteps} />
 
+          {order.specialInstructions ? (
+            <View style={styles.instructionsCard}>
+              <AppText variant="headingSmall" color={colors.textPrimary}>
+                Special instructions
+              </AppText>
+              <AppText variant="bodyMedium" color={colors.textSecondary}>
+                {order.specialInstructions}
+              </AppText>
+            </View>
+          ) : null}
+
           <OrderPriceSummaryCard
             pricing={order.pricing}
             invoiceNumber={order.invoiceNumber}
@@ -276,6 +287,14 @@ const styles = StyleSheet.create({
   },
   badgeCancelled: {
     backgroundColor: '#FDECEC',
+  },
+  instructionsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.sm,
   },
   cancelButton: {
     minHeight: 48,

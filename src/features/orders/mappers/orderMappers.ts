@@ -420,6 +420,7 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     partnerLongitude: null,
     polyline: [],
     trackingSeq: null,
+    specialInstructions: order.specialInstructions ?? null,
   };
 }
 

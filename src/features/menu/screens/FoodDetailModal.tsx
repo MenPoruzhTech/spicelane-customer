@@ -78,6 +78,10 @@ export function FoodDetailModal({ navigation, route }: Props) {
     );
   };
 
+  const hasServingSizes = data
+    ? data.portions.some(portion => !portion.id.endsWith('-regular'))
+    : false;
+
   const handleAddToCart = async () => {
     if (!data || !activePortionId) {
       return;
@@ -96,22 +100,23 @@ export function FoodDetailModal({ navigation, route }: Props) {
       0,
     );
 
-    const ok = await addItem({
+    const failureMessage = await addItem({
       dishId: data.id,
       name: data.name,
-      description: specialInstructions.trim() || data.description,
+      description: data.description,
       image: data.image,
       diet: data.diet,
       portionId: portion.id,
       portionLabel: portion.label,
       addonIds: selectedAddons.map(addon => addon.id),
       addonLabels: selectedAddons.map(addon => addon.label),
+      specialInstructions: specialInstructions.trim() || undefined,
       unitPrice: data.price + portion.priceModifier + addonsTotal,
       quantity,
     });
 
-    if (!ok) {
-      Alert.alert('Cart', 'Could not add this item. Please try again.');
+    if (failureMessage) {
+      Alert.alert('Cart', failureMessage);
       return;
     }
 
@@ -239,17 +244,21 @@ export function FoodDetailModal({ navigation, route }: Props) {
             </View>
           ) : null}
 
-          <PortionSelector
-            portions={data.portions}
-            selectedPortionId={activePortionId ?? data.portions[0].id}
-            onSelect={setSelectedPortionId}
-          />
+          {hasServingSizes ? (
+            <PortionSelector
+              portions={data.portions}
+              selectedPortionId={activePortionId ?? data.portions[0].id}
+              onSelect={setSelectedPortionId}
+            />
+          ) : null}
 
-          <AddonSelector
-            addons={data.addons}
-            selectedAddonIds={selectedAddonIds}
-            onToggle={toggleAddon}
-          />
+          {data.addons.length > 0 ? (
+            <AddonSelector
+              addons={data.addons}
+              selectedAddonIds={selectedAddonIds}
+              onToggle={toggleAddon}
+            />
+          ) : null}
 
           <View style={styles.instructionsSection}>
             <AppText variant="headingSmall" color={colors.textPrimary}>

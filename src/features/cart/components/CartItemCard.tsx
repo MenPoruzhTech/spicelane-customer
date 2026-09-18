@@ -18,11 +18,18 @@ export function CartItemCard({
   onIncrease,
   onDecrease,
 }: CartItemCardProps) {
+  const addonText =
+    item.addonLabels.length > 0 ? item.addonLabels.join(', ') : null;
+
   return (
     <View style={[styles.card, shadows.small]}>
       <View style={styles.titleRow}>
         <DietaryIndicator diet={item.diet} />
-        <AppText variant="labelLarge" color={colors.textPrimary} style={styles.name}>
+        <AppText
+          variant="labelLarge"
+          color={colors.textPrimary}
+          style={styles.name}
+        >
           {item.name}
         </AppText>
         <AppText variant="headingSmall" color={colors.primary}>
@@ -32,6 +39,16 @@ export function CartItemCard({
       {item.portionLabel ? (
         <AppText variant="bodySmall" color={colors.textSecondary}>
           {item.portionLabel}
+        </AppText>
+      ) : null}
+      {addonText ? (
+        <AppText variant="bodySmall" color={colors.textSecondary}>
+          Add-ons: {addonText}
+        </AppText>
+      ) : null}
+      {item.specialInstructions ? (
+        <AppText variant="bodySmall" color={colors.textTertiary}>
+          Note: {item.specialInstructions}
         </AppText>
       ) : null}
       <View style={styles.footer}>

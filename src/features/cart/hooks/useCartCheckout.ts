@@ -28,10 +28,34 @@ import { useDeliveryAddressSelection } from '@/features/addresses/context/Delive
 import type { AddCartItemInput } from '../types/cart';
 import type { UpsellItem } from '../types/upsell';
 import type { SavedAddress } from '@/features/addresses/types/address';
+import {
+  buildOrderSpecialInstructions,
+  clearCartLineExtras,
+} from '../utils/cartLineExtras';
+import type { ApiCreateOrderResult } from '../types/api';
 
 export interface PlaceOrderResult {
   orderId: string;
   estimatedDelivery: string;
+}
+
+function resolveCreatedOrder(data: ApiCreateOrderResult): {
+  id: string;
+  orderNumber?: string;
+  estimatedDeliveryTime?: string | null;
+} {
+  if (data.order?.id) {
+    return {
+      id: data.order.id,
+      orderNumber: data.order.orderNumber,
+      estimatedDeliveryTime: data.order.estimatedDeliveryTime,
+    };
+  }
+  return {
+    id: data.id,
+    orderNumber: data.orderNumber,
+    estimatedDeliveryTime: data.estimatedDeliveryTime,
+  };
 }
 
 export function mapUpsellToCartInput(item: UpsellItem): AddCartItemInput {
@@ -302,12 +326,17 @@ export function useCartCheckout(items: CartLineItem[]) {
         return null;
       }
 
+      const orderNotes = buildOrderSpecialInstructions(
+        specialInstructions,
+        items,
+      );
+
       const orderResult = await createOrder(
         {
           addressId,
           paymentMethod,
           couponCode: couponCode ?? undefined,
-          specialInstructions: specialInstructions.trim() || undefined,
+          specialInstructions: orderNotes,
         },
         createIdempotencyKey(),
       );
@@ -319,11 +348,11 @@ export function useCartCheckout(items: CartLineItem[]) {
         return null;
       }
 
-      const orderId =
-        orderResult.data.order.orderNumber ?? orderResult.data.order.id;
+      const created = resolveCreatedOrder(orderResult.data);
+      const orderId = created.orderNumber ?? created.id;
 
       if (paymentMethod === 'UPI' || paymentMethod === 'ONLINE') {
-        const payResult = await startOrderPayment(orderResult.data.order.id);
+        const payResult = await startOrderPayment(created.id);
         if (payResult.success) {
           const url = payResult.data.gateway?.paymentUrl;
           if (url) {
@@ -333,16 +362,18 @@ export function useCartCheckout(items: CartLineItem[]) {
       }
 
       await refresh();
+      clearCartLineExtras();
       setIsPlacing(false);
 
       return {
         orderId,
-        estimatedDelivery: '25-35 mins',
+        estimatedDelivery: created.estimatedDeliveryTime ?? '25–35 mins',
       };
     },
     [
       couponCode,
       enabledMethods,
+      items,
       methodReasons,
       paymentMethod,
       refresh,

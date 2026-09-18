@@ -64,8 +64,12 @@ export function mapMenuItemToDishSummary(item: ApiMenuItem): DishSummary {
 
 export function mapMenuItemToFoodDetail(item: ApiMenuItem): FoodDetail {
   const basePrice = parseMoney(item.price);
-  const variants = item.variants ?? [];
-  const addons = item.addons ?? [];
+  const variants = (item.variants ?? []).filter(
+    variant => variant.isAvailable !== false,
+  );
+  const addons = (item.addons ?? []).filter(
+    addon => addon.isAvailable !== false,
+  );
 
   const portions: PortionOption[] =
     variants.length > 0

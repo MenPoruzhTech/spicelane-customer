@@ -13,19 +13,24 @@ const SERVER_CODE_MESSAGES: Record<string, string> = {
   NETWORK_ERROR: 'No internet connection. Check your network and try again.',
   TIMEOUT: 'The request timed out. Please try again.',
   SERVER_ERROR: 'Something went wrong on our side. Please try again.',
+  ITEM_UNAVAILABLE: 'This item is unavailable right now.',
+  CART_RESTAURANT_MISMATCH:
+    'Your cart can only have items from one restaurant. Clear the cart to continue.',
+  INVENTORY_INSUFFICIENT: 'Not enough stock for this item.',
+  CART_EMPTY: 'Your cart is empty.',
 };
 
 export function toUserFacingMessage(
   serverCode?: string,
   serverMessage?: string,
 ): string {
+  if (serverMessage && !looksTechnical(serverMessage)) {
+    return serverMessage;
+  }
+
   const code = (serverCode ?? '').toUpperCase();
   if (code && SERVER_CODE_MESSAGES[code]) {
     return SERVER_CODE_MESSAGES[code];
-  }
-
-  if (serverMessage && !looksTechnical(serverMessage)) {
-    return serverMessage;
   }
 
   return DEFAULT_MESSAGE;

@@ -12,6 +12,7 @@ export interface CartLineItem {
   portionLabel: string;
   addonIds: string[];
   addonLabels: string[];
+  specialInstructions?: string;
   unitPrice: number;
   quantity: number;
 }
@@ -26,6 +27,7 @@ export interface AddCartItemInput {
   portionLabel: string;
   addonIds: string[];
   addonLabels: string[];
+  specialInstructions?: string;
   unitPrice: number;
   quantity: number;
 }

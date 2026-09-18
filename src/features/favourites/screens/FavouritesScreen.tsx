@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -88,7 +89,7 @@ export function FavouritesScreen() {
               }
               onAdd={() => {
                 void (async () => {
-                  const ok = await addItem({
+                  const failureMessage = await addItem({
                     dishId: dish.menuItemId,
                     name: dish.name,
                     description: dish.description,
@@ -101,7 +102,8 @@ export function FavouritesScreen() {
                     unitPrice: dish.price,
                     quantity: 1,
                   });
-                  if (!ok) {
+                  if (failureMessage) {
+                    Alert.alert('Cart', failureMessage);
                     return;
                   }
                   openCart();
