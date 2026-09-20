@@ -15,7 +15,6 @@ import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
-import { getCurrentCoordinates } from '@/services/location/locationService';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
@@ -80,32 +79,22 @@ export function AddAddressScreen({ navigation }: Props) {
       return;
     }
 
+    // Map pin must come from explicit "Use current location" (or future map pick).
+    // Never silently stamp GPS on typed address text — that makes tracking show
+    // phone position instead of the selected delivery point.
+    if (
+      !coords ||
+      !Number.isFinite(coords.latitude) ||
+      !Number.isFinite(coords.longitude)
+    ) {
+      setError(
+        'Tap “Use current location” so this address is pinned on the map. Save only after the pin is set.',
+      );
+      return;
+    }
+
     setSaving(true);
     setError('');
-
-    let latitude = coords?.latitude;
-    let longitude = coords?.longitude;
-
-    if (
-      typeof latitude !== 'number' ||
-      typeof longitude !== 'number' ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      const location = await getCurrentCoordinates();
-      if (!location.success) {
-        setSaving(false);
-        setError(
-          location.reason === 'permission_denied' ||
-            location.reason === 'permission_blocked'
-            ? 'Location permission is required to save this address on the map.'
-            : 'Unable to read your location. Try again.',
-        );
-        return;
-      }
-      latitude = location.coords.latitude;
-      longitude = location.coords.longitude;
-    }
 
     const saved = await saveAddress({
       label,
@@ -114,8 +103,8 @@ export function AddAddressScreen({ navigation }: Props) {
       city: city.trim(),
       state: state.trim(),
       postalCode: postalCode.trim(),
-      latitude,
-      longitude,
+      latitude: coords.latitude,
+      longitude: coords.longitude,
       isDefault: true,
     });
     setSaving(false);
@@ -162,6 +151,11 @@ export function AddAddressScreen({ navigation }: Props) {
               {detecting ? 'Detecting location…' : 'Use current location'}
             </AppText>
           </Pressable>
+          <AppText variant="caption" color={colors.textTertiary}>
+            {coords
+              ? 'Map pin set from your current location. Delivery tracking uses this pin.'
+              : 'Required: set map pin before saving. Stand at the delivery spot, then tap above.'}
+          </AppText>
 
           <AppText variant="labelMedium" color={colors.textSecondary}>
             Label

@@ -1,43 +1,43 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler, Platform, ToastAndroid } from 'react-native';
-import {
-  CommonActions,
-  useNavigation,
-  useNavigationState,
-} from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigationState } from '@react-navigation/native';
 import { useMainTabsNavigation } from './MainTabsNavigationContext';
-import type { AppStackParamList } from '@/types';
 
 const EXIT_WINDOW_MS = 2000;
 
 /**
  * Android hardware back:
- * - Nested stack screens → MainTabs Home
+ * - Nested stack screens → previous screen (default RN goBack)
  * - Non-Home tabs → Home tab
- * - Home tab → toast, second press exits
+ * - Home tab only → toast, second press exits
+ *
+ * Hook runs in AppStack (outside the App Stack.Navigator), so we must
+ * read nested App-stack index from the root route state — not root index.
  */
 export function useAndroidAppBackHandler() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { activeTab, setActiveTab } = useMainTabsNavigation();
-  const stackIndex = useNavigationState(state => state?.index ?? 0);
   const lastBackPressAt = useRef(0);
+
+  const canPopAppStack = useNavigationState(state => {
+    if (!state) {
+      return false;
+    }
+    const currentRoute = state.routes[state.index];
+    const nested = currentRoute?.state;
+    if (!nested || typeof nested.index !== 'number') {
+      return false;
+    }
+    return nested.index > 0;
+  });
 
   const onHardwareBack = useCallback(() => {
     if (Platform.OS !== 'android') {
       return false;
     }
 
-    if (stackIndex > 0) {
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{ name: 'MainTabs' }],
-        }),
-      );
-      setActiveTab('Home');
-      return true;
+    // Let React Navigation pop to the previous stack screen.
+    if (canPopAppStack) {
+      return false;
     }
 
     if (activeTab !== 'Home') {
@@ -54,7 +54,7 @@ export function useAndroidAppBackHandler() {
     lastBackPressAt.current = now;
     ToastAndroid.show('Press back again to quit', ToastAndroid.SHORT);
     return true;
-  }, [activeTab, navigation, setActiveTab, stackIndex]);
+  }, [activeTab, canPopAppStack, setActiveTab]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') {

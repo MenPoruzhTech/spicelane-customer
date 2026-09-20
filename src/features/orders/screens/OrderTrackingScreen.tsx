@@ -52,14 +52,15 @@ export function OrderTrackingScreen() {
           lng: order.partnerLongitude,
         }
       : null;
+  // Destination = order delivery address (selected at checkout / addressRaw).
+  // Live tracking drop is trip corridor fallback only when order has no coords.
   const drop =
-    dropPoint ??
-    (order?.destinationLatitude != null && order.destinationLongitude != null
+    order?.destinationLatitude != null && order.destinationLongitude != null
       ? {
           lat: order.destinationLatitude,
           lng: order.destinationLongitude,
         }
-      : null);
+      : dropPoint;
   const routeLine = partnerToDropPolyline(
     polyline,
     rider && rider.lat != null && rider.lng != null

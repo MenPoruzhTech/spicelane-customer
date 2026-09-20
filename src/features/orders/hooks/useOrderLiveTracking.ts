@@ -140,13 +140,8 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         if (current) {
           setPartnerPoint(current);
         }
-        const drop = toPoint(
-          Number(result.data.drop?.lat),
-          Number(result.data.drop?.lng),
-        );
-        if (drop) {
-          setDropPoint({ lat: drop.lat, lng: drop.lng });
-        }
+        // Keep drop from order address seed — do not replace with tracking.drop
+        // (partner live pin uses current; corridor drop can diverge from selected address).
         const pickup = toPoint(
           Number(result.data.pickup?.lat),
           Number(result.data.pickup?.lng),
@@ -184,12 +179,7 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
             if (snapshot.current) {
               setPartnerPoint(snapshot.current);
             }
-            if (snapshot.drop) {
-              setDropPoint({
-                lat: snapshot.drop.lat,
-                lng: snapshot.drop.lng,
-              });
-            }
+            // Do not overwrite drop from snapshot — order address remains source of truth.
             if (snapshot.pickup) {
               setPickupPoint({
                 lat: snapshot.pickup.lat,

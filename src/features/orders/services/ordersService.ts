@@ -69,11 +69,19 @@ export async function fetchTrackedOrder(
       tracked.pickupLongitude = pickupLng;
     }
 
-    const dropLat = Number(tracking.drop?.lat);
-    const dropLng = Number(tracking.drop?.lng);
-    if (Number.isFinite(dropLat) && Number.isFinite(dropLng)) {
-      tracked.destinationLatitude = dropLat;
-      tracked.destinationLongitude = dropLng;
+    // Destination pin = order delivery address from GET /orders (addressRaw).
+    // Do not overwrite with tracking.drop — that trip field can lag live address
+    // edits; order address is the selected delivery point for this order.
+    if (
+      tracked.destinationLatitude == null ||
+      tracked.destinationLongitude == null
+    ) {
+      const dropLat = Number(tracking.drop?.lat);
+      const dropLng = Number(tracking.drop?.lng);
+      if (Number.isFinite(dropLat) && Number.isFinite(dropLng)) {
+        tracked.destinationLatitude = dropLat;
+        tracked.destinationLongitude = dropLng;
+      }
     }
 
     const currentLat = Number(
