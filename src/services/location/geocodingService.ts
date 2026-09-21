@@ -46,7 +46,7 @@ function mapGeocodeResult(
   result: GoogleGeocodeResult,
   latitude: number,
   longitude: number,
-): ReverseGeocodedAddress | null {
+): ReverseGeocodedAddress {
   const components = result.address_components ?? [];
   const streetNumber = component(components, 'street_number');
   const route = component(components, 'route');
@@ -61,7 +61,7 @@ function mapGeocodeResult(
     premise ||
     sublocality ||
     result.formatted_address?.split(',')[0]?.trim() ||
-    '';
+    'Current location';
 
   const addressLine2 = sublocality && addressLine1 !== sublocality
     ? sublocality
@@ -79,10 +79,6 @@ function mapGeocodeResult(
     'NA';
 
   const postalCode = component(components, 'postal_code') || '000000';
-
-  if (!addressLine1) {
-    return null;
-  }
 
   return {
     formattedAddress: result.formatted_address?.trim() || addressLine1,
@@ -136,22 +132,14 @@ export async function reverseGeocodeCoordinates(
           body.error_message ||
             (body.status === 'REQUEST_DENIED'
               ? 'Geocoding denied. Enable Geocoding API for this key.'
-              : 'Unable to resolve this location to an address.'),
+              : body.status === 'OVER_QUERY_LIMIT'
+                ? 'Location lookup is busy. Try again in a moment.'
+                : 'Unable to resolve this location to an address.'),
         ),
       };
     }
 
     const mapped = mapGeocodeResult(body.results[0], latitude, longitude);
-    if (!mapped) {
-      return {
-        success: false,
-        error: createApiError(
-          'UNKNOWN_ERROR',
-          'Unable to resolve this location to an address.',
-        ),
-      };
-    }
-
     return { success: true, data: mapped };
   } catch (error) {
     const aborted =
