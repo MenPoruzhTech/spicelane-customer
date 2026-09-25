@@ -24,13 +24,13 @@ export function CartPaymentSummary({ summary }: CartPaymentSummaryProps) {
           {formatCurrency(summary.itemTotal)}
         </AppText>
       </View>
-      {summary.couponDiscount > 0 ? (
+      {summary.discount > 0 ? (
         <View style={styles.row}>
           <AppText variant="bodyMedium" color={colors.textSecondary}>
-            Coupon Discount
+            Discount
           </AppText>
           <AppText variant="bodyMedium" color={colors.secondary}>
-            -{formatCurrency(summary.couponDiscount)}
+            -{formatCurrency(summary.discount)}
           </AppText>
         </View>
       ) : null}

@@ -1,12 +1,18 @@
-import type { ApiMoney } from '@/features/catalog/types/api';
+import type { ApiDiscountMoney, ApiMoney } from '@/features/catalog/types/api';
 
 export interface ApiCartItem {
   id: string;
   menuItemId: string;
   variantId?: string | null;
   quantity: number;
+  /** List / original unit price from server. */
   unitPrice: ApiMoney;
   lineTotal: ApiMoney;
+  discountApply?: string | '';
+  discountType?: string | '';
+  discountValue?: ApiDiscountMoney;
+  discountAmount?: ApiDiscountMoney;
+  discountApplyAmount?: ApiDiscountMoney;
   addonIds?: string[];
   menuItem?: {
     id: string;
@@ -20,8 +26,10 @@ export interface ApiCartItem {
 export interface ApiCartPricing {
   subtotal: ApiMoney;
   discount: ApiMoney;
+  discountApplyAmount?: ApiMoney;
   deliveryFee: ApiMoney;
   total: ApiMoney;
+  note?: string;
 }
 
 export interface ApiCart {
@@ -30,7 +38,6 @@ export interface ApiCart {
   restaurantId?: string | null;
   restaurant?: { id: string; name: string; isOpen?: boolean } | null;
   items: ApiCartItem[];
-  couponCode?: string | null;
   pricing: ApiCartPricing;
   updatedAt?: string;
 }
@@ -60,7 +67,6 @@ export interface ApiCheckoutPreview {
   address: unknown;
   paymentMethods: ApiPaymentMethodsPayload;
   cart: ApiCart;
-  couponCode?: string | null;
   pricing: ApiCheckoutPricing;
 }
 

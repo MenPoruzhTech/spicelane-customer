@@ -15,7 +15,7 @@ export function createLineId(): string {
 
 export function calculateCartSummary(
   items: CartLineItem[],
-  couponDiscount = 0,
+  discount = 0,
 ): CartSummary {
   const itemTotal = items.reduce(
     (total, item) => total + item.unitPrice * item.quantity,
@@ -25,7 +25,7 @@ export function calculateCartSummary(
   const handlingFee = items.length > 0 ? HANDLING_FEE : 0;
   const deliveryFee = items.length > 0 ? DELIVERY_FEE : 0;
   const taxableAmount = Math.max(
-    itemTotal + handlingFee + deliveryFee - couponDiscount,
+    itemTotal + handlingFee + deliveryFee - discount,
     0,
   );
   const taxes = taxableAmount * TAX_RATE;
@@ -34,7 +34,7 @@ export function calculateCartSummary(
   return {
     itemCount,
     itemTotal,
-    couponDiscount,
+    discount,
     handlingFee,
     deliveryFee,
     taxes,
@@ -44,9 +44,9 @@ export function calculateCartSummary(
 
 export function calculateCheckoutSummary(
   items: CartLineItem[],
-  couponDiscount = 0,
+  discount = 0,
 ): CartCheckoutSummary {
-  const summary = calculateCartSummary(items, couponDiscount);
+  const summary = calculateCartSummary(items, discount);
 
   return {
     ...summary,

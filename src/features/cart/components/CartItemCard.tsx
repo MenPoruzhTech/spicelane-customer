@@ -1,10 +1,10 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
 import { colors, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import type { CartLineItem } from '../types/cart';
 
 interface CartItemCardProps {
@@ -20,6 +20,11 @@ export function CartItemCard({
 }: CartItemCardProps) {
   const addonText =
     item.addonLabels.length > 0 ? item.addonLabels.join(', ') : null;
+  const listTotal = item.unitPrice * item.quantity;
+  const offerTotal =
+    item.offerUnitPrice != null
+      ? item.offerUnitPrice * item.quantity
+      : undefined;
 
   return (
     <View style={[styles.card, shadows.small]}>
@@ -32,9 +37,7 @@ export function CartItemCard({
         >
           {item.name}
         </AppText>
-        <AppText variant="headingSmall" color={colors.primary}>
-          {formatCurrency(item.unitPrice * item.quantity)}
-        </AppText>
+        <DishPrice price={listTotal} offerPrice={offerTotal} />
       </View>
       {item.portionLabel ? (
         <AppText variant="bodySmall" color={colors.textSecondary}>

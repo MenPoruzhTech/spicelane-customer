@@ -1,5 +1,10 @@
 import { apiClient } from '@/services/api';
-import { parseMoney, resolveImage, toDiet } from '@/features/catalog/mappers/menuMappers';
+import {
+  parseMoney,
+  resolveImage,
+  resolveOfferPrice,
+  toDiet,
+} from '@/features/catalog/mappers/menuMappers';
 import type { Result } from '@/types';
 import type { FavouriteDish } from '../types/favourite';
 
@@ -22,6 +27,11 @@ function mapFavouriteRow(raw: unknown): FavouriteDish | null {
     return null;
   }
   const restaurant = asRecord(menuItem.restaurant);
+  const price = parseMoney(menuItem.price as never);
+  const offerPrice = resolveOfferPrice(
+    price,
+    menuItem.discountApplyAmount as never,
+  );
   return {
     id: menuItem.id,
     menuItemId: menuItem.id,
@@ -31,7 +41,8 @@ function mapFavouriteRow(raw: unknown): FavouriteDish | null {
       typeof menuItem.description === 'string' && menuItem.description.trim()
         ? menuItem.description.trim()
         : 'Chef special',
-    price: parseMoney(menuItem.price as never),
+    price,
+    ...(offerPrice != null ? { offerPrice } : {}),
     rating: 4.5,
     reviewCountLabel: '',
     prepTimeMinutes: 25,

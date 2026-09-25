@@ -1,6 +1,7 @@
 import {
   parseMoney,
   resolveImage,
+  resolveOfferPrice,
   toDiet,
 } from '@/features/catalog/mappers/menuMappers';
 import type { ApiCart, ApiCheckoutPricing } from '../types/api';
@@ -19,6 +20,11 @@ export function mapApiCartToLines(cart: ApiCart): CartLineItem[] {
     const extras = getCartLineExtras(
       cartLineFingerprint(item.menuItemId, item.variantId, item.addonIds),
     );
+    const unitPrice = parseMoney(item.unitPrice);
+    const offerUnitPrice = resolveOfferPrice(
+      unitPrice,
+      item.discountApplyAmount,
+    );
     return {
       lineId: item.id,
       dishId: item.menuItemId,
@@ -31,7 +37,8 @@ export function mapApiCartToLines(cart: ApiCart): CartLineItem[] {
       addonIds: item.addonIds ?? [],
       addonLabels: extras?.addonLabels ?? [],
       specialInstructions: extras?.specialInstructions,
-      unitPrice: parseMoney(item.unitPrice),
+      unitPrice,
+      ...(offerUnitPrice != null ? { offerUnitPrice } : {}),
       quantity: item.quantity,
     };
   });
@@ -49,7 +56,7 @@ export function mapCartPricingToSummary(
   return {
     itemCount,
     itemTotal: parseMoney(cart.pricing?.subtotal),
-    couponDiscount: parseMoney(cart.pricing?.discount),
+    discount: parseMoney(cart.pricing?.discount),
     handlingFee: 0,
     deliveryFee: parseMoney(cart.pricing?.deliveryFee),
     taxes: 0,
@@ -64,7 +71,7 @@ export function mapCheckoutPricingToSummary(
   return {
     itemCount,
     itemTotal: parseMoney(pricing.subtotal),
-    couponDiscount: parseMoney(pricing.discount),
+    discount: parseMoney(pricing.discount),
     handlingFee: 0,
     deliveryFee: parseMoney(pricing.deliveryFee),
     taxes: parseMoney(pricing.tax),

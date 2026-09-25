@@ -12,6 +12,7 @@ import type {
   ApiMoney,
   ApiPromotion,
   ApiCategoryRef,
+  ApiDiscountMoney,
 } from '../types/api';
 import type { CuisineCategory, HomeDish, HomeOffer } from '@/features/home/types/home';
 import type { PromoOffer } from '@/features/offers/types/offer';
@@ -23,6 +24,29 @@ export function parseMoney(value: ApiMoney | null | undefined): number {
   }
   const n = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(n) ? n : 0;
+}
+
+/** Server sends '' when no active promo. */
+export function parseOptionalMoney(
+  value: ApiDiscountMoney | null | undefined,
+): number | undefined {
+  if (value === null || value === undefined || value === '') {
+    return undefined;
+  }
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/** Sale unit price when discountApplyAmount is set and below list price. */
+export function resolveOfferPrice(
+  listPrice: number,
+  discountApplyAmount: ApiDiscountMoney | null | undefined,
+): number | undefined {
+  const offer = parseOptionalMoney(discountApplyAmount);
+  if (offer == null || offer >= listPrice || offer < 0) {
+    return undefined;
+  }
+  return offer;
 }
 
 export function resolveImage(
@@ -39,28 +63,42 @@ export function toDiet(isVeg?: boolean): DietaryType {
   return isVeg === false ? 'nonveg' : 'veg';
 }
 
+function withOfferPrice<T extends { price: number }>(
+  dish: T,
+  item: ApiMenuItem,
+): T & { offerPrice?: number } {
+  const offerPrice = resolveOfferPrice(dish.price, item.discountApplyAmount);
+  return offerPrice != null ? { ...dish, offerPrice } : dish;
+}
+
 export function mapMenuItemToHomeDish(item: ApiMenuItem): HomeDish {
-  return {
-    id: item.id,
-    name: item.name,
-    description: item.description?.trim() || 'Chef special',
-    price: parseMoney(item.price),
-    diet: toDiet(item.isVeg),
-    image: resolveImage(item.imageUrl),
-  };
+  return withOfferPrice(
+    {
+      id: item.id,
+      name: item.name,
+      description: item.description?.trim() || 'Chef special',
+      price: parseMoney(item.price),
+      diet: toDiet(item.isVeg),
+      image: resolveImage(item.imageUrl),
+    },
+    item,
+  );
 }
 
 export function mapMenuItemToDishSummary(item: ApiMenuItem): DishSummary {
   const categoryName = item.category?.name;
-  return {
-    id: item.id,
-    name: item.name,
-    description: item.description?.trim() || '',
-    price: parseMoney(item.price),
-    diet: toDiet(item.isVeg),
-    image: resolveImage(item.imageUrl),
-    categories: categoryName ? [categoryName] : [],
-  };
+  return withOfferPrice(
+    {
+      id: item.id,
+      name: item.name,
+      description: item.description?.trim() || '',
+      price: parseMoney(item.price),
+      diet: toDiet(item.isVeg),
+      image: resolveImage(item.imageUrl),
+      categories: categoryName ? [categoryName] : [],
+    },
+    item,
+  );
 }
 
 export function mapMenuItemToFoodDetail(item: ApiMenuItem): FoodDetail {
@@ -112,13 +150,26 @@ export function mapCategoryToCuisine(category: ApiCategoryRef): CuisineCategory 
   };
 }
 
-function resolvePromotionCode(promotion: ApiPromotion): string | undefined {
-  const root = promotion.code?.trim();
-  if (root) {
-    return root.toUpperCase();
+function formatPromotionDiscountLabel(promotion: ApiPromotion): string {
+  const value = parseMoney(
+    promotion.discountValue ?? promotion.discountAmount,
+  );
+  const type = (promotion.discountType ?? '').toUpperCase();
+  if (!(value > 0)) {
+    return 'Special offer';
   }
-  const nested = promotion.coupons?.find(c => c.code?.trim())?.code?.trim();
-  return nested ? nested.toUpperCase() : undefined;
+  if (type === 'PERCENTAGE') {
+    return `${value}% off`;
+  }
+  return `₹${value} off`;
+}
+
+function formatPromotionScopeLabel(promotion: ApiPromotion): string {
+  const apply = (promotion.discountApply ?? 'FOOD').toUpperCase();
+  if (apply === 'CATEGORY') {
+    return 'Auto-applied on selected categories';
+  }
+  return 'Auto-applied on selected dishes';
 }
 
 export function mapPromotionToHomeOffer(
@@ -128,14 +179,13 @@ export function mapPromotionToHomeOffer(
     return null;
   }
 
-  const coupon = resolvePromotionCode(promotion);
+  const discountLabel = formatPromotionDiscountLabel(promotion);
   return {
     id: promotion.id,
     tag: 'LIMITED OFFER',
     title: promotion.name,
-    headline:
-      promotion.description?.trim() || 'Special offer on selected dishes',
-    ctaLabel: coupon ? `Use ${coupon}` : 'Order Now',
+    headline: promotion.description?.trim() || discountLabel,
+    ctaLabel: 'Order Now',
     image: images.offerBanner1,
     dateRangeLabel: formatOfferDateRange(promotion.startAt, promotion.endAt),
   };
@@ -149,19 +199,14 @@ export function mapPromotionToPromoOffer(
     return null;
   }
 
-  const code = resolvePromotionCode(promotion);
-  if (!code) {
-    return null;
-  }
-
-  const min = parseMoney(promotion.minimumOrderAmount);
-
   return {
     id: promotion.id,
     title: promotion.name,
-    subtitle: promotion.description?.trim() || 'Special discount for you.',
-    code,
-    minOrderLabel: min > 0 ? `Min order ${min}` : undefined,
+    subtitle:
+      promotion.description?.trim() ||
+      'Discount applies automatically on matching dishes.',
+    discountLabel: formatPromotionDiscountLabel(promotion),
+    scopeLabel: formatPromotionScopeLabel(promotion),
     dateRangeLabel: formatOfferDateRange(promotion.startAt, promotion.endAt),
     accent: index % 2 === 0 ? 'primary' : 'secondary',
   };

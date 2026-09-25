@@ -1,8 +1,9 @@
 import { calculateCartSummary } from '@/features/cart/utils/cartCalculations';
-import { mapPromotionsToCartCoupons } from '@/features/cart/constants/coupons';
-import { mapPromotionToPromoOffer } from '@/features/catalog/mappers/menuMappers';
+import {
+  mapPromotionToPromoOffer,
+  resolveOfferPrice,
+} from '@/features/catalog/mappers/menuMappers';
 import type { CartLineItem } from '@/features/cart/types/cart';
-import type { ApiPromotion } from '@/features/catalog/types/api';
 import { formatOfferDateRange } from '@/utils/formatDate';
 
 describe('formatOfferDateRange', () => {
@@ -19,54 +20,27 @@ describe('formatOfferDateRange', () => {
   });
 });
 
-describe('mapPromotionsToCartCoupons', () => {
-  it('maps server promotions that expose code on the root', () => {
-    const promotions: ApiPromotion[] = [
-      {
-        id: 'p1',
-        name: 'Welcome 10%',
-        code: 'WELCOME10',
-        discountValue: 10,
-        minimumOrderAmount: 199,
-      },
-      {
-        id: 'p2',
-        name: 'Flat 50',
-        code: 'FLAT50',
-        discountValue: 50,
-        minimumOrderAmount: 299,
-      },
-    ];
-
-    const coupons = mapPromotionsToCartCoupons(promotions);
-
-    expect(coupons).toHaveLength(2);
-    expect(coupons.map(c => c.code)).toEqual(['WELCOME10', 'FLAT50']);
-    expect(coupons[0].minOrder).toBe(199);
+describe('resolveOfferPrice', () => {
+  it('returns sale price when discountApplyAmount is below list price', () => {
+    expect(resolveOfferPrice(279, 251.1)).toBe(251.1);
   });
 
-  it('skips inactive promotions', () => {
-    const promotions: ApiPromotion[] = [
-      {
-        id: 'p1',
-        name: 'Old',
-        code: 'OLD',
-        isActive: false,
-      },
-    ];
-    expect(mapPromotionsToCartCoupons(promotions)).toHaveLength(0);
+  it('returns undefined when no discount or empty string', () => {
+    expect(resolveOfferPrice(279, '')).toBeUndefined();
+    expect(resolveOfferPrice(279, 279)).toBeUndefined();
   });
 });
 
 describe('mapPromotionToPromoOffer', () => {
-  it('uses root promotion code for Offers screen', () => {
+  it('maps food promo without requiring a code', () => {
     const offer = mapPromotionToPromoOffer(
       {
         id: 'p1',
         name: 'Welcome 10%',
-        description: '10% off',
-        code: 'welcome10',
-        minimumOrderAmount: 199,
+        description: '10% off selected dishes',
+        discountApply: 'FOOD',
+        discountType: 'PERCENTAGE',
+        discountValue: 10,
         startAt: '2026-09-01T00:00:00.000Z',
         endAt: '2026-12-31T00:00:00.000Z',
       },
@@ -74,8 +48,24 @@ describe('mapPromotionToPromoOffer', () => {
     );
 
     expect(offer).not.toBeNull();
-    expect(offer?.code).toBe('WELCOME10');
+    expect(offer?.discountLabel).toBe('10% off');
+    expect(offer?.scopeLabel).toContain('dishes');
     expect(offer?.dateRangeLabel).toContain('–');
+  });
+
+  it('skips inactive promotions', () => {
+    expect(
+      mapPromotionToPromoOffer(
+        {
+          id: 'p1',
+          name: 'Old',
+          isActive: false,
+          discountType: 'FIXED',
+          discountValue: 50,
+        },
+        0,
+      ),
+    ).toBeNull();
   });
 });
 
@@ -104,11 +94,11 @@ describe('calculateCartSummary', () => {
     expect(summary.itemTotal).toBeCloseTo(18.98);
     expect(summary.handlingFee).toBe(20);
     expect(summary.deliveryFee).toBe(29);
-    expect(summary.couponDiscount).toBe(0);
+    expect(summary.discount).toBe(0);
     expect(summary.grandTotal).toBeGreaterThan(summary.itemTotal);
   });
 
-  it('applies coupon discount to checkout totals', () => {
+  it('applies auto food discount to checkout totals', () => {
     const items: CartLineItem[] = [
       {
         lineId: 'line-1',
@@ -122,12 +112,13 @@ describe('calculateCartSummary', () => {
         addonIds: [],
         addonLabels: [],
         unitPrice: 199,
+        offerUnitPrice: 179,
         quantity: 3,
       },
     ];
-    const summary = calculateCartSummary(items, 125);
+    const summary = calculateCartSummary(items, 60);
 
-    expect(summary.couponDiscount).toBe(125);
+    expect(summary.discount).toBe(60);
     expect(summary.grandTotal).toBeLessThan(
       calculateCartSummary(items).grandTotal,
     );

@@ -8,6 +8,8 @@ export interface FavouriteDish {
   name: string;
   description: string;
   price: number;
+  /** Sale unit price when a food promo is active. */
+  offerPrice?: number;
   rating: number;
   reviewCountLabel: string;
   prepTimeMinutes: number;

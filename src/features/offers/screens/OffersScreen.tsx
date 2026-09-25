@@ -1,11 +1,5 @@
 import React, { useCallback } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -20,30 +14,13 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { OfferCard } from '../components/OfferCard';
 import { useOffers } from '../hooks/useOffers';
 import type { AppStackParamList } from '@/types';
-import {
-  colors,
-  dimensions,
-  radius,
-  shadows,
-  spacing,
-  typography,
-} from '@/design-system';
+import { colors, radius, spacing } from '@/design-system';
 
 export function OffersScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const {
-    promoCode,
-    setPromoCode,
-    offers,
-    status,
-    error,
-    refresh,
-    retry,
-    applyCode,
-    copyCode,
-  } = useOffers();
+  const { offers, status, error, refresh, retry } = useOffers();
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
@@ -75,27 +52,14 @@ export function OffersScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
           refreshControl={
             <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
         >
-          <View style={[styles.promoCard, shadows.small]}>
-            <AppIcon name="tag" color={colors.textTertiary} size={20} />
-            <TextInput
-              value={promoCode}
-              onChangeText={setPromoCode}
-              placeholder="Enter promo code"
-              placeholderTextColor={colors.textTertiary}
-              autoCapitalize="characters"
-              style={styles.promoInput}
-            />
-            <Pressable accessibilityRole="button" onPress={applyCode}>
-              <AppText variant="labelLarge" color={colors.primary}>
-                Apply
-              </AppText>
-            </Pressable>
-          </View>
+          <AppText variant="bodyMedium" color={colors.textSecondary}>
+            Food offers apply automatically on matching dishes. No promo code
+            needed.
+          </AppText>
 
           <AppText variant="headingSmall" color={colors.textPrimary}>
             Available Offers
@@ -107,13 +71,7 @@ export function OffersScreen() {
               description="Check back soon for new promotions."
             />
           ) : (
-            offers.map(offer => (
-              <OfferCard
-                key={offer.id}
-                offer={offer}
-                onCopy={() => copyCode(offer.code)}
-              />
-            ))
+            offers.map(offer => <OfferCard key={offer.id} offer={offer} />)
           )}
 
           <View style={styles.comingSoon}>
@@ -146,21 +104,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxxl,
     gap: spacing.lg,
-  },
-  promoCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    paddingHorizontal: spacing.lg,
-    minHeight: dimensions.inputHeight + spacing.sm,
-  },
-  promoInput: {
-    ...typography.bodyMedium,
-    flex: 1,
-    color: colors.textPrimary,
-    paddingVertical: spacing.md,
   },
   comingSoon: {
     alignItems: 'center',

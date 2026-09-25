@@ -6,7 +6,10 @@ export interface DishSummary {
   id: string;
   name: string;
   description: string;
+  /** List / original unit price. */
   price: number;
+  /** Sale unit price when a food promo is active. */
+  offerPrice?: number;
   rating?: number;
   diet: DietaryType;
   image: ImageSourcePropType;

@@ -2,9 +2,9 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
 import { colors, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import type { FavouriteDish } from '../types/favourite';
 
 interface FavouriteDishCardProps {
@@ -69,9 +69,7 @@ export function FavouriteDishCard({
         </View>
 
         <View style={styles.footer}>
-          <AppText variant="headingSmall" color={colors.primary}>
-            {formatCurrency(dish.price)}
-          </AppText>
+          <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Add ${dish.name}`}

@@ -2,17 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
 import { persistLocalCurrentForCheckout } from '@/features/addresses/services/localCheckoutAddressService';
-import { fetchOffers } from '@/features/catalog/services/catalogApi';
 import type { ApiError } from '@/types';
 import type { CartCheckoutSummary, CartLineItem } from '../types/cart';
-import {
-  mapPromotionsToCartCoupons,
-  type CartCoupon,
-} from '../constants/coupons';
-import {
-  applyCartCoupon,
-  removeCartCoupon,
-} from '../services/cartApi';
 import {
   createIdempotencyKey,
   createOrder,
@@ -93,7 +84,7 @@ function toDisplayAddressFromLocal(
 }
 
 export function useCartCheckout(items: CartLineItem[]) {
-  const { summary, couponCode, applyServerCart, refresh } = useCart();
+  const { summary, refresh } = useCart();
   const {
     selectedAddressId,
     setSelectedAddressId,
@@ -111,7 +102,6 @@ export function useCartCheckout(items: CartLineItem[]) {
   const [methodReasons, setMethodReasons] = useState<Record<string, string>>(
     {},
   );
-  const [coupons, setCoupons] = useState<CartCoupon[]>([]);
   const [checkoutSummary, setCheckoutSummary] = useState<CartCheckoutSummary>({
     ...summary,
     finalTotal: summary.grandTotal,
@@ -192,10 +182,7 @@ export function useCartCheckout(items: CartLineItem[]) {
   ]);
 
   const loadMeta = useCallback(async () => {
-    const [methodsResult, offersResult] = await Promise.all([
-      fetchPaymentMethods(),
-      fetchOffers(20),
-    ]);
+    const methodsResult = await fetchPaymentMethods();
 
     if (methodsResult.success) {
       const enabled = methodsResult.data.methods
@@ -212,10 +199,6 @@ export function useCartCheckout(items: CartLineItem[]) {
       setPaymentMethod(prev =>
         enabled.includes(prev) ? prev : (enabled[0] ?? 'UPI'),
       );
-    }
-
-    if (offersResult.success) {
-      setCoupons(mapPromotionsToCartCoupons(offersResult.data));
     }
   }, []);
 
@@ -245,7 +228,6 @@ export function useCartCheckout(items: CartLineItem[]) {
       const result = await previewCheckout({
         addressId,
         paymentMethod,
-        couponCode: couponCode ?? undefined,
       });
       if (cancelled) {
         return;
@@ -264,32 +246,7 @@ export function useCartCheckout(items: CartLineItem[]) {
     return () => {
       cancelled = true;
     };
-  }, [getPreviewAddressId, paymentMethod, couponCode, itemCount]);
-
-  const selectCoupon = useCallback(
-    async (coupon: CartCoupon) => {
-      setError(null);
-      if (couponCode === coupon.code) {
-        const result = await removeCartCoupon();
-        if (!result.success) {
-          setError(result.error);
-          Alert.alert('Coupon', result.error.message);
-          return;
-        }
-        applyServerCart(result.data);
-        return;
-      }
-
-      const result = await applyCartCoupon(coupon.code);
-      if (!result.success) {
-        setError(result.error);
-        Alert.alert('Coupon', result.error.message);
-        return;
-      }
-      applyServerCart(result.data);
-    },
-    [applyServerCart, couponCode],
-  );
+  }, [getPreviewAddressId, paymentMethod, itemCount]);
 
   const placeOrder = useCallback(
     async (specialInstructions: string): Promise<PlaceOrderResult | null> => {
@@ -314,7 +271,6 @@ export function useCartCheckout(items: CartLineItem[]) {
       const preview = await previewCheckout({
         addressId,
         paymentMethod,
-        couponCode: couponCode ?? undefined,
       });
 
       if (!preview.success) {
@@ -333,7 +289,6 @@ export function useCartCheckout(items: CartLineItem[]) {
         {
           addressId,
           paymentMethod,
-          couponCode: couponCode ?? undefined,
           specialInstructions: orderNotes,
         },
         createIdempotencyKey(),
@@ -369,7 +324,6 @@ export function useCartCheckout(items: CartLineItem[]) {
       };
     },
     [
-      couponCode,
       enabledMethods,
       items,
       methodReasons,
@@ -395,10 +349,6 @@ export function useCartCheckout(items: CartLineItem[]) {
   };
 
   return {
-    coupons,
-    selectedCouponId: couponCode
-      ? coupons.find(c => c.code === couponCode)?.id
-      : undefined,
     paymentMethodId,
     enabledPaymentMethodIds: enabledMethods.map(m =>
       m === 'COD' ? ('cod' as const) : ('upi' as const),
@@ -407,7 +357,6 @@ export function useCartCheckout(items: CartLineItem[]) {
     selectedAddress,
     addresses,
     setSelectedAddressId,
-    selectCoupon,
     setPaymentMethodId,
     placeOrder,
     isPlacing,

@@ -17,7 +17,6 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
-import { CartCouponsSection } from '../components/CartCouponsSection';
 import { CartDeliveryAddress } from '../components/CartDeliveryAddress';
 import { CartItemCard } from '../components/CartItemCard';
 import { CartPaymentFooter } from '../components/CartPaymentFooter';
@@ -37,13 +36,10 @@ export function CartScreen() {
     useCart();
   const [specialInstructions, setSpecialInstructions] = useState('');
   const {
-    coupons,
-    selectedCouponId,
     paymentMethodId,
     enabledPaymentMethodIds,
     checkoutSummary,
     selectedAddress,
-    selectCoupon,
     setPaymentMethodId,
     placeOrder,
     isPlacing,
@@ -172,15 +168,6 @@ export function CartScreen() {
                 style={styles.instructionsInput}
               />
             </View>
-
-            <CartCouponsSection
-              coupons={coupons}
-              selectedCouponId={selectedCouponId}
-              onSelectCoupon={coupon => {
-                void selectCoupon(coupon);
-              }}
-              onViewAll={() => navigation.navigate('Offers')}
-            />
 
             <CartPaymentSummary summary={checkoutSummary} />
 

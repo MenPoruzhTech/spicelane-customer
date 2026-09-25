@@ -8,9 +8,9 @@ import {
 } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { AppIcon } from '@/components/icons';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import { DietaryIndicator } from './DietaryIndicator';
 import { getDietaryLabel } from '../utils/dietary';
 import type { HomeDish } from '../types/home';
@@ -77,9 +77,7 @@ export function RecommendedFoodCard({
           {dish.description}
         </AppText>
         <View style={styles.footer}>
-          <AppText variant="headingSmall" color={colors.primary}>
-            {formatCurrency(dish.price)}
-          </AppText>
+          <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
           <AppButton
             title="Add"
             size="sm"

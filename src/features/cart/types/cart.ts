@@ -13,7 +13,10 @@ export interface CartLineItem {
   addonIds: string[];
   addonLabels: string[];
   specialInstructions?: string;
+  /** List / original unit price. */
   unitPrice: number;
+  /** Sale unit price when a food promo is active. */
+  offerUnitPrice?: number;
   quantity: number;
 }
 
@@ -35,7 +38,8 @@ export interface AddCartItemInput {
 export interface CartSummary {
   itemCount: number;
   itemTotal: number;
-  couponDiscount: number;
+  /** Auto-applied food/category discount from server. */
+  discount: number;
   handlingFee: number;
   deliveryFee: number;
   taxes: number;

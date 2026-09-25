@@ -36,7 +36,21 @@ export interface ApiMenuItemAddon {
   isAvailable?: boolean;
 }
 
-export interface ApiMenuItem {
+/** Empty string when no active promo (server food discount fields). */
+export type ApiDiscountMoney = ApiMoney | '';
+
+export interface ApiMenuItemDiscount {
+  discountApply?: string | '';
+  discountType?: string | '';
+  /** Promo config: percent or flat ₹. */
+  discountValue?: ApiDiscountMoney;
+  /** Rupees off the unit. */
+  discountAmount?: ApiDiscountMoney;
+  /** Unit sale price after discount. */
+  discountApplyAmount?: ApiDiscountMoney;
+}
+
+export interface ApiMenuItem extends ApiMenuItemDiscount {
   id: string;
   code?: string;
   restaurantId?: string;
@@ -53,30 +67,28 @@ export interface ApiMenuItem {
   addons?: ApiMenuItemAddon[];
 }
 
-export interface ApiPromotionCoupon {
-  id: string;
-  code: string;
-  isActive?: boolean;
-}
-
 /**
- * Matches server `Promotion` (code on the promotion itself).
- * `coupons[]` kept optional for older/alternate payloads.
+ * Active food/category promotion. Codes unused for new promos;
+ * discounts auto-apply on matching menu items.
  */
 export interface ApiPromotion {
   id: string;
   name: string;
   description?: string | null;
-  /** Promo code (server schema: unique on Promotion). */
+  /** Legacy; unused for food-applied promos. */
   code?: string | null;
+  discountApply?: string;
   discountType?: string;
+  /** Alias of discountAmount from server serialize. */
   discountValue?: ApiMoney;
+  discountAmount?: ApiMoney;
   minimumOrderAmount?: ApiMoney | null;
   maximumDiscount?: ApiMoney | null;
   startAt?: string;
   endAt?: string;
   isActive?: boolean;
-  coupons?: ApiPromotionCoupon[];
+  menuItemIds?: string[];
+  categoryIds?: string[];
 }
 
 export interface ApiSearchPayload {

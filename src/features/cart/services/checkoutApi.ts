@@ -20,7 +20,6 @@ export async function fetchPaymentMethods(): Promise<
 export async function previewCheckout(input: {
   addressId: string;
   paymentMethod?: ServerPaymentMethod;
-  couponCode?: string;
   tip?: number;
 }): Promise<Result<ApiCheckoutPreview>> {
   return apiClient.post<ApiCheckoutPreview>(`${BASE}/checkout/preview`, input);
@@ -30,7 +29,6 @@ export async function createOrder(
   input: {
     addressId: string;
     paymentMethod: ServerPaymentMethod;
-    couponCode?: string;
     specialInstructions?: string;
     tip?: number;
   },

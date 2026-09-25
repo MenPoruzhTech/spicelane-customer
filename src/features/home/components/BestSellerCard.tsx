@@ -2,8 +2,8 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import { DietaryIndicator } from './DietaryIndicator';
 import { getDietaryLabel } from '../utils/dietary';
 import type { HomeDish } from '../types/home';
@@ -43,9 +43,7 @@ export function BestSellerCard({
           </AppText>
           <DietaryIndicator diet={dish.diet} />
         </View>
-        <AppText variant="headingSmall" color={colors.primary}>
-          {formatCurrency(dish.price)}
-        </AppText>
+        <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
       </View>
       <AppButton
         title="Add"

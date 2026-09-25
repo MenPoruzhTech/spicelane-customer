@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { colors, radius, shadows, spacing } from '@/design-system';
@@ -7,10 +7,9 @@ import type { PromoOffer } from '../types/offer';
 
 interface OfferCardProps {
   offer: PromoOffer;
-  onCopy: () => void;
 }
 
-export function OfferCard({ offer, onCopy }: OfferCardProps) {
+export function OfferCard({ offer }: OfferCardProps) {
   const isPrimary = offer.accent === 'primary';
 
   return (
@@ -46,9 +45,9 @@ export function OfferCard({ offer, onCopy }: OfferCardProps) {
 
       <View style={styles.bottomRow}>
         <View style={styles.meta}>
-          {offer.minOrderLabel ? (
+          {offer.scopeLabel ? (
             <AppText variant="bodySmall" color={colors.textSecondary}>
-              {offer.minOrderLabel}
+              {offer.scopeLabel}
             </AppText>
           ) : null}
           {offer.dateRangeLabel ? (
@@ -57,16 +56,10 @@ export function OfferCard({ offer, onCopy }: OfferCardProps) {
             </AppText>
           ) : null}
         </View>
-        <View style={styles.codePill}>
-          <AppText variant="labelMedium" color={colors.textPrimary}>
-            {offer.code}
+        <View style={styles.discountPill}>
+          <AppText variant="labelMedium" color={colors.primary}>
+            {offer.discountLabel}
           </AppText>
-          <View style={styles.codeDivider} />
-          <Pressable accessibilityRole="button" onPress={onCopy}>
-            <AppText variant="labelMedium" color={colors.primary}>
-              Copy
-            </AppText>
-          </Pressable>
         </View>
       </View>
     </View>
@@ -110,18 +103,10 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  codePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surfaceMuted,
+  discountPill: {
+    backgroundColor: colors.primaryLight,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-  },
-  codeDivider: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    backgroundColor: colors.border,
   },
 });

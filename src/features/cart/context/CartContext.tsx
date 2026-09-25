@@ -31,7 +31,6 @@ import {
 interface CartContextValue {
   items: CartLineItem[];
   summary: CartSummary;
-  couponCode: string | null;
   status: 'idle' | 'loading' | 'ready' | 'error';
   error: ApiError | null;
   isMutating: boolean;
@@ -47,7 +46,7 @@ interface CartContextValue {
 const emptySummary: CartSummary = {
   itemCount: 0,
   itemTotal: 0,
-  couponDiscount: 0,
+  discount: 0,
   handlingFee: 0,
   deliveryFee: 0,
   taxes: 0,
@@ -60,7 +59,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthSession();
   const [items, setItems] = useState<CartLineItem[]>([]);
   const [summary, setSummary] = useState<CartSummary>(emptySummary);
-  const [couponCode, setCouponCode] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
     'idle',
   );
@@ -71,7 +69,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     clearCartLineExtras();
     setItems([]);
     setSummary(emptySummary);
-    setCouponCode(null);
     setStatus('idle');
     setError(null);
   }, []);
@@ -80,7 +77,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const lines = mapApiCartToLines(cart);
     setItems(lines);
     setSummary(mapCartPricingToSummary(cart));
-    setCouponCode(cart.couponCode ?? null);
     setStatus('ready');
     setError(null);
   }, []);
@@ -177,7 +173,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     () => ({
       items,
       summary,
-      couponCode,
       status,
       error,
       isMutating,
@@ -191,7 +186,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [
       items,
       summary,
-      couponCode,
       status,
       error,
       isMutating,

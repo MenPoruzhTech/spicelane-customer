@@ -7,11 +7,11 @@ import {
 } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { AppIcon } from '@/components/icons';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
 import { getDietaryLabel } from '@/features/home/utils/dietary';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import type { DishSummary } from '@/features/catalog/types/dish';
 
 interface SearchResultCardProps {
@@ -70,9 +70,7 @@ export function SearchResultCard({
                 </AppText>
               </View>
             ) : null}
-            <AppText variant="headingSmall" color={colors.primary}>
-              {formatCurrency(dish.price)}
-            </AppText>
+            <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
           </View>
           <AppButton
             title="Add"

@@ -12,6 +12,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { AppTopHeader } from '@/components/layout/AppTopHeader';
 import { AppIcon } from '@/components/icons';
@@ -71,8 +72,9 @@ export function FoodDetailModal({ navigation, route }: Props) {
     const addonsTotal = data.addons
       .filter(addon => selectedAddonIds.includes(addon.id))
       .reduce((total, addon) => total + addon.price, 0);
+    const basePrice = data.offerPrice ?? data.price;
 
-    return (data.price + portion.priceModifier + addonsTotal) * quantity;
+    return (basePrice + portion.priceModifier + addonsTotal) * quantity;
   }, [activePortionId, data, quantity, selectedAddonIds]);
 
   const toggleAddon = (addonId: string) => {
@@ -104,6 +106,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
       (total, addon) => total + addon.price,
       0,
     );
+    const basePrice = data.offerPrice ?? data.price;
 
     const failureMessage = await addItem({
       dishId: data.id,
@@ -116,7 +119,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
       addonIds: selectedAddons.map(addon => addon.id),
       addonLabels: selectedAddons.map(addon => addon.label),
       specialInstructions: specialInstructions.trim() || undefined,
-      unitPrice: data.price + portion.priceModifier + addonsTotal,
+      unitPrice: basePrice + portion.priceModifier + addonsTotal,
       quantity,
     });
 
@@ -193,9 +196,11 @@ export function FoodDetailModal({ navigation, route }: Props) {
                 size={dimensions.iconSizeMedium}
               />
             </Pressable>
-            <AppText variant="headingMedium" color={colors.primary}>
-              {formatCurrency(data.price)}
-            </AppText>
+            <DishPrice
+              price={data.price}
+              offerPrice={data.offerPrice}
+              variant="headingMedium"
+            />
           </View>
 
           <View style={styles.metaRow}>

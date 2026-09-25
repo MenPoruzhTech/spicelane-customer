@@ -5,10 +5,10 @@ import {
   View,
 } from 'react-native';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { SearchBar } from '@/features/home/components/SearchBar';
 import { useSearchResults } from '@/features/search/hooks/useSearchResults';
 import { colors, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import type { DishSummary } from '@/features/catalog/types/dish';
 
 const MAX_SUGGESTIONS = 5;
@@ -57,9 +57,12 @@ export function SearchFieldWithDropdown({
                   {dish.categories.join(' • ')}
                 </AppText>
               </View>
-              <AppText variant="labelMedium" color={colors.primary}>
-                {formatCurrency(dish.price)}
-              </AppText>
+              <DishPrice
+                price={dish.price}
+                offerPrice={dish.offerPrice}
+                variant="labelMedium"
+                strikeVariant="labelSmall"
+              />
             </Pressable>
           ))}
         </View>
