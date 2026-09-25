@@ -1,12 +1,14 @@
-import React from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import React, { useCallback } from 'react';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTopHeader } from '@/components/layout/AppTopHeader';
 import { AppText } from '@/components/common/AppText';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { SearchFieldWithDropdown } from '../components/SearchFieldWithDropdown';
 import { SearchResultCard } from '../components/SearchResultCard';
 import { useSearchResults } from '../hooks/useSearchResults';
@@ -20,7 +22,10 @@ export function SearchResultsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const initialQuery = route.params.query;
   const [query, setQuery] = React.useState(initialQuery);
-  const { status, data, error } = useSearchResults(query);
+  const { status, data, error, refresh, retry } = useSearchResults(query);
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
 
   const openFoodDetail = (dish: DishSummary) => {
     navigation.navigate('FoodDetail', { dishId: dish.id });
@@ -47,16 +52,31 @@ export function SearchResultsScreen({ navigation, route }: Props) {
     body = <LoadingState message="Searching..." />;
   } else if (status === 'error') {
     body = (
-      <ErrorState
-        message={error?.message ?? 'Search failed. Please try again.'}
-      />
+      <ScrollView
+        contentContainerStyle={styles.flexGrow}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        <ErrorState
+          message={error?.message ?? 'Search failed. Please try again.'}
+          onRetry={retry}
+        />
+      </ScrollView>
     );
   } else if (status === 'empty') {
     body = (
-      <EmptyState
-        title="No dishes found"
-        description={`We could not find any dishes matching "${query.trim()}".`}
-      />
+      <ScrollView
+        contentContainerStyle={styles.flexGrow}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        <EmptyState
+          title="No dishes found"
+          description={`We could not find any dishes matching "${query.trim()}".`}
+        />
+      </ScrollView>
     );
   } else {
     body = (
@@ -73,6 +93,9 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       />
     );
   }
@@ -119,6 +142,9 @@ const styles = StyleSheet.create({
   },
   titleCopy: {
     gap: spacing.xs,
+  },
+  flexGrow: {
+    flexGrow: 1,
   },
   list: {
     paddingHorizontal: spacing.lg,

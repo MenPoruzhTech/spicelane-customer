@@ -16,63 +16,57 @@ function isFeedEmpty(feed: HomeFeed): boolean {
 }
 
 export function useHomeFeed() {
-  const [requestId, setRequestId] = useState(0);
   const [state, setState] = useState<HomeFeedState>({
     status: 'loading',
     data: null,
     error: null,
   });
 
-  useEffect(() => {
-    let cancelled = false;
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setState({ status: 'loading', data: null, error: null });
+    }
 
-    setState({ status: 'loading', data: null, error: null });
+    const result = await getHomeFeed();
 
-    (async () => {
-      const result = await getHomeFeed();
-      if (cancelled) {
-        return;
-      }
-
-      if (!result.success) {
-        if (__DEV__) {
-          console.warn('[HomeFeed API] error', {
-            code: result.error.code,
-            message: result.error.message,
-            statusCode: result.error.statusCode,
-            details: result.error.details,
-          });
-        }
-        setState({ status: 'error', data: null, error: result.error });
-        return;
-      }
-
+    if (!result.success) {
       if (__DEV__) {
-        console.log('[HomeFeed API] success', {
-          cuisines: result.data.cuisines.length,
-          popularDishes: result.data.popularDishes.length,
-          bestSellers: result.data.bestSellers.length,
-          offer: result.data.offer,
-          location: result.data.location,
+        console.warn('[HomeFeed API] error', {
+          code: result.error.code,
+          message: result.error.message,
+          statusCode: result.error.statusCode,
+          details: result.error.details,
         });
       }
+      setState({ status: 'error', data: null, error: result.error });
+      return;
+    }
 
-      if (isFeedEmpty(result.data)) {
-        setState({ status: 'empty', data: result.data, error: null });
-        return;
-      }
+    if (__DEV__) {
+      console.log('[HomeFeed API] success', {
+        cuisines: result.data.cuisines.length,
+        popularDishes: result.data.popularDishes.length,
+        bestSellers: result.data.bestSellers.length,
+        offers: result.data.offers.length,
+        location: result.data.location,
+      });
+    }
 
-      setState({ status: 'success', data: result.data, error: null });
-    })();
+    if (isFeedEmpty(result.data)) {
+      setState({ status: 'empty', data: result.data, error: null });
+      return;
+    }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [requestId]);
-
-  const retry = useCallback(() => {
-    setRequestId(id => id + 1);
+    setState({ status: 'success', data: result.data, error: null });
   }, []);
 
-  return { ...state, retry };
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const retry = useCallback(() => {
+    void refresh();
+  }, [refresh]);
+
+  return { ...state, refresh, retry };
 }

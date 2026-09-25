@@ -6,9 +6,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { CurrentOrderCard } from '../components/CurrentOrderCard';
 import { PastOrderCard } from '../components/PastOrderCard';
@@ -31,6 +33,9 @@ export function OrdersScreen() {
     cancelActiveOrder,
     reorderPastOrder,
   } = useOrdersOverview();
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -59,19 +64,36 @@ export function OrdersScreen() {
       {status === 'loading' && !overview ? (
         <LoadingState message="Loading orders..." />
       ) : status === 'error' && !overview ? (
-        <ErrorState
-          message={error?.message ?? 'Unable to load orders.'}
-          onRetry={retry}
-        />
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <ErrorState
+            message={error?.message ?? 'Unable to load orders.'}
+            onRetry={retry}
+          />
+        </ScrollView>
       ) : !hasOrders || !overview ? (
-        <EmptyState
-          title="No orders yet"
-          description="Your upcoming and past orders will show up here."
-        />
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <EmptyState
+            title="No orders yet"
+            description="Your upcoming and past orders will show up here."
+          />
+        </ScrollView>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
         >
           {overview.currentOrder ? (
             <View style={styles.section}>
@@ -135,14 +157,13 @@ export function OrdersScreen() {
                     })
                   }
                   onReorder={() => {
+                    if (isMutating) {
+                      return;
+                    }
                     void (async () => {
                       const ok = await reorderPastOrder(order.internalId);
                       if (!ok) {
                         return;
-                      }
-                      // Leave any nested stack and open Cart tab.
-                      if (navigation.canGoBack()) {
-                        navigation.popToTop();
                       }
                       openCart();
                     })();
@@ -183,6 +204,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  flexGrow: {
+    flexGrow: 1,
   },
   content: {
     paddingHorizontal: spacing.lg,

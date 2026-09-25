@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -7,6 +7,8 @@ import { BrandHeader } from '@/components/layout/BrandHeader';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { AppVersionText } from '@/components/common/AppVersionText';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { PROFILE_MENU_ITEMS } from '../constants/mockProfile';
@@ -25,6 +27,9 @@ export function ProfileScreen() {
   const { signOut } = useAuthSession();
   const { openOrders } = useMainTabsNavigation();
   const { profile, refresh } = useProfile();
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
 
   const menuItems = PROFILE_MENU_ITEMS.filter(item => {
     if (item.id === 'favourites') {
@@ -37,7 +42,7 @@ export function ProfileScreen() {
   });
 
   useFocusEffect(
-    React.useCallback(() => {
+    useCallback(() => {
       void refresh();
     }, [refresh]),
   );
@@ -75,6 +80,9 @@ export function ProfileScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
         {profile ? (
           <ProfileUserCard

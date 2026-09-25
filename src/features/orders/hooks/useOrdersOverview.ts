@@ -66,15 +66,17 @@ export function useOrdersOverview() {
     async (internalId: string): Promise<boolean> => {
       setIsMutating(true);
       const result = await reorderOrder(internalId);
-      setIsMutating(false);
 
       if (!result.success) {
+        setIsMutating(false);
         Alert.alert('Unable to reorder', result.error.message);
         return false;
       }
 
       applyServerCart(result.data);
+      // Refresh from server so Cart tab matches persisted lines / pricing.
       await refreshCart();
+      setIsMutating(false);
       return true;
     },
     [applyServerCart, refreshCart],

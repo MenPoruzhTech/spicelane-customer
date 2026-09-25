@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   Alert,
   Image,
@@ -16,7 +16,9 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { AppIcon } from '@/components/icons';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { images } from '@/assets';
 import { ProfileFormField } from '../components/ProfileFormField';
 import { usePersonalInfoForm } from '../hooks/useProfile';
@@ -35,7 +37,11 @@ export function PersonalInformationScreen() {
     error,
     updateField,
     saveChanges,
+    refresh,
   } = usePersonalInfoForm();
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
 
   const handleSave = async () => {
     const ok = await saveChanges();
@@ -78,6 +84,9 @@ export function PersonalInformationScreen() {
           ]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
         >
           <View style={styles.avatarSection}>
             <View style={styles.avatarWrap}>

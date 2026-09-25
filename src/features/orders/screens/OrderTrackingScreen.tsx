@@ -10,9 +10,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppText } from '@/components/common/AppText';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { OrderMapCard } from '../components/OrderMapCard';
 import { OrderPriceSummaryCard } from '../components/OrderPriceSummaryCard';
 import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
@@ -40,6 +42,9 @@ export function OrderTrackingScreen() {
     retry,
     cancelTrackedOrder,
   } = useOrderTracking(route.params.orderId);
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
   const { polyline, partnerPoint, dropPoint, pickupPoint: livePickupPoint } =
     useOrderLiveTracking(order);
   const restaurantLocation = useRestaurantLocation();
@@ -139,6 +144,9 @@ export function OrderTrackingScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
         >
           <AppText variant="headingLarge" color={colors.textPrimary}>
             Order {order.orderId}

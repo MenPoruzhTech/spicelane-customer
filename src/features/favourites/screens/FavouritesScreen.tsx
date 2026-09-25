@@ -2,7 +2,6 @@ import React from 'react';
 import {
   ActivityIndicator,
   Alert,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -11,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { AppText } from '@/components/common/AppText';
 import { useCart } from '@/features/cart/context/CartContext';
@@ -36,6 +36,15 @@ export function FavouritesScreen() {
     removeFavourite,
   } = useFavourites();
 
+  const refreshControl = (
+    <AppRefreshControl
+      refreshing={refreshing}
+      onRefresh={() => {
+        void refresh();
+      }}
+    />
+  );
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.header}>
@@ -50,27 +59,29 @@ export function FavouritesScreen() {
       ) : null}
 
       {error && items.length === 0 ? (
-        <EmptyState title="Couldn’t load favourites" description={error} />
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={refreshControl}
+        >
+          <EmptyState title="Couldn’t load favourites" description={error} />
+        </ScrollView>
       ) : null}
 
-      {isEmpty ? (
-        <EmptyState
-          title="No favourites yet"
-          description="Save dishes you love and find them here."
-        />
-      ) : (
+      {isEmpty && !(error && items.length === 0) ? (
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={refreshControl}
+        >
+          <EmptyState
+            title="No favourites yet"
+            description="Save dishes you love and find them here."
+          />
+        </ScrollView>
+      ) : !isEmpty ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                void refresh();
-              }}
-              tintColor={colors.primary}
-            />
-          }
+          refreshControl={refreshControl}
         >
           {error ? (
             <AppText variant="bodySmall" color={colors.error}>
@@ -113,7 +124,7 @@ export function FavouritesScreen() {
             />
           ))}
         </ScrollView>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -129,6 +140,9 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginTop: spacing.xxl,
+  },
+  flexGrow: {
+    flexGrow: 1,
   },
   content: {
     paddingHorizontal: spacing.lg,

@@ -15,6 +15,7 @@ import type {
 } from '../types/api';
 import type { CuisineCategory, HomeDish, HomeOffer } from '@/features/home/types/home';
 import type { PromoOffer } from '@/features/offers/types/offer';
+import { formatOfferDateRange } from '@/utils/formatDate';
 
 export function parseMoney(value: ApiMoney | null | undefined): number {
   if (value === null || value === undefined) {
@@ -111,28 +112,32 @@ export function mapCategoryToCuisine(category: ApiCategoryRef): CuisineCategory 
   };
 }
 
+function resolvePromotionCode(promotion: ApiPromotion): string | undefined {
+  const root = promotion.code?.trim();
+  if (root) {
+    return root.toUpperCase();
+  }
+  const nested = promotion.coupons?.find(c => c.code?.trim())?.code?.trim();
+  return nested ? nested.toUpperCase() : undefined;
+}
+
 export function mapPromotionToHomeOffer(
-  promotion: ApiPromotion | undefined,
-): HomeOffer {
-  if (!promotion) {
-    return {
-      id: 'default-offer',
-      tag: 'SpicyLane',
-      title: 'Order fresh',
-      headline: 'Delicious food delivered hot',
-      ctaLabel: 'Browse menu',
-      image: images.offerBanner1,
-    };
+  promotion: ApiPromotion,
+): HomeOffer | null {
+  if (promotion.isActive === false) {
+    return null;
   }
 
-  const coupon = promotion.coupons?.find(c => c.code)?.code;
+  const coupon = resolvePromotionCode(promotion);
   return {
     id: promotion.id,
     tag: 'LIMITED OFFER',
     title: promotion.name,
-    headline: promotion.description?.trim() || 'Special offer on selected dishes',
+    headline:
+      promotion.description?.trim() || 'Special offer on selected dishes',
     ctaLabel: coupon ? `Use ${coupon}` : 'Order Now',
     image: images.offerBanner1,
+    dateRangeLabel: formatOfferDateRange(promotion.startAt, promotion.endAt),
   };
 }
 
@@ -140,16 +145,16 @@ export function mapPromotionToPromoOffer(
   promotion: ApiPromotion,
   index: number,
 ): PromoOffer | null {
-  const code = promotion.coupons?.find(c => c.code)?.code;
+  if (promotion.isActive === false) {
+    return null;
+  }
+
+  const code = resolvePromotionCode(promotion);
   if (!code) {
     return null;
   }
 
   const min = parseMoney(promotion.minimumOrderAmount);
-  const end = promotion.endAt ? new Date(promotion.endAt) : null;
-  const expiryLabel = end
-    ? `Exp: ${end.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}`
-    : 'Limited time';
 
   return {
     id: promotion.id,
@@ -157,7 +162,7 @@ export function mapPromotionToPromoOffer(
     subtitle: promotion.description?.trim() || 'Special discount for you.',
     code,
     minOrderLabel: min > 0 ? `Min order ${min}` : undefined,
-    expiryLabel,
+    dateRangeLabel: formatOfferDateRange(promotion.startAt, promotion.endAt),
     accent: index % 2 === 0 ? 'primary' : 'secondary',
   };
 }

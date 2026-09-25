@@ -58,7 +58,8 @@ export function useOtpVerification(phoneNumber: string) {
     [completeAuth, isOffline, phoneNumber, verificationToken],
   );
 
-  const resend = useCallback(async (): Promise<boolean> => {
+  /** false = fail; true = ok without debug OTP; string = new debug OTP */
+  const resend = useCallback(async (): Promise<boolean | string> => {
     if (isOffline) {
       setError('No internet connection. Check your network and try again.');
       return false;
@@ -76,7 +77,7 @@ export function useOtpVerification(phoneNumber: string) {
     }
 
     setVerificationToken(result.data.verificationToken);
-    return true;
+    return result.data.debugOtp ?? true;
   }, [isOffline, phoneNumber]);
 
   return {

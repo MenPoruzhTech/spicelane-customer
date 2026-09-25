@@ -4,6 +4,7 @@ export interface PromoOffer {
   subtitle: string;
   code: string;
   minOrderLabel?: string;
-  expiryLabel: string;
+  /** Present when API sends startAt and/or endAt. */
+  dateRangeLabel?: string;
   accent: 'primary' | 'secondary';
 }

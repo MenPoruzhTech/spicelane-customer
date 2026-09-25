@@ -13,7 +13,6 @@ type FoodDetailState =
   | { status: 'error'; data: null; error: ApiError };
 
 export function useFoodDetail(dishId: string) {
-  const [requestId, setRequestId] = useState(0);
   const [state, setState] = useState<FoodDetailState>({
     status: 'loading',
     data: null,
@@ -21,17 +20,14 @@ export function useFoodDetail(dishId: string) {
   });
   const [reviews, setReviews] = useState<ApiMenuItemReview[]>([]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setState({ status: 'loading', data: null, error: null });
-    setReviews([]);
-
-    (async () => {
-      const result = await getDishById(dishId);
-      if (cancelled) {
-        return;
+  const refresh = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent) {
+        setState({ status: 'loading', data: null, error: null });
+        setReviews([]);
       }
 
+      const result = await getDishById(dishId);
       if (!result.success) {
         setState({ status: 'error', data: null, error: result.error });
         return;
@@ -40,19 +36,20 @@ export function useFoodDetail(dishId: string) {
       setState({ status: 'success', data: result.data, error: null });
 
       const reviewsResult = await fetchMenuItemReviews(dishId, 8);
-      if (!cancelled && reviewsResult.success) {
+      if (reviewsResult.success) {
         setReviews(reviewsResult.data);
       }
-    })();
+    },
+    [dishId],
+  );
 
-    return () => {
-      cancelled = true;
-    };
-  }, [dishId, requestId]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const retry = useCallback(() => {
-    setRequestId(id => id + 1);
-  }, []);
+    void refresh();
+  }, [refresh]);
 
-  return { ...state, reviews, retry };
+  return { ...state, reviews, refresh, retry };
 }

@@ -18,6 +18,7 @@ import { AppText } from '@/components/common/AppText';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
+import { resolveAddressCoordinates } from '../services/resolveAddressCoordinates';
 import type { AddressLabel } from '../types/address';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
@@ -79,32 +80,34 @@ export function AddAddressScreen({ navigation }: Props) {
       return;
     }
 
-    // Map pin must come from explicit "Use current location" (or future map pick).
-    // Never silently stamp GPS on typed address text — that makes tracking show
-    // phone position instead of the selected delivery point.
-    if (
-      !coords ||
-      !Number.isFinite(coords.latitude) ||
-      !Number.isFinite(coords.longitude)
-    ) {
-      setError(
-        'Tap “Use current location” so this address is pinned on the map. Save only after the pin is set.',
-      );
-      return;
-    }
-
     setSaving(true);
     setError('');
 
-    const saved = await saveAddress({
-      label,
+    const fields = {
       addressLine1: addressLine1.trim(),
       addressLine2: addressLine2.trim() || undefined,
       city: city.trim(),
       state: state.trim(),
       postalCode: postalCode.trim(),
-      latitude: coords.latitude,
-      longitude: coords.longitude,
+    };
+
+    // GPS pin if user tapped "Use current location"; else forward-geocode typed text.
+    const resolved = await resolveAddressCoordinates({
+      fields,
+      latitude: coords?.latitude,
+      longitude: coords?.longitude,
+    });
+    if (!resolved.success) {
+      setSaving(false);
+      setError(resolved.error.message);
+      return;
+    }
+
+    const saved = await saveAddress({
+      label,
+      ...fields,
+      latitude: resolved.data.latitude,
+      longitude: resolved.data.longitude,
       isDefault: true,
     });
     setSaving(false);
@@ -154,7 +157,7 @@ export function AddAddressScreen({ navigation }: Props) {
           <AppText variant="caption" color={colors.textTertiary}>
             {coords
               ? 'Map pin set from your current location. Delivery tracking uses this pin.'
-              : 'Required: set map pin before saving. Stand at the delivery spot, then tap above.'}
+              : 'Optional: stand at the delivery spot and tap above. Otherwise we pin from the address you type.'}
           </AppText>
 
           <AppText variant="labelMedium" color={colors.textSecondary}>

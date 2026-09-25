@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -15,8 +15,10 @@ import { AppText } from '@/components/common/AppText';
 import { QuantityStepper } from '@/components/common/QuantityStepper';
 import { AppTopHeader } from '@/components/layout/AppTopHeader';
 import { AppIcon } from '@/components/icons';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { useCart } from '@/features/cart/context/CartContext';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
@@ -35,7 +37,10 @@ export function FoodDetailModal({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { addItem } = useCart();
   const { openCart } = useMainTabsNavigation();
-  const { status, data, error, retry, reviews } = useFoodDetail(dishId);
+  const { status, data, error, retry, reviews, refresh } = useFoodDetail(dishId);
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
   const {
     isFavourite,
     updating: favouriteUpdating,
@@ -152,6 +157,9 @@ export function FoodDetailModal({ navigation, route }: Props) {
           styles.content,
           { paddingBottom: insets.bottom + spacing.huge + 80 },
         ]}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
         <View style={styles.heroWrap}>
           <Image

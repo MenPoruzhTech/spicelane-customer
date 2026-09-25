@@ -1,5 +1,6 @@
 import { parseMoney } from '@/features/catalog/mappers/menuMappers';
 import type { ApiPromotion } from '@/features/catalog/types/api';
+import { formatOfferDateRange } from '@/utils/formatDate';
 
 export interface CartCoupon {
   id: string;
@@ -7,18 +8,29 @@ export interface CartCoupon {
   discount: number;
   minOrder: number;
   title: string;
+  /** Present when API sends startAt and/or endAt. */
+  dateRangeLabel?: string;
 }
 
-/** Fallback if offers API is empty / unreachable (apply still validated by API). */
-export const KNOWN_CART_COUPONS: CartCoupon[] = [
-  {
-    id: 'welcome10',
-    code: 'WELCOME10',
-    discount: 0,
-    minOrder: 0,
-    title: 'WELCOME10',
-  },
-];
+function promotionCodes(promotion: ApiPromotion): { id: string; code: string }[] {
+  if (promotion.isActive === false) {
+    return [];
+  }
+
+  const root = promotion.code?.trim();
+  if (root) {
+    return [{ id: promotion.id, code: root.toUpperCase() }];
+  }
+
+  return (
+    promotion.coupons
+      ?.filter(c => c.code?.trim() && c.isActive !== false)
+      .map(c => ({
+        id: c.id || `${promotion.id}:${c.code}`,
+        code: c.code.trim().toUpperCase(),
+      })) ?? []
+  );
+}
 
 export function mapPromotionsToCartCoupons(
   promotions: ApiPromotion[],
@@ -26,22 +38,27 @@ export function mapPromotionsToCartCoupons(
   const coupons: CartCoupon[] = [];
 
   for (const promotion of promotions) {
-    const codes =
-      promotion.coupons?.filter(c => c.code && c.isActive !== false) ?? [];
-    const minOrder = parseMoney(promotion.minimumOrderAmount);
-    const discount = parseMoney(promotion.discountValue);
-
+    const codes = promotionCodes(promotion);
     if (codes.length === 0) {
       continue;
     }
 
+    const minOrder = parseMoney(promotion.minimumOrderAmount);
+    const discount = parseMoney(promotion.discountValue);
+    const title = promotion.name?.trim() || codes[0].code;
+    const dateRangeLabel = formatOfferDateRange(
+      promotion.startAt,
+      promotion.endAt,
+    );
+
     for (const coupon of codes) {
       coupons.push({
-        id: coupon.id || `${promotion.id}:${coupon.code}`,
+        id: coupon.id,
         code: coupon.code,
         discount,
         minOrder,
-        title: promotion.name?.trim() || coupon.code,
+        title,
+        dateRangeLabel,
       });
     }
   }

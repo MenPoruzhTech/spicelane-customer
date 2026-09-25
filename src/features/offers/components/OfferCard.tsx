@@ -51,9 +51,11 @@ export function OfferCard({ offer, onCopy }: OfferCardProps) {
               {offer.minOrderLabel}
             </AppText>
           ) : null}
-          <AppText variant="bodySmall" color={colors.textSecondary}>
-            {offer.expiryLabel}
-          </AppText>
+          {offer.dateRangeLabel ? (
+            <AppText variant="bodySmall" color={colors.textSecondary}>
+              {offer.dateRangeLabel}
+            </AppText>
+          ) : null}
         </View>
         <View style={styles.codePill}>
           <AppText variant="labelMedium" color={colors.textPrimary}>

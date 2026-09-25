@@ -18,6 +18,7 @@ import { AppText } from '@/components/common/AppText';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
+import { resolveAddressCoordinates } from '../services/resolveAddressCoordinates';
 import type { AddressLabel } from '../types/address';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
@@ -116,31 +117,35 @@ export function EditAddressScreen({ navigation, route }: Props) {
 
     const latitude = coords?.latitude;
     const longitude = coords?.longitude;
-    if (
-      typeof latitude !== 'number' ||
-      typeof longitude !== 'number' ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      setError(
-        'This address has no map pin. Tap “Update map pin to current location” while at the delivery spot.',
-      );
-      return;
-    }
 
     setSaving(true);
     setError('');
 
-    // Keep stored pin unless user explicitly refreshed it — never silent GPS overwrite.
-    const saved = await editAddress(existing.id, {
-      label,
+    const fields = {
       addressLine1: addressLine1.trim(),
       addressLine2: addressLine2.trim() || undefined,
       city: city.trim(),
       state: state.trim(),
       postalCode: postalCode.trim(),
+    };
+
+    // Keep stored / refreshed GPS pin; otherwise forward-geocode typed fields.
+    const resolved = await resolveAddressCoordinates({
+      fields,
       latitude,
       longitude,
+    });
+    if (!resolved.success) {
+      setSaving(false);
+      setError(resolved.error.message);
+      return;
+    }
+
+    const saved = await editAddress(existing.id, {
+      label,
+      ...fields,
+      latitude: resolved.data.latitude,
+      longitude: resolved.data.longitude,
       isDefault: existing.isDefault,
     });
     setSaving(false);
@@ -190,7 +195,9 @@ export function EditAddressScreen({ navigation, route }: Props) {
           <AppText variant="caption" color={colors.textTertiary}>
             {pinUpdated
               ? 'Map pin updated to your current location.'
-              : 'Text edits keep the existing map pin. Only use the button above to move the pin.'}
+              : coords
+                ? 'Text edits keep the existing map pin. Tap above only to move the pin.'
+                : 'No map pin yet. We will pin from the address text on save, or tap above to use GPS.'}
           </AppText>
 
           <AppText variant="labelMedium" color={colors.textSecondary}>

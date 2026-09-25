@@ -1,9 +1,7 @@
 import type { Result } from '@/types';
 import type { HomeFeed } from '../types/home';
-import { images } from '@/assets';
 import { environment } from '@/config';
 import {
-  fetchBanners,
   fetchMenuItems,
   fetchOffers,
   fetchRestaurant,
@@ -17,19 +15,13 @@ import {
 
 export async function getHomeFeed(): Promise<Result<HomeFeed>> {
   const restaurantKey = environment.restaurantId;
-  const [
-    restaurantResult,
-    categoriesResult,
-    menuResult,
-    offersResult,
-    bannersResult,
-  ] = await Promise.all([
-    fetchRestaurant(),
-    fetchRestaurantCategories(),
-    fetchMenuItems({ limit: 50 }),
-    fetchOffers(5),
-    fetchBanners(5),
-  ]);
+  const [restaurantResult, categoriesResult, menuResult, offersResult] =
+    await Promise.all([
+      fetchRestaurant(),
+      fetchRestaurantCategories(),
+      fetchMenuItems({ limit: 50 }),
+      fetchOffers(10),
+    ]);
 
   if (__DEV__) {
     console.log('[HomeFeed API] calls', {
@@ -65,13 +57,6 @@ export async function getHomeFeed(): Promise<Result<HomeFeed>> {
             code: offersResult.error.code,
             message: offersResult.error.message,
           },
-      banners: bannersResult.success
-        ? { ok: true, count: bannersResult.data.length }
-        : {
-            ok: false,
-            code: bannersResult.error.code,
-            message: bannersResult.error.message,
-          },
     });
   }
 
@@ -93,29 +78,11 @@ export async function getHomeFeed(): Promise<Result<HomeFeed>> {
     ? categoriesResult.data.map(mapCategoryToCuisine)
     : [];
 
-  const offerFromBanner =
-    bannersResult.success && bannersResult.data[0]
-      ? {
-          id: String(bannersResult.data[0].id ?? 'banner-0'),
-          tag: 'Featured',
-          title: String(bannersResult.data[0].title ?? 'SpicyLane'),
-          headline: String(
-            bannersResult.data[0].subtitle ??
-              bannersResult.data[0].title ??
-              'Order your favourites',
-          ),
-          ctaLabel: String(bannersResult.data[0].ctaLabel ?? 'Order Now'),
-          image: bannersResult.data[0].imageUrl
-            ? { uri: String(bannersResult.data[0].imageUrl) }
-            : images.offerBanner1,
-        }
-      : null;
-
-  const offer =
-    offerFromBanner ??
-    mapPromotionToHomeOffer(
-      offersResult.success ? offersResult.data[0] : undefined,
-    );
+  const offers = offersResult.success
+    ? offersResult.data
+        .map(mapPromotionToHomeOffer)
+        .filter((offer): offer is NonNullable<typeof offer> => offer !== null)
+    : [];
 
   const restaurant = restaurantResult.data;
 
@@ -130,7 +97,7 @@ export async function getHomeFeed(): Promise<Result<HomeFeed>> {
           'Delivering near you',
       },
       cartItemCount: 0,
-      offer,
+      offers,
       cuisines,
       popularDishes,
       bestSellers,

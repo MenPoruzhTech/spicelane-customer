@@ -6,7 +6,6 @@ import { fetchOffers } from '@/features/catalog/services/catalogApi';
 import type { ApiError } from '@/types';
 import type { CartCheckoutSummary, CartLineItem } from '../types/cart';
 import {
-  KNOWN_CART_COUPONS,
   mapPromotionsToCartCoupons,
   type CartCoupon,
 } from '../constants/coupons';
@@ -112,7 +111,7 @@ export function useCartCheckout(items: CartLineItem[]) {
   const [methodReasons, setMethodReasons] = useState<Record<string, string>>(
     {},
   );
-  const [coupons, setCoupons] = useState<CartCoupon[]>(KNOWN_CART_COUPONS);
+  const [coupons, setCoupons] = useState<CartCoupon[]>([]);
   const [checkoutSummary, setCheckoutSummary] = useState<CartCheckoutSummary>({
     ...summary,
     finalTotal: summary.grandTotal,
@@ -216,8 +215,7 @@ export function useCartCheckout(items: CartLineItem[]) {
     }
 
     if (offersResult.success) {
-      const mapped = mapPromotionsToCartCoupons(offersResult.data);
-      setCoupons(mapped.length > 0 ? mapped : KNOWN_CART_COUPONS);
+      setCoupons(mapPromotionsToCartCoupons(offersResult.data));
     }
   }, []);
 

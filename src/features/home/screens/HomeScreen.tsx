@@ -4,18 +4,20 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTopHeader } from '@/components/layout/AppTopHeader';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { useHomeDeliveryLocation } from '@/features/addresses/hooks/useHomeDeliveryLocation';
 import { SearchFieldWithDropdown } from '@/features/search/components/SearchFieldWithDropdown';
 import type { DishSummary } from '@/features/catalog/types/dish';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { colors, spacing } from '@/design-system';
 import type { AppStackParamList } from '@/types';
 import { CategoryList } from '../components/CategoryList';
 import { FoodSection } from '../components/FoodSection';
 import { HomeHeader } from '../components/HomeHeader';
-import { OfferBanner } from '../components/OfferBanner';
+import { OfferBannerCarousel } from '../components/OfferBannerCarousel';
 import { RecommendedFoodCard } from '../components/RecommendedFoodCard';
 import { BestSellerCard } from '../components/BestSellerCard';
 import { useHomeFeed } from '../hooks/useHomeFeed';
@@ -25,9 +27,12 @@ export function HomeScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const insets = useSafeAreaInsets();
-  const { status, data, error, retry } = useHomeFeed();
+  const { status, data, error, refresh, retry } = useHomeFeed();
   const { location } = useHomeDeliveryLocation();
   const [query, setQuery] = useState('');
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -61,7 +66,7 @@ export function HomeScreen() {
         cuisines: data?.cuisines?.length ?? 0,
         popularDishes: data?.popularDishes?.length ?? 0,
         bestSellers: data?.bestSellers?.length ?? 0,
-        offer: data?.offer ?? null,
+        offerCount: data?.offers?.length ?? 0,
         location,
       });
     }
@@ -92,25 +97,36 @@ export function HomeScreen() {
     [openFoodDetail],
   );
 
-  if (status === 'loading') {
+  if (status === 'loading' && !data) {
     return <LoadingState message="Loading dishes..." />;
   }
 
-  if (status === 'error') {
+  if (status === 'error' && !data) {
     return (
-      <ErrorState
-        message={error.message}
-        onRetry={retry}
-      />
+      <ScrollView
+        contentContainerStyle={styles.flexGrow}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        <ErrorState message={error.message} onRetry={retry} />
+      </ScrollView>
     );
   }
 
-  if (status === 'empty') {
+  if (status === 'empty' || !data) {
     return (
-      <EmptyState
-        title="No dishes yet"
-        description="This restaurant has no available dishes right now. Pull to retry later."
-      />
+      <ScrollView
+        contentContainerStyle={styles.flexGrow}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        <EmptyState
+          title="No dishes yet"
+          description="This restaurant has no available dishes right now. Pull to retry later."
+        />
+      </ScrollView>
     );
   }
 
@@ -145,18 +161,21 @@ export function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
-        <OfferBanner offer={data.offer} />
+        <OfferBannerCarousel
+          offers={data.offers}
+          onPress={() => navigation.navigate('Offers')}
+        />
 
         <View style={styles.section}>
           <CategoryList title="Cuisines" categories={data.cuisines} />
         </View>
 
         <View style={styles.section}>
-          <FoodSection 
-          title="Popular Near You"
-          //  actionLabel="See all"
-           >
+          <FoodSection title="Popular Near You">
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -197,6 +216,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  flexGrow: {
+    flexGrow: 1,
   },
   top: {
     paddingHorizontal: spacing.lg,

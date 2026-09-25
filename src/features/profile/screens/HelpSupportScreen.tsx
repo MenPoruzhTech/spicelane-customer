@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -13,6 +13,8 @@ import { AppText } from '@/components/common/AppText';
 import { AppVersionText } from '@/components/common/AppVersionText';
 import { AppIcon } from '@/components/icons';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useHelpSupport } from '../hooks/useHelpSupport';
 import type { AppStackParamList } from '@/types';
 import {
@@ -37,7 +39,11 @@ export function HelpSupportScreen() {
     callSupport,
     contactAdmin,
     chatSupport,
+    refresh,
   } = useHelpSupport();
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh(), [refresh]),
+  );
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
@@ -52,6 +58,9 @@ export function HelpSupportScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
         <View style={styles.searchBox}>
           <AppIcon name="search" color={colors.textTertiary} size={20} />

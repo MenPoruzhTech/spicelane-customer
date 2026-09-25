@@ -16,19 +16,17 @@ export function useHelpSupport() {
     supportPhone: null,
   });
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await fetchHelpContacts();
-      if (cancelled || !result.success) {
-        return;
-      }
-      setContacts(result.data);
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const refresh = useCallback(async () => {
+    const result = await fetchHelpContacts();
+    if (!result.success) {
+      return;
+    }
+    setContacts(result.data);
   }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const faqs = useMemo(() => {
     const result = getHelpFaqs(query);
@@ -67,5 +65,6 @@ export function useHelpSupport() {
     contactAdmin,
     chatSupport,
     contacts,
+    refresh,
   };
 }

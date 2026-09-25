@@ -46,9 +46,7 @@ export function LoginScreen({ navigation }: Props) {
     navigation.navigate('OtpVerification', {
       phoneNumber,
       verificationToken: result.verificationToken,
-      ...(typeof __DEV__ !== 'undefined' && __DEV__ && result.debugOtp
-        ? { debugOtp: result.debugOtp }
-        : {}),
+      ...(result.debugOtp ? { debugOtp: result.debugOtp } : {}),
     });
   };
 

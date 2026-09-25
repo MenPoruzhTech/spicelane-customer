@@ -12,38 +12,32 @@ export function useOffers() {
   const [offers, setOffers] = useState<PromoOffer[]>([]);
   const [status, setStatus] = useState<OffersStatus>('loading');
   const [error, setError] = useState<ApiError | null>(null);
-  const [requestId, setRequestId] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    setStatus('loading');
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setStatus('loading');
+    }
     setError(null);
 
-    (async () => {
-      const result = await getPromoOffers();
-      if (cancelled) {
-        return;
-      }
+    const result = await getPromoOffers();
+    if (!result.success) {
+      setStatus('error');
+      setError(result.error);
+      setOffers([]);
+      return;
+    }
 
-      if (!result.success) {
-        setStatus('error');
-        setError(result.error);
-        setOffers([]);
-        return;
-      }
+    setOffers(result.data);
+    setStatus(result.data.length === 0 ? 'empty' : 'success');
+  }, []);
 
-      setOffers(result.data);
-      setStatus(result.data.length === 0 ? 'empty' : 'success');
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [requestId]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const retry = useCallback(() => {
-    setRequestId(id => id + 1);
-  }, []);
+    void refresh();
+  }, [refresh]);
 
   const applyCode = useCallback(() => {
     const normalized = promoCode.trim().toUpperCase();
@@ -74,6 +68,7 @@ export function useOffers() {
     offers,
     status,
     error,
+    refresh,
     retry,
     applyCode,
     copyCode,

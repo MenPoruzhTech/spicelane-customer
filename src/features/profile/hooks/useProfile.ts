@@ -13,8 +13,10 @@ export function useProfile() {
   );
   const [error, setError] = useState<ApiError | null>(null);
 
-  const refresh = useCallback(async () => {
-    setStatus('loading');
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setStatus('loading');
+    }
     setError(null);
     const result = await getUserProfile();
     if (!result.success) {
@@ -46,24 +48,25 @@ export function usePersonalInfoForm() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await getUserProfile();
-      if (cancelled) {
-        return;
-      }
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) {
+      setIsLoading(true);
+    }
+    setError(null);
+    const result = await getUserProfile();
+    if (!options?.silent) {
       setIsLoading(false);
-      if (result.success) {
-        setForm(result.data);
-      } else {
-        setError(result.error.message);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    }
+    if (result.success) {
+      setForm(result.data);
+    } else {
+      setError(result.error.message);
+    }
   }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const updateField = useCallback(
     <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
@@ -104,5 +107,6 @@ export function usePersonalInfoForm() {
     error,
     updateField,
     saveChanges,
+    refresh,
   };
 }

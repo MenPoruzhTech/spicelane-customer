@@ -59,6 +59,7 @@ export async function reorderOrder(
 ): Promise<Result<ApiCart>> {
   return apiClient.post<ApiCart>(
     `${BASE}/${encodeURIComponent(orderId)}/reorder`,
+    {},
   );
 }
 

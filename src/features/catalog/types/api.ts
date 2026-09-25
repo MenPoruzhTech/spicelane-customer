@@ -59,16 +59,23 @@ export interface ApiPromotionCoupon {
   isActive?: boolean;
 }
 
+/**
+ * Matches server `Promotion` (code on the promotion itself).
+ * `coupons[]` kept optional for older/alternate payloads.
+ */
 export interface ApiPromotion {
   id: string;
   name: string;
   description?: string | null;
+  /** Promo code (server schema: unique on Promotion). */
+  code?: string | null;
   discountType?: string;
   discountValue?: ApiMoney;
   minimumOrderAmount?: ApiMoney | null;
   maximumDiscount?: ApiMoney | null;
   startAt?: string;
   endAt?: string;
+  isActive?: boolean;
   coupons?: ApiPromotionCoupon[];
 }
 

@@ -14,6 +14,8 @@ export interface HomeOffer {
   headline: string;
   ctaLabel: string;
   image: ImageSourcePropType;
+  /** Present when API sends startAt and/or endAt. */
+  dateRangeLabel?: string;
 }
 
 export interface CuisineCategory {
@@ -35,7 +37,7 @@ export interface HomeDish {
 export interface HomeFeed {
   location: DeliveryLocation;
   cartItemCount: number;
-  offer: HomeOffer;
+  offers: HomeOffer[];
   cuisines: CuisineCategory[];
   popularDishes: HomeDish[];
   bestSellers: HomeDish[];

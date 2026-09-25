@@ -24,6 +24,10 @@ export function CartCouponsSection({
   onSelectCoupon,
   onViewAll,
 }: CartCouponsSectionProps) {
+  if (coupons.length === 0) {
+    return null;
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -62,6 +66,11 @@ export function CartCouponsSection({
               <AppText variant="bodySmall" color={colors.textSecondary}>
                 {minOrderLabel(coupon.minOrder)}
               </AppText>
+              {coupon.dateRangeLabel ? (
+                <AppText variant="bodySmall" color={colors.textSecondary}>
+                  {coupon.dateRangeLabel}
+                </AppText>
+              ) : null}
               <View style={styles.codeBox}>
                 <AppText variant="labelMedium" color={colors.primary}>
                   {coupon.code}

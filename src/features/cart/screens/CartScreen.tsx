@@ -11,9 +11,11 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CartPageHeader } from '@/components/layout/CartPageHeader';
 import { AppText } from '@/components/common/AppText';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { CartCouponsSection } from '../components/CartCouponsSection';
 import { CartDeliveryAddress } from '../components/CartDeliveryAddress';
@@ -47,6 +49,11 @@ export function CartScreen() {
     isPlacing,
     reloadMeta,
   } = useCartCheckout(items);
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(async () => {
+      await Promise.all([refresh(), reloadMeta()]);
+    }, [refresh, reloadMeta]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -100,10 +107,17 @@ export function CartScreen() {
       </View>
 
       {items.length === 0 ? (
-        <EmptyState
-          title="Your cart is empty"
-          description="Add dishes from Home to start an order."
-        />
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <EmptyState
+            title="Your cart is empty"
+            description="Add dishes from Home to start an order."
+          />
+        </ScrollView>
       ) : (
         <View style={styles.body}>
           <ScrollView
@@ -111,6 +125,9 @@ export function CartScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
           >
             <CartDeliveryAddress
               label={
@@ -204,6 +221,9 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flex: 1,
+  },
+  flexGrow: {
+    flexGrow: 1,
   },
   content: {
     paddingHorizontal: spacing.lg,
