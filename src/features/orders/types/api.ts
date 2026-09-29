@@ -59,10 +59,20 @@ export interface ApiOrderStatusHistory {
   createdAt: string;
 }
 
+export type ApiPaymentStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'PAID'
+  | 'FAILED'
+  | 'REFUNDED'
+  | 'PARTIALLY_REFUNDED'
+  | string;
+
 export interface ApiOrderListItem {
   id: string;
   orderNumber: string;
   status: ApiOrderStatus;
+  paymentStatus?: ApiPaymentStatus | null;
   totalAmount: number | string;
   placedAt?: string | null;
   deliveredAt?: string | null;

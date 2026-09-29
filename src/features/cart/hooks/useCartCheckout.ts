@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
 import { persistLocalCurrentForCheckout } from '@/features/addresses/services/localCheckoutAddressService';
+import { getOrder } from '@/features/orders/services/ordersApi';
+import { logger } from '@/services/monitoring/logger';
 import type { ApiError } from '@/types';
 import type { CartCheckoutSummary, CartLineItem } from '../types/cart';
 import {
@@ -12,6 +14,12 @@ import {
   startOrderPayment,
   type ServerPaymentMethod,
 } from '../services/checkoutApi';
+import {
+  isRazorpayCheckout,
+  pollOrderPaymentUntilSettled,
+  resolvePaymentCheckout,
+} from '../services/paymentFlow';
+import { openRazorpayCheckout } from '../services/razorpayCheckout';
 import { mapCheckoutPricingToSummary } from '../mappers/cartMappers';
 import { useCart } from '../context/CartContext';
 import { useDeliveryAddressSelection } from '@/features/addresses/context/DeliveryAddressContext';
@@ -22,7 +30,22 @@ import {
   buildOrderSpecialInstructions,
   clearCartLineExtras,
 } from '../utils/cartLineExtras';
-import type { ApiCreateOrderResult } from '../types/api';
+import type { ApiCreateOrderResult, ApiPaymentCheckout } from '../types/api';
+
+function checkoutLogSummary(checkout: ApiPaymentCheckout | undefined) {
+  if (!checkout) {
+    return { present: false as const };
+  }
+  return {
+    present: true as const,
+    provider: checkout.provider,
+    orderId: checkout.orderId,
+    amount: checkout.amount,
+    currency: checkout.currency,
+    hasKeyId: Boolean(checkout.keyId),
+    isRazorpay: isRazorpayCheckout(checkout),
+  };
+}
 
 export interface PlaceOrderResult {
   orderId: string;
@@ -250,13 +273,20 @@ export function useCartCheckout(items: CartLineItem[]) {
 
   const placeOrder = useCallback(
     async (specialInstructions: string): Promise<PlaceOrderResult | null> => {
+      logger.info('checkout: placeOrder start', { paymentMethod });
+
       const addressId = await ensurePlaceOrderAddressId();
       if (!addressId) {
+        logger.warn('checkout: missing address');
         Alert.alert('Address required', 'Add a delivery address to continue.');
         return null;
       }
 
       if (!enabledMethods.includes(paymentMethod)) {
+        logger.warn('checkout: payment method disabled', {
+          paymentMethod,
+          enabledMethods,
+        });
         Alert.alert(
           'Payment method unavailable',
           methodReasons[paymentMethod] ??
@@ -276,6 +306,10 @@ export function useCartCheckout(items: CartLineItem[]) {
       if (!preview.success) {
         setIsPlacing(false);
         setError(preview.error);
+        logger.warn('checkout: preview failed', {
+          code: preview.error.code,
+          message: preview.error.message,
+        });
         Alert.alert('Checkout', preview.error.message);
         return null;
       }
@@ -297,26 +331,130 @@ export function useCartCheckout(items: CartLineItem[]) {
       if (!orderResult.success) {
         setIsPlacing(false);
         setError(orderResult.error);
+        logger.warn('checkout: createOrder failed', {
+          code: orderResult.error.code,
+          message: orderResult.error.message,
+        });
         Alert.alert('Order failed', orderResult.error.message);
         return null;
       }
 
       const created = resolveCreatedOrder(orderResult.data);
       const orderId = created.orderNumber ?? created.id;
+      const orderLookupId = created.id;
+
+      logger.info('checkout: createOrder ok', {
+        orderLookupId,
+        orderId,
+        paymentStatus: orderResult.data.paymentStatus ?? null,
+        createCheckout: checkoutLogSummary(orderResult.data.paymentCheckout),
+      });
 
       if (paymentMethod === 'UPI' || paymentMethod === 'ONLINE') {
-        const payResult = await startOrderPayment(created.id);
-        if (payResult.success) {
-          const url = payResult.data.gateway?.paymentUrl;
-          if (url) {
-            Linking.openURL(url).catch(() => undefined);
+        let checkout = resolvePaymentCheckout({
+          createCheckout: orderResult.data.paymentCheckout,
+        });
+
+        if (!isRazorpayCheckout(checkout)) {
+          logger.info(
+            'checkout: no razorpay on create — calling startPayment',
+            checkoutLogSummary(checkout),
+          );
+          const payResult = await startOrderPayment(orderLookupId);
+          if (!payResult.success) {
+            logger.warn('checkout: startPayment failed', {
+              code: payResult.error.code,
+              message: payResult.error.message,
+            });
+          } else {
+            checkout = resolvePaymentCheckout({
+              paymentCheckout: payResult.data.paymentCheckout,
+            });
+            logger.info('checkout: startPayment ok', {
+              alreadyPaid: payResult.data.alreadyPaid ?? false,
+              failed: payResult.data.failed ?? false,
+              hasPaymentUrl: Boolean(payResult.data.gateway?.paymentUrl),
+              paymentCheckout: checkoutLogSummary(checkout),
+            });
+
+            if (!isRazorpayCheckout(checkout)) {
+              const url = payResult.data.gateway?.paymentUrl;
+              if (url) {
+                logger.info('checkout: opening dummy paymentUrl (not Razorpay)');
+                Linking.openURL(url).catch(() => undefined);
+              }
+              if (payResult.data.alreadyPaid) {
+                logger.info(
+                  'checkout: alreadyPaid from gateway — skip Razorpay UI',
+                );
+                await refresh();
+                clearCartLineExtras();
+                setIsPlacing(false);
+                return {
+                  orderId,
+                  estimatedDelivery:
+                    created.estimatedDeliveryTime ?? '25–35 mins',
+                };
+              }
+            }
           }
         }
+
+        if (isRazorpayCheckout(checkout)) {
+          logger.info('checkout: opening Razorpay Checkout', {
+            orderId: checkout.orderId,
+            amount: checkout.amount,
+            currency: checkout.currency,
+          });
+          const sdkResult = await openRazorpayCheckout(checkout);
+          if (!sdkResult.ok) {
+            logger.warn('checkout: Razorpay SDK ended', {
+              cancelled: sdkResult.cancelled,
+              message: sdkResult.message,
+            });
+            setIsPlacing(false);
+            Alert.alert(
+              sdkResult.cancelled ? 'Payment cancelled' : 'Payment failed',
+              sdkResult.cancelled
+                ? 'Order placed but unpaid. Complete payment to continue.'
+                : sdkResult.message,
+            );
+            return null;
+          }
+
+          logger.info('checkout: Razorpay SDK success — polling PAID');
+          const settled = await pollOrderPaymentUntilSettled({
+            orderId: orderLookupId,
+            startPayment: startOrderPayment,
+            getOrder,
+          });
+
+          logger.info('checkout: poll settled', settled);
+          if (settled.status !== 'PAID') {
+            setIsPlacing(false);
+            const message =
+              settled.status === 'FAILED'
+                ? 'Payment failed. Please try again or choose another method.'
+                : settled.status === 'TIMEOUT'
+                  ? 'Payment is still processing. Check Orders in a moment.'
+                  : 'Could not confirm payment. Check Orders or try again.';
+            Alert.alert('Payment', message);
+            return null;
+          }
+        } else {
+          logger.warn(
+            'checkout: Razorpay UI skipped — no paymentCheckout from server',
+            checkoutLogSummary(checkout),
+          );
+        }
+      } else {
+        logger.info('checkout: COD path — no Razorpay');
       }
 
       await refresh();
       clearCartLineExtras();
       setIsPlacing(false);
+      logger.info('checkout: placeOrder complete', { orderId });
 
       return {
         orderId,

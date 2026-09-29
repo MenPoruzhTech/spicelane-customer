@@ -70,13 +70,27 @@ export interface ApiCheckoutPreview {
   pricing: ApiCheckoutPricing;
 }
 
+/** Razorpay Checkout payload from create-order / start-payment (public keyId only). */
+export interface ApiPaymentCheckout {
+  provider: string;
+  keyId: string;
+  orderId: string;
+  /** Amount in paise for Razorpay Checkout. */
+  amount: number;
+  currency: string;
+  transactionId: string;
+  name?: string;
+}
+
 /** Flat create-order payload (server 2026-09-18+). Legacy `order` nest still accepted. */
 export interface ApiCreateOrderResult {
   id: string;
   orderNumber?: string;
   status?: string;
+  paymentStatus?: string | null;
   estimatedDeliveryTime?: string | null;
   pricing: ApiCheckoutPricing;
+  paymentCheckout?: ApiPaymentCheckout;
   order?: {
     id: string;
     orderNumber?: string;
@@ -89,6 +103,8 @@ export interface ApiStartPaymentResult {
   order: { id: string; orderNumber?: string };
   payment?: unknown;
   alreadyPaid?: boolean;
+  failed?: boolean;
   gateway?: { paymentUrl?: string; transactionId?: string };
+  paymentCheckout?: ApiPaymentCheckout;
   message?: string;
 }

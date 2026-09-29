@@ -86,3 +86,10 @@ jest.mock('socket.io-client', () => ({
     removeAllListeners: jest.fn(),
   })),
 }));
+
+jest.mock('react-native-razorpay', () => ({
+  __esModule: true,
+  default: {
+    open: jest.fn(async () => ({ razorpay_payment_id: 'pay_test' })),
+  },
+}));
