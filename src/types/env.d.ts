@@ -6,4 +6,6 @@ declare module '@env' {
   export const SENTRY_DSN: string;
   export const APP_VERSION: string;
   export const RESTAURANT_ID: string;
+  /** Public Razorpay key id only — never key_secret. */
+  export const RAZORPAY_KEY_ID: string;
 }

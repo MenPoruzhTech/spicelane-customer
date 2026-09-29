@@ -74,12 +74,15 @@ export interface ApiCheckoutPreview {
 export interface ApiPaymentCheckout {
   provider: string;
   keyId: string;
-  orderId: string;
+  /** Razorpay order_… from server. Optional only for local TEST env fallback. */
+  orderId?: string;
   /** Amount in paise for Razorpay Checkout. */
   amount: number;
   currency: string;
-  transactionId: string;
+  transactionId?: string;
   name?: string;
+  /** True when built from app env because API omitted paymentCheckout. */
+  testFallback?: boolean;
 }
 
 /** Flat create-order payload (server 2026-09-18+). Legacy `order` nest still accepted. */

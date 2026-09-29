@@ -39,6 +39,7 @@ function parseEnvironment(): EnvironmentConfig {
     sentryDsn: rawEnv.SENTRY_DSN?.trim() ?? '',
     appVersion: requireEnv('APP_VERSION', rawEnv.APP_VERSION),
     restaurantId: requireEnv('RESTAURANT_ID', rawEnv.RESTAURANT_ID),
+    razorpayKeyId: rawEnv.RAZORPAY_KEY_ID?.trim() ?? '',
   };
 }
 

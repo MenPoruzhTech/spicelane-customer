@@ -3,6 +3,9 @@ import { Alert, Linking } from 'react-native';
 import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
 import { persistLocalCurrentForCheckout } from '@/features/addresses/services/localCheckoutAddressService';
 import { getOrder } from '@/features/orders/services/ordersApi';
+import { parseMoney } from '@/features/catalog/mappers/menuMappers';
+import { environment } from '@/config';
+import { RAZORPAY_KEY_ID } from '@env';
 import { logger } from '@/services/monitoring/logger';
 import type { ApiError } from '@/types';
 import type { CartCheckoutSummary, CartLineItem } from '../types/cart';
@@ -15,6 +18,7 @@ import {
   type ServerPaymentMethod,
 } from '../services/checkoutApi';
 import {
+  buildTestEnvPaymentCheckout,
   isRazorpayCheckout,
   pollOrderPaymentUntilSettled,
   resolvePaymentCheckout,
@@ -39,10 +43,11 @@ function checkoutLogSummary(checkout: ApiPaymentCheckout | undefined) {
   return {
     present: true as const,
     provider: checkout.provider,
-    orderId: checkout.orderId,
+    orderId: checkout.orderId ?? null,
     amount: checkout.amount,
     currency: checkout.currency,
     hasKeyId: Boolean(checkout.keyId),
+    testFallback: checkout.testFallback === true,
     isRazorpay: isRazorpayCheckout(checkout),
   };
 }
@@ -355,9 +360,41 @@ export function useCartCheckout(items: CartLineItem[]) {
           createCheckout: orderResult.data.paymentCheckout,
         });
 
+        // TEST PURPOSE ONLY: public RAZORPAY_KEY_ID from app .env when API
+        // omits paymentCheckout. Prefer this BEFORE startPayment — dummy AWS
+        // auto-marks PAID on startPayment and would skip the Checkout UI.
+        // Never add KEY_SECRET. Remove before production.
+        if (!isRazorpayCheckout(checkout)) {
+          const keyId = (RAZORPAY_KEY_ID ?? environment.razorpayKeyId ?? '').trim();
+          const amountInr =
+            parseMoney(orderResult.data.pricing?.total) ||
+            checkoutSummary.finalTotal ||
+            0;
+
+          logger.info('checkout: TEST fallback probe', {
+            keyPresent: keyId.length > 0,
+            keyPrefix: keyId ? keyId.slice(0, 10) : null,
+            amountInr,
+            pricingTotal: orderResult.data.pricing?.total ?? null,
+            summaryTotal: checkoutSummary.finalTotal,
+          });
+
+          checkout = buildTestEnvPaymentCheckout({
+            keyId,
+            amountInr,
+          });
+
+          if (isRazorpayCheckout(checkout)) {
+            logger.warn('checkout: TEST env Razorpay fallback in use', {
+              amountInr,
+              amountPaise: checkout.amount,
+            });
+          }
+        }
+
         if (!isRazorpayCheckout(checkout)) {
           logger.info(
-            'checkout: no razorpay on create — calling startPayment',
+            'checkout: no razorpay checkout — calling startPayment',
             checkoutLogSummary(checkout),
           );
           const payResult = await startOrderPayment(orderLookupId);
@@ -402,9 +439,10 @@ export function useCartCheckout(items: CartLineItem[]) {
 
         if (isRazorpayCheckout(checkout)) {
           logger.info('checkout: opening Razorpay Checkout', {
-            orderId: checkout.orderId,
+            orderId: checkout.orderId ?? null,
             amount: checkout.amount,
             currency: checkout.currency,
+            testFallback: checkout.testFallback === true,
           });
           const sdkResult = await openRazorpayCheckout(checkout);
           if (!sdkResult.ok) {
@@ -422,28 +460,35 @@ export function useCartCheckout(items: CartLineItem[]) {
             return null;
           }
 
-          logger.info('checkout: Razorpay SDK success — polling PAID');
-          const settled = await pollOrderPaymentUntilSettled({
-            orderId: orderLookupId,
-            startPayment: startOrderPayment,
-            getOrder,
-          });
+          if (checkout.testFallback) {
+            // TEST PURPOSE ONLY: server is not Razorpay — skip PAID poll.
+            logger.warn(
+              'checkout: TEST fallback SDK success — skipping PAID poll (AWS not razorpay)',
+            );
+          } else {
+            logger.info('checkout: Razorpay SDK success — polling PAID');
+            const settled = await pollOrderPaymentUntilSettled({
+              orderId: orderLookupId,
+              startPayment: startOrderPayment,
+              getOrder,
+            });
 
-          logger.info('checkout: poll settled', settled);
-          if (settled.status !== 'PAID') {
-            setIsPlacing(false);
-            const message =
-              settled.status === 'FAILED'
-                ? 'Payment failed. Please try again or choose another method.'
-                : settled.status === 'TIMEOUT'
-                  ? 'Payment is still processing. Check Orders in a moment.'
-                  : 'Could not confirm payment. Check Orders or try again.';
-            Alert.alert('Payment', message);
-            return null;
+            logger.info('checkout: poll settled', settled);
+            if (settled.status !== 'PAID') {
+              setIsPlacing(false);
+              const message =
+                settled.status === 'FAILED'
+                  ? 'Payment failed. Please try again or choose another method.'
+                  : settled.status === 'TIMEOUT'
+                    ? 'Payment is still processing. Check Orders in a moment.'
+                    : 'Could not confirm payment. Check Orders or try again.';
+              Alert.alert('Payment', message);
+              return null;
+            }
           }
         } else {
           logger.warn(
-            'checkout: Razorpay UI skipped — no paymentCheckout from server',
+            'checkout: Razorpay UI skipped — no paymentCheckout from server and no usable RAZORPAY_KEY_ID / amount',
             checkoutLogSummary(checkout),
           );
         }
@@ -468,6 +513,7 @@ export function useCartCheckout(items: CartLineItem[]) {
       paymentMethod,
       refresh,
       ensurePlaceOrderAddressId,
+      checkoutSummary.finalTotal,
     ],
   );
 

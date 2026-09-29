@@ -60,8 +60,10 @@ export async function openRazorpayCheckout(
       amount: checkout.amount,
       currency: checkout.currency,
     });
+    const options = buildRazorpayCheckoutOptions(checkout);
     const data = await RazorpayCheckout.open(
-      buildRazorpayCheckoutOptions(checkout),
+      // TEST fallback may omit order_id; typings require string.
+      options as Parameters<typeof RazorpayCheckout.open>[0],
     );
     const paymentId =
       data && typeof data === 'object'

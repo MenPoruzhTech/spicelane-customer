@@ -1,5 +1,6 @@
 import {
   buildRazorpayCheckoutOptions,
+  buildTestEnvPaymentCheckout,
   isRazorpayCheckout,
   pollOrderPaymentUntilSettled,
   resolvePaymentCheckout,
@@ -18,8 +19,20 @@ const razorpayCheckout: ApiPaymentCheckout = {
 };
 
 describe('isRazorpayCheckout', () => {
-  it('accepts razorpay checkout with key and order id', () => {
+  it('accepts razorpay checkout with key and amount', () => {
     expect(isRazorpayCheckout(razorpayCheckout)).toBe(true);
+  });
+
+  it('accepts test fallback without order id', () => {
+    expect(
+      isRazorpayCheckout({
+        provider: 'razorpay',
+        keyId: 'rzp_test_abc',
+        amount: 49900,
+        currency: 'INR',
+        testFallback: true,
+      }),
+    ).toBe(true);
   });
 
   it('rejects missing or non-razorpay payload', () => {
@@ -34,6 +47,12 @@ describe('isRazorpayCheckout', () => {
       isRazorpayCheckout({
         ...razorpayCheckout,
         keyId: '',
+      }),
+    ).toBe(false);
+    expect(
+      isRazorpayCheckout({
+        ...razorpayCheckout,
+        amount: 50,
       }),
     ).toBe(false);
   });
@@ -59,6 +78,30 @@ describe('resolvePaymentCheckout', () => {
   });
 });
 
+describe('buildTestEnvPaymentCheckout', () => {
+  it('builds paise checkout from public key and INR amount', () => {
+    expect(
+      buildTestEnvPaymentCheckout({
+        keyId: 'rzp_test_abc',
+        amountInr: 499,
+      }),
+    ).toEqual({
+      provider: 'razorpay',
+      keyId: 'rzp_test_abc',
+      amount: 49900,
+      currency: 'INR',
+      name: 'Spicy Lane',
+      testFallback: true,
+    });
+  });
+
+  it('returns undefined when key missing', () => {
+    expect(
+      buildTestEnvPaymentCheckout({ keyId: '  ', amountInr: 100 }),
+    ).toBeUndefined();
+  });
+});
+
 describe('buildRazorpayCheckoutOptions', () => {
   it('maps server checkout to SDK options (amount in paise)', () => {
     expect(buildRazorpayCheckoutOptions(razorpayCheckout)).toEqual({
@@ -70,6 +113,18 @@ describe('buildRazorpayCheckoutOptions', () => {
       description: 'SpicyLane order',
       theme: { color: '#E31E24' },
     });
+  });
+
+  it('omits order_id for test fallback', () => {
+    const options = buildRazorpayCheckoutOptions({
+      provider: 'razorpay',
+      keyId: 'rzp_test_abc',
+      amount: 10000,
+      currency: 'INR',
+      testFallback: true,
+    });
+    expect(options.order_id).toBeUndefined();
+    expect(options.description).toContain('TEST');
   });
 });
 

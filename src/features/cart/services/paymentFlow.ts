@@ -17,8 +17,9 @@ export function isRazorpayCheckout(
     checkout.provider === 'razorpay' &&
     typeof checkout.keyId === 'string' &&
     checkout.keyId.length > 0 &&
-    typeof checkout.orderId === 'string' &&
-    checkout.orderId.length > 0
+    typeof checkout.amount === 'number' &&
+    Number.isFinite(checkout.amount) &&
+    checkout.amount >= 100
   );
 }
 
@@ -29,24 +30,65 @@ export function resolvePaymentCheckout(params: {
   return params.createCheckout ?? params.paymentCheckout ?? undefined;
 }
 
+/**
+ * TEST PURPOSE ONLY — builds Checkout from public RAZORPAY_KEY_ID in app .env
+ * when the API does not return paymentCheckout (e.g. server still on dummy).
+ * Never add RAZORPAY_KEY_SECRET to the app. Prefer server paymentCheckout in prod.
+ */
+export function buildTestEnvPaymentCheckout(params: {
+  keyId: string;
+  amountInr: number;
+  name?: string;
+}): ApiPaymentCheckout | undefined {
+  const keyId = params.keyId.trim();
+  if (!keyId) {
+    return undefined;
+  }
+  const amountPaise = Math.round(Number(params.amountInr) * 100);
+  if (!Number.isFinite(amountPaise) || amountPaise < 100) {
+    return undefined;
+  }
+  return {
+    provider: 'razorpay',
+    keyId,
+    amount: amountPaise,
+    currency: 'INR',
+    name: params.name ?? 'Spicy Lane',
+    testFallback: true,
+  };
+}
+
 export function buildRazorpayCheckoutOptions(checkout: ApiPaymentCheckout): {
   key: string;
   amount: number;
   currency: string;
-  order_id: string;
+  order_id?: string;
   name: string;
   description: string;
   theme: { color: string };
 } {
-  return {
+  const options: {
+    key: string;
+    amount: number;
+    currency: string;
+    order_id?: string;
+    name: string;
+    description: string;
+    theme: { color: string };
+  } = {
     key: checkout.keyId,
     amount: checkout.amount,
     currency: checkout.currency || 'INR',
-    order_id: checkout.orderId,
     name: checkout.name?.trim() || 'SpicyLane',
-    description: 'SpicyLane order',
+    description: checkout.testFallback
+      ? 'SpicyLane order (TEST fallback)'
+      : 'SpicyLane order',
     theme: { color: colors.primary },
   };
+  if (checkout.orderId) {
+    options.order_id = checkout.orderId;
+  }
+  return options;
 }
 
 function paymentRecordStatus(

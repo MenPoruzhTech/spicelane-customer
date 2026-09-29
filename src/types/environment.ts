@@ -9,4 +9,9 @@ export interface EnvironmentConfig {
   appVersion: string;
   /** Single restaurant this app sells for (UUID or RST-…) */
   restaurantId: string;
+  /**
+   * Public Razorpay key id only (rzp_test_… / rzp_live_…).
+   * Never put key_secret in the app.
+   */
+  razorpayKeyId: string;
 }
