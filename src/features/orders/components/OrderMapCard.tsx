@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Linking,
   Pressable,
@@ -41,6 +41,14 @@ export function OrderMapCard({
   const mapRef = useRef<MapView | null>(null);
   const { height: screenHeight } = useWindowDimensions();
   const mapHeight = Math.round(Math.max(340, Math.min(460, screenHeight * 0.44)));
+  const [mapReady, setMapReady] = useState(false);
+
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setMapReady(true);
+    }, 0);
+    return () => clearTimeout(handle);
+  }, []);
 
   const destination = useMemo(() => {
     return typeof latitude === 'number' &&
@@ -79,9 +87,9 @@ export function OrderMapCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Smoothly adjust viewport when key points become available
+  // Smoothly adjust viewport when key points become available (after transition).
   useEffect(() => {
-    if (!mapRef.current) {
+    if (!mapReady || !mapRef.current) {
       return;
     }
     const points = [pickup, destination, partner].filter(
@@ -103,7 +111,7 @@ export function OrderMapCard({
         800,
       );
     }
-  }, [destination, partner, pickup]);
+  }, [destination, mapReady, partner, pickup]);
 
   const handleOpenExternalMap = () => {
     const target = destination ?? partner ?? pickup;
@@ -119,7 +127,7 @@ export function OrderMapCard({
   return (
     <View style={[styles.card, shadows.small]}>
       <View style={[styles.map, { height: mapHeight }]}>
-        {hasCoordinates ? (
+        {hasCoordinates && mapReady ? (
           <MapView
             ref={mapRef}
             style={StyleSheet.absoluteFill}

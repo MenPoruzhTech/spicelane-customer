@@ -93,6 +93,10 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        removeClippedSubviews
         refreshControl={
           <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
@@ -121,6 +125,7 @@ export function SearchResultsScreen({ navigation, route }: Props) {
           onChangeText={setQuery}
           onSubmit={handleSubmitSearch}
           onSelectDish={openFoodDetail}
+          sharedResults={{ status, data }}
         />
       </View>
 

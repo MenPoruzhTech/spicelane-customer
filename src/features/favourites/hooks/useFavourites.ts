@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import {
   fetchFavouriteDishes,
   removeFavourite as removeFavouriteApi,
@@ -7,54 +9,65 @@ import {
 import type { FavouriteDish } from '../types/favourite';
 
 export function useFavourites() {
-  const [items, setItems] = useState<FavouriteDish[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.favourites.list,
+    queryFn: async () => unwrapResult(await fetchFavouriteDishes()),
+  });
 
-  const load = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-    const result = await fetchFavouriteDishes();
-    setLoading(false);
-    setRefreshing(false);
-    if (!result.success) {
-      setError(result.error.message);
-      return;
-    }
-    setError('');
-    setItems(result.data);
-  }, []);
+  const items = query.data ?? [];
+  const error = query.error ? toApiError(query.error).message : '';
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const removeMutation = useMutation({
+    mutationFn: async (menuItemId: string) =>
+      unwrapResult(await removeFavouriteApi(menuItemId)),
+    onMutate: async menuItemId => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.favourites.list });
+      const previous = queryClient.getQueryData<FavouriteDish[]>(
+        queryKeys.favourites.list,
+      );
+      queryClient.setQueryData<FavouriteDish[]>(
+        queryKeys.favourites.list,
+        current => (current ?? []).filter(item => item.menuItemId !== menuItemId),
+      );
+      return { previous };
+    },
+    onError: (err, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(queryKeys.favourites.list, context.previous);
+      }
+      Alert.alert('Favourites', toApiError(err).message);
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.favourites.list,
+      });
+    },
+  });
 
-  const removeFavourite = useCallback(async (menuItemId: string) => {
-    const previous = items;
-    setItems(current => current.filter(item => item.menuItemId !== menuItemId));
-    const result = await removeFavouriteApi(menuItemId);
-    if (!result.success) {
-      setItems(previous);
-      Alert.alert('Favourites', result.error.message);
-    }
-  }, [items]);
+  const refresh = useCallback(async () => {
+    await queryClient.refetchQueries({ queryKey: queryKeys.favourites.list });
+  }, [queryClient]);
+
+  const removeFavourite = useCallback(
+    async (menuItemId: string) => {
+      await removeMutation.mutateAsync(menuItemId);
+    },
+    [removeMutation],
+  );
 
   const isEmpty = useMemo(
-    () => !loading && items.length === 0 && !error,
-    [error, items.length, loading],
+    () => !query.isPending && items.length === 0 && !error,
+    [error, items.length, query.isPending],
   );
 
   return {
     items,
     isEmpty,
-    loading,
-    refreshing,
+    loading: query.isPending && !query.data,
+    refreshing: query.isFetching && !!query.data,
     error,
-    refresh: () => load(true),
+    refresh,
     removeFavourite,
   };
 }

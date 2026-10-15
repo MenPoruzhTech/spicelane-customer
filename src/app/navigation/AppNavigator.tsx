@@ -23,7 +23,13 @@ function AppStack() {
   useAndroidAppBackHandler();
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_right',
+        freezeOnBlur: true,
+      }}
+    >
       <Stack.Screen name="MainTabs" component={MainTabsScreen} />
       <Stack.Screen name="SearchResults" component={SearchResultsScreen} />
       <Stack.Screen

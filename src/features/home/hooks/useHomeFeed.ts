@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ApiError } from '@/types';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { getHomeFeed } from '../services/homeService';
 import type { HomeFeed } from '../types/home';
-
-type HomeFeedState =
-  | { status: 'loading'; data: null; error: null }
-  | { status: 'success'; data: HomeFeed; error: null }
-  | { status: 'empty'; data: HomeFeed; error: null }
-  | { status: 'error'; data: null; error: ApiError };
 
 function isFeedEmpty(feed: HomeFeed): boolean {
   return (
@@ -16,57 +11,44 @@ function isFeedEmpty(feed: HomeFeed): boolean {
 }
 
 export function useHomeFeed() {
-  const [state, setState] = useState<HomeFeedState>({
-    status: 'loading',
-    data: null,
-    error: null,
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.home.feed,
+    queryFn: async () => unwrapResult(await getHomeFeed()),
   });
 
-  const refresh = useCallback(async (options?: { silent?: boolean }) => {
-    if (!options?.silent) {
-      setState({ status: 'loading', data: null, error: null });
-    }
+  const data = query.data ?? null;
+  const error = query.error ? toApiError(query.error) : null;
 
-    const result = await getHomeFeed();
+  let status: 'loading' | 'success' | 'empty' | 'error';
+  if (query.isPending && !data) {
+    status = 'loading';
+  } else if (error && !data) {
+    status = 'error';
+  } else if (data && isFeedEmpty(data)) {
+    status = 'empty';
+  } else if (data) {
+    status = 'success';
+  } else {
+    status = 'loading';
+  }
 
-    if (!result.success) {
-      if (__DEV__) {
-        console.warn('[HomeFeed API] error', {
-          code: result.error.code,
-          message: result.error.message,
-          statusCode: result.error.statusCode,
-          details: result.error.details,
-        });
-      }
-      setState({ status: 'error', data: null, error: result.error });
-      return;
-    }
-
-    if (__DEV__) {
-      console.log('[HomeFeed API] success', {
-        cuisines: result.data.cuisines.length,
-        popularDishes: result.data.popularDishes.length,
-        bestSellers: result.data.bestSellers.length,
-        offers: result.data.offers.length,
-        location: result.data.location,
-      });
-    }
-
-    if (isFeedEmpty(result.data)) {
-      setState({ status: 'empty', data: result.data, error: null });
-      return;
-    }
-
-    setState({ status: 'success', data: result.data, error: null });
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      await queryClient.refetchQueries({ queryKey: queryKeys.home.feed });
+    },
+    [queryClient],
+  );
 
   const retry = useCallback(() => {
     void refresh();
   }, [refresh]);
 
-  return { ...state, refresh, retry };
+  return {
+    status,
+    data,
+    error,
+    refresh,
+    retry,
+  };
 }

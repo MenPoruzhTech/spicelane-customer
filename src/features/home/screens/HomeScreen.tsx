@@ -12,6 +12,8 @@ import { useHomeDeliveryLocation } from '@/features/addresses/hooks/useHomeDeliv
 import { SearchFieldWithDropdown } from '@/features/search/components/SearchFieldWithDropdown';
 import type { DishSummary } from '@/features/catalog/types/dish';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
+import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { colors, spacing } from '@/design-system';
 import type { AppStackParamList } from '@/types';
 import { CategoryList } from '../components/CategoryList';
@@ -27,12 +29,15 @@ export function HomeScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const insets = useSafeAreaInsets();
+  const { activeTab } = useMainTabsNavigation();
   const { status, data, error, refresh, retry } = useHomeFeed();
   const { location } = useHomeDeliveryLocation();
   const [query, setQuery] = useState('');
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
+
+  useStaleRefreshWhenActive(activeTab === 'Home', refresh);
 
   useFocusEffect(
     useCallback(() => {
@@ -109,7 +114,10 @@ export function HomeScreen() {
           <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        <ErrorState message={error.message} onRetry={retry} />
+        <ErrorState
+          message={error?.message ?? 'Unable to load home.'}
+          onRetry={retry}
+        />
       </ScrollView>
     );
   }

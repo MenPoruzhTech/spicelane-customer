@@ -1,10 +1,13 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import { getLocationPermissionStatus } from '@/services/permissions/permissionService';
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
+import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
 import type { DeliveryLocation } from '@/features/home/types/home';
+
+const LOCATION_TTL_MS = 60_000;
 
 /**
  * Home delivery chip:
@@ -13,6 +16,7 @@ import type { DeliveryLocation } from '@/features/home/types/home';
  * - Otherwise → selected / default saved address.
  */
 export function useHomeDeliveryLocation() {
+  const { activeTab } = useMainTabsNavigation();
   const {
     selectedAddressId,
     preferLocalCurrent,
@@ -25,6 +29,7 @@ export function useHomeDeliveryLocation() {
   selectedAddressIdRef.current = selectedAddressId;
   const preferLocalRef = useRef(preferLocalCurrent);
   preferLocalRef.current = preferLocalCurrent;
+  const lastGpsAtRef = useRef(0);
 
   const selectedAddress = useMemo(() => {
     if (addresses.length === 0) {
@@ -38,6 +43,14 @@ export function useHomeDeliveryLocation() {
   }, [addresses, selectedAddressId]);
 
   const syncCurrentLocation = useCallback(async () => {
+    const now = Date.now();
+    if (
+      lastGpsAtRef.current > 0 &&
+      now - lastGpsAtRef.current < LOCATION_TTL_MS
+    ) {
+      return;
+    }
+
     const permission = await getLocationPermissionStatus();
     const enabled = permission === 'granted' || permission === 'limited';
 
@@ -53,6 +66,7 @@ export function useHomeDeliveryLocation() {
       return;
     }
 
+    lastGpsAtRef.current = Date.now();
     // Keep GPS cached for display / later checkout — never POST from Home.
     setLocalCurrentLocation(result.data);
 
@@ -62,12 +76,15 @@ export function useHomeDeliveryLocation() {
     }
   }, [setLocalCurrentLocation, useLocalCurrentForDelivery]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void refreshAddresses({ silent: true });
-      void syncCurrentLocation();
-    }, [refreshAddresses, syncCurrentLocation]),
-  );
+  const refreshHomeLocation = useCallback(async () => {
+    await refreshAddresses({ silent: true });
+    await syncCurrentLocation();
+  }, [refreshAddresses, syncCurrentLocation]);
+
+  useStaleRefreshWhenActive(activeTab === 'Home', refreshHomeLocation, {
+    ttlMs: LOCATION_TTL_MS,
+    skipInitial: false,
+  });
 
   const location = useMemo((): DeliveryLocation => {
     if (preferLocalCurrent && localCurrentLocation) {

@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CartPageHeader } from '@/components/layout/CartPageHeader';
 import { AppText } from '@/components/common/AppText';
@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { CartDeliveryAddress } from '../components/CartDeliveryAddress';
 import { CartItemCard } from '../components/CartItemCard';
@@ -31,7 +32,8 @@ export function CartScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { setActiveTab } = useMainTabsNavigation();
+  const { activeTab, setActiveTab, requestTabRevalidate } =
+    useMainTabsNavigation();
   const { items, updateQuantity, status, error, refresh, isMutating } =
     useCart();
   const [specialInstructions, setSpecialInstructions] = useState('');
@@ -51,11 +53,7 @@ export function CartScreen() {
     }, [refresh, reloadMeta]),
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      void reloadMeta();
-    }, [reloadMeta]),
-  );
+  useStaleRefreshWhenActive(activeTab === 'Cart', reloadMeta);
 
   const handlePay = async () => {
     if (!selectedAddress) {
@@ -74,6 +72,7 @@ export function CartScreen() {
       return;
     }
 
+    requestTabRevalidate();
     navigation.navigate('OrderConfirmation', {
       orderId: result.orderId,
       estimatedDelivery: result.estimatedDelivery,

@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppIcon } from '@/components/icons';
@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { CurrentOrderCard } from '../components/CurrentOrderCard';
 import { PastOrderCard } from '../components/PastOrderCard';
@@ -22,7 +23,7 @@ export function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { openCart } = useMainTabsNavigation();
+  const { activeTab, openCart, revalidateEpoch } = useMainTabsNavigation();
   const {
     overview,
     status,
@@ -37,11 +38,14 @@ export function OrdersScreen() {
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      void refresh({ silent: true });
-    }, [refresh]),
-  );
+  useStaleRefreshWhenActive(activeTab === 'Orders', refresh);
+
+  React.useEffect(() => {
+    if (revalidateEpoch === 0) {
+      return;
+    }
+    void refresh({ silent: true });
+  }, [revalidateEpoch, refresh]);
 
   const hasOrders =
     Boolean(overview?.currentOrder) ||

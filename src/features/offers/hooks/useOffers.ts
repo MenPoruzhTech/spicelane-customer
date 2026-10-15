@@ -1,36 +1,37 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ApiError } from '@/types';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { getPromoOffers } from '../services/offersService';
-import type { PromoOffer } from '../types/offer';
 
 type OffersStatus = 'loading' | 'success' | 'empty' | 'error';
 
 export function useOffers() {
-  const [offers, setOffers] = useState<PromoOffer[]>([]);
-  const [status, setStatus] = useState<OffersStatus>('loading');
-  const [error, setError] = useState<ApiError | null>(null);
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.offers.list,
+    queryFn: async () => unwrapResult(await getPromoOffers()),
+  });
 
-  const refresh = useCallback(async (options?: { silent?: boolean }) => {
-    if (!options?.silent) {
-      setStatus('loading');
-    }
-    setError(null);
+  const offers = query.data ?? [];
+  const error = query.error ? toApiError(query.error) : null;
 
-    const result = await getPromoOffers();
-    if (!result.success) {
-      setStatus('error');
-      setError(result.error);
-      setOffers([]);
-      return;
-    }
+  let status: OffersStatus;
+  if (query.isPending && !query.data) {
+    status = 'loading';
+  } else if (error && !query.data) {
+    status = 'error';
+  } else if (offers.length === 0) {
+    status = 'empty';
+  } else {
+    status = 'success';
+  }
 
-    setOffers(result.data);
-    setStatus(result.data.length === 0 ? 'empty' : 'success');
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      await queryClient.refetchQueries({ queryKey: queryKeys.offers.list });
+    },
+    [queryClient],
+  );
 
   const retry = useCallback(() => {
     void refresh();

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { Alert } from 'react-native';
-import type { ApiError } from '@/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { useCart } from '@/features/cart/context/CartContext';
 import { cancelOrder, reorderOrder } from '../services/ordersApi';
 import { fetchOrdersOverview } from '../services/orderHistoryService';
@@ -8,39 +9,59 @@ import type { OrdersOverview } from '../types/orderHistory';
 
 type Status = 'idle' | 'loading' | 'success' | 'empty' | 'error';
 
+function overviewStatus(overview: OrdersOverview | undefined): Status {
+  if (!overview) {
+    return 'loading';
+  }
+  const empty =
+    !overview.currentOrder && overview.previousOrders.length === 0;
+  return empty ? 'empty' : 'success';
+}
+
 export function useOrdersOverview() {
+  const queryClient = useQueryClient();
   const { applyServerCart, refresh: refreshCart } = useCart();
-  const [overview, setOverview] = useState<OrdersOverview | null>(null);
-  const [status, setStatus] = useState<Status>('loading');
-  const [error, setError] = useState<ApiError | null>(null);
-  const [isMutating, setIsMutating] = useState(false);
 
-  const refresh = useCallback(async (options?: { silent?: boolean }) => {
-    setError(null);
-    if (!options?.silent) {
-      setStatus('loading');
-    }
+  const query = useQuery({
+    queryKey: queryKeys.orders.overview,
+    queryFn: async () => unwrapResult(await fetchOrdersOverview()),
+  });
 
-    const result = await fetchOrdersOverview();
-    if (!result.success) {
-      setStatus('error');
-      setError(result.error);
-      return;
-    }
+  const overview = query.data ?? null;
+  const error = query.error ? toApiError(query.error) : null;
 
-    setOverview(result.data);
-    const empty =
-      !result.data.currentOrder && result.data.previousOrders.length === 0;
-    setStatus(empty ? 'empty' : 'success');
-  }, []);
+  let status: Status;
+  if (query.isPending && !overview) {
+    status = 'loading';
+  } else if (error && !overview) {
+    status = 'error';
+  } else {
+    status = overviewStatus(overview ?? undefined);
+  }
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      await queryClient.refetchQueries({ queryKey: queryKeys.orders.overview });
+    },
+    [queryClient],
+  );
 
   const retry = useCallback(() => {
     void refresh();
   }, [refresh]);
+
+  const cancelMutation = useMutation({
+    mutationFn: async (internalId: string) =>
+      unwrapResult(await cancelOrder(internalId)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+    },
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: async (internalId: string) =>
+      unwrapResult(await reorderOrder(internalId)),
+  });
 
   const cancelActiveOrder = useCallback(async () => {
     const order = overview?.currentOrder;
@@ -49,44 +70,36 @@ export function useOrdersOverview() {
       return false;
     }
 
-    setIsMutating(true);
-    const result = await cancelOrder(order.internalId);
-    setIsMutating(false);
-
-    if (!result.success) {
-      Alert.alert('Unable to cancel', result.error.message);
+    try {
+      await cancelMutation.mutateAsync(order.internalId);
+      return true;
+    } catch (err) {
+      Alert.alert('Unable to cancel', toApiError(err).message);
       return false;
     }
-
-    await refresh({ silent: true });
-    return true;
-  }, [overview?.currentOrder, refresh]);
+  }, [cancelMutation, overview?.currentOrder]);
 
   const reorderPastOrder = useCallback(
     async (internalId: string): Promise<boolean> => {
-      setIsMutating(true);
-      const result = await reorderOrder(internalId);
-
-      if (!result.success) {
-        setIsMutating(false);
-        Alert.alert('Unable to reorder', result.error.message);
+      try {
+        const cart = await reorderMutation.mutateAsync(internalId);
+        applyServerCart(cart);
+        await refreshCart();
+        await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+        return true;
+      } catch (err) {
+        Alert.alert('Unable to reorder', toApiError(err).message);
         return false;
       }
-
-      applyServerCart(result.data);
-      // Refresh from server so Cart tab matches persisted lines / pricing.
-      await refreshCart();
-      setIsMutating(false);
-      return true;
     },
-    [applyServerCart, refreshCart],
+    [applyServerCart, queryClient, refreshCart, reorderMutation],
   );
 
   return {
     overview,
     status,
     error,
-    isMutating,
+    isMutating: cancelMutation.isPending || reorderMutation.isPending,
     refresh,
     retry,
     cancelActiveOrder,

@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandHeader } from '@/components/layout/BrandHeader';
 import { AppIcon } from '@/components/icons';
@@ -9,6 +9,7 @@ import { AppText } from '@/components/common/AppText';
 import { AppVersionText } from '@/components/common/AppVersionText';
 import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
 import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { PROFILE_MENU_ITEMS } from '../constants/mockProfile';
@@ -25,7 +26,7 @@ export function ProfileScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { signOut } = useAuthSession();
-  const { openOrders } = useMainTabsNavigation();
+  const { activeTab, openOrders } = useMainTabsNavigation();
   const { profile, refresh } = useProfile();
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
@@ -41,11 +42,7 @@ export function ProfileScreen() {
     return true;
   });
 
-  useFocusEffect(
-    useCallback(() => {
-      void refresh();
-    }, [refresh]),
-  );
+  useStaleRefreshWhenActive(activeTab === 'Profile', refresh);
 
   const handleMenuPress = (item: ProfileMenuItem) => {
     switch (item.id) {

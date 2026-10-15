@@ -11,6 +11,7 @@ import { useServiceAvailability } from './ServiceAvailabilityProvider';
 import { BootstrapGate } from './BootstrapGate';
 import { NetworkStatusProvider } from './NetworkStatusProvider';
 import { ServiceAvailabilityProvider } from './ServiceAvailabilityProvider';
+import { AppQueryProvider } from './AppQueryProvider';
 import { RootNavigator } from '../navigation/RootNavigator';
 
 function AppShell({ children }: { children?: React.ReactNode }) {
@@ -28,23 +29,25 @@ function AppShell({ children }: { children?: React.ReactNode }) {
 
 export function AppProviders({ children }: { children?: React.ReactNode }) {
   return (
-    <NetworkStatusProvider>
-      <ServiceAvailabilityProvider>
-        <AuthSessionProvider>
-          <RealtimeProvider>
-            <DeliveryAddressProvider>
-              <SavedAddressesProvider>
-                <CartProvider>
-                  <BootstrapGate>
-                    <AppShell>{children}</AppShell>
-                  </BootstrapGate>
-                </CartProvider>
-              </SavedAddressesProvider>
-            </DeliveryAddressProvider>
-          </RealtimeProvider>
-        </AuthSessionProvider>
-      </ServiceAvailabilityProvider>
-    </NetworkStatusProvider>
+    <AppQueryProvider>
+      <NetworkStatusProvider>
+        <ServiceAvailabilityProvider>
+          <AuthSessionProvider>
+            <RealtimeProvider>
+              <DeliveryAddressProvider>
+                <SavedAddressesProvider>
+                  <CartProvider>
+                    <BootstrapGate>
+                      <AppShell>{children}</AppShell>
+                    </BootstrapGate>
+                  </CartProvider>
+                </SavedAddressesProvider>
+              </DeliveryAddressProvider>
+            </RealtimeProvider>
+          </AuthSessionProvider>
+        </ServiceAvailabilityProvider>
+      </NetworkStatusProvider>
+    </AppQueryProvider>
   );
 }
 

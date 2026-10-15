@@ -18,6 +18,11 @@ interface SearchFieldWithDropdownProps {
   onChangeText: (value: string) => void;
   onSubmit?: () => void;
   onSelectDish: (dish: DishSummary) => void;
+  /** When provided, reuse parent search results (avoids duplicate API). */
+  sharedResults?: {
+    status: string;
+    data: DishSummary[];
+  };
 }
 
 export function SearchFieldWithDropdown({
@@ -25,8 +30,11 @@ export function SearchFieldWithDropdown({
   onChangeText,
   onSubmit,
   onSelectDish,
+  sharedResults,
 }: SearchFieldWithDropdownProps) {
-  const { status, data } = useSearchResults(value);
+  const owned = useSearchResults(sharedResults ? '' : value);
+  const status = sharedResults?.status ?? owned.status;
+  const data = sharedResults?.data ?? owned.data;
   const suggestions = useMemo(
     () => (status === 'success' ? data.slice(0, MAX_SUGGESTIONS) : []),
     [data, status],

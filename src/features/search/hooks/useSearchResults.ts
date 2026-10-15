@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { ApiError } from '@/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { searchDishes } from '@/features/catalog/services/catalogService';
 import type { DishSummary } from '@/features/catalog/types/dish';
+import type { ApiError } from '@/types';
 
 type SearchResultsState =
   | { status: 'initial'; data: DishSummary[]; error: null }
@@ -11,88 +13,54 @@ type SearchResultsState =
   | { status: 'error'; data: DishSummary[]; error: ApiError };
 
 export function useSearchResults(query: string) {
-  const [state, setState] = useState<SearchResultsState>({
-    status: 'initial',
-    data: [],
-    error: null,
-  });
-
-  const refresh = useCallback(
-    async (options?: { silent?: boolean }) => {
-      const trimmedQuery = query.trim();
-      if (!trimmedQuery) {
-        setState({ status: 'initial', data: [], error: null });
-        return;
-      }
-
-      if (!options?.silent) {
-        setState(prev => ({
-          status: 'loading',
-          data: prev.data,
-          error: null,
-        }));
-      }
-
-      const result = await searchDishes(trimmedQuery);
-      if (!result.success) {
-        setState({ status: 'error', data: [], error: result.error });
-        return;
-      }
-
-      if (result.data.length === 0) {
-        setState({ status: 'empty', data: [], error: null });
-        return;
-      }
-
-      setState({ status: 'success', data: result.data, error: null });
-    },
-    [query],
-  );
+  const queryClient = useQueryClient();
+  const trimmedQuery = query.trim();
+  const [debouncedQuery, setDebouncedQuery] = useState(trimmedQuery);
 
   useEffect(() => {
-    const trimmedQuery = query.trim();
-    let cancelled = false;
-    let handle: ReturnType<typeof setTimeout> | undefined;
+    const handle = setTimeout(() => setDebouncedQuery(trimmedQuery), 250);
+    return () => clearTimeout(handle);
+  }, [trimmedQuery]);
 
-    if (!trimmedQuery) {
-      setState({ status: 'initial', data: [], error: null });
-      return;
-    }
+  const enabled = debouncedQuery.length > 0;
+  const active = useQuery({
+    queryKey: queryKeys.search.dishes(debouncedQuery),
+    queryFn: async () => unwrapResult(await searchDishes(debouncedQuery)),
+    enabled,
+    placeholderData: previous => previous,
+  });
 
-    setState(prev => ({
-      status: 'loading',
-      data: prev.data,
-      error: null,
-    }));
+  const data = active.data ?? [];
+  const apiError = active.error ? toApiError(active.error) : null;
+  const waitingDebounce =
+    trimmedQuery.length > 0 && trimmedQuery !== debouncedQuery;
 
-    handle = setTimeout(() => {
-      void (async () => {
-        const result = await searchDishes(trimmedQuery);
-        if (cancelled) {
-          return;
-        }
+  let state: SearchResultsState;
+  if (!trimmedQuery) {
+    state = { status: 'initial', data: [], error: null };
+  } else if ((waitingDebounce || active.isPending) && data.length === 0) {
+    state = { status: 'loading', data: [], error: null };
+  } else if (apiError && data.length === 0) {
+    state = { status: 'error', data: [], error: apiError };
+  } else if (active.isSuccess && data.length === 0) {
+    state = { status: 'empty', data: [], error: null };
+  } else if (data.length > 0) {
+    state = { status: 'success', data, error: null };
+  } else {
+    state = { status: 'loading', data: [], error: null };
+  }
 
-        if (!result.success) {
-          setState({ status: 'error', data: [], error: result.error });
-          return;
-        }
-
-        if (result.data.length === 0) {
-          setState({ status: 'empty', data: [], error: null });
-          return;
-        }
-
-        setState({ status: 'success', data: result.data, error: null });
-      })();
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      if (handle) {
-        clearTimeout(handle);
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      if (!debouncedQuery) {
+        return;
       }
-    };
-  }, [query]);
+      await queryClient.refetchQueries({
+        queryKey: queryKeys.search.dishes(debouncedQuery),
+      });
+    },
+    [debouncedQuery, queryClient],
+  );
 
   const retry = useCallback(() => {
     void refresh();

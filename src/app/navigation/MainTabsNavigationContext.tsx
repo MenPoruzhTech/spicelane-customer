@@ -1,9 +1,12 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useMemo,
   useState,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/services/query';
 import type { MainTabName } from './MainTabBar';
 
 interface MainTabsNavigationContextValue {
@@ -11,6 +14,9 @@ interface MainTabsNavigationContextValue {
   setActiveTab: (tab: MainTabName) => void;
   openCart: () => void;
   openOrders: () => void;
+  /** Bumps when mutations need tab data revalidated (orders/cart/profile). */
+  revalidateEpoch: number;
+  requestTabRevalidate: () => void;
 }
 
 const MainTabsNavigationContext =
@@ -21,7 +27,15 @@ export function MainTabsNavigationProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<MainTabName>('Home');
+  const [revalidateEpoch, setRevalidateEpoch] = useState(0);
+
+  const requestTabRevalidate = useCallback(() => {
+    setRevalidateEpoch(value => value + 1);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.home.feed });
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({
@@ -29,8 +43,10 @@ export function MainTabsNavigationProvider({
       setActiveTab,
       openCart: () => setActiveTab('Cart'),
       openOrders: () => setActiveTab('Orders'),
+      revalidateEpoch,
+      requestTabRevalidate,
     }),
-    [activeTab],
+    [activeTab, revalidateEpoch, requestTabRevalidate],
   );
 
   return (
