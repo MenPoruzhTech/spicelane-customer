@@ -15,6 +15,7 @@ interface CartPaymentFooterProps {
   enabledMethodIds?: PaymentMethodId[];
   totalAmount: number;
   loading?: boolean;
+  disabled?: boolean;
   onSelectMethod: (methodId: PaymentMethodId) => void;
   onPayPress: () => void;
 }
@@ -24,6 +25,7 @@ export function CartPaymentFooter({
   enabledMethodIds,
   totalAmount,
   loading,
+  disabled,
   onSelectMethod,
   onPayPress,
 }: CartPaymentFooterProps) {
@@ -65,9 +67,13 @@ export function CartPaymentFooter({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Pay ${formatCurrency(totalAmount)}`}
-          disabled={loading}
+          accessibilityState={{ disabled: Boolean(loading || disabled) }}
+          disabled={loading || disabled}
           onPress={onPayPress}
-          style={[styles.payButton, loading && styles.payButtonDisabled]}
+          style={[
+            styles.payButton,
+            (loading || disabled) && styles.payButtonDisabled,
+          ]}
         >
           <AppText variant="labelLarge" color={colors.textOnSecondary}>
             {loading ? 'Placing…' : `Pay ${formatCurrency(totalAmount)}`}

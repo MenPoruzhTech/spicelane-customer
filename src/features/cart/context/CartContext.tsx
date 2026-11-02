@@ -34,6 +34,10 @@ interface CartContextValue {
   status: 'idle' | 'loading' | 'ready' | 'error';
   error: ApiError | null;
   isMutating: boolean;
+  warnings: string[];
+  cartTtlHours: number | null;
+  restaurantIsOpen: boolean | null;
+  hasUnavailableItems: boolean;
   refresh: () => Promise<void>;
   /** null = success; string = user-facing error from server */
   addItem: (input: AddCartItemInput) => Promise<string | null>;
@@ -64,6 +68,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
   const [error, setError] = useState<ApiError | null>(null);
   const [isMutating, setIsMutating] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [cartTtlHours, setCartTtlHours] = useState<number | null>(null);
+  const [restaurantIsOpen, setRestaurantIsOpen] = useState<boolean | null>(
+    null,
+  );
 
   const resetLocalCart = useCallback(() => {
     clearCartLineExtras();
@@ -71,12 +80,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setSummary(emptySummary);
     setStatus('idle');
     setError(null);
+    setWarnings([]);
+    setCartTtlHours(null);
+    setRestaurantIsOpen(null);
   }, []);
 
   const applyServerCart = useCallback((cart: ApiCart) => {
     const lines = mapApiCartToLines(cart);
     setItems(lines);
     setSummary(mapCartPricingToSummary(cart));
+    setWarnings(cart.warnings ?? []);
+    setCartTtlHours(
+      typeof cart.cartTtlHours === 'number' ? cart.cartTtlHours : null,
+    );
+    setRestaurantIsOpen(
+      cart.restaurant && typeof cart.restaurant.isOpen === 'boolean'
+        ? cart.restaurant.isOpen
+        : null,
+    );
     setStatus('ready');
     setError(null);
   }, []);
@@ -169,6 +190,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     applyServerCart(result.data);
   }, [applyServerCart]);
 
+  const hasUnavailableItems = useMemo(
+    () => items.some(item => item.available === false),
+    [items],
+  );
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -176,6 +202,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       status,
       error,
       isMutating,
+      warnings,
+      cartTtlHours,
+      restaurantIsOpen,
+      hasUnavailableItems,
       refresh,
       addItem,
       updateQuantity,
@@ -189,6 +219,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       status,
       error,
       isMutating,
+      warnings,
+      cartTtlHours,
+      restaurantIsOpen,
+      hasUnavailableItems,
       refresh,
       addItem,
       updateQuantity,

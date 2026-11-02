@@ -34,8 +34,17 @@ export function CartScreen() {
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { activeTab, setActiveTab, requestTabRevalidate } =
     useMainTabsNavigation();
-  const { items, updateQuantity, status, error, refresh, isMutating } =
-    useCart();
+  const {
+    items,
+    updateQuantity,
+    status,
+    error,
+    refresh,
+    isMutating,
+    warnings,
+    restaurantIsOpen,
+    hasUnavailableItems,
+  } = useCart();
   const [specialInstructions, setSpecialInstructions] = useState('');
   const {
     paymentMethodId,
@@ -53,7 +62,15 @@ export function CartScreen() {
     }, [refresh, reloadMeta]),
   );
 
-  useStaleRefreshWhenActive(activeTab === 'Cart', reloadMeta);
+  useStaleRefreshWhenActive(
+    activeTab === 'Cart',
+    useCallback(async () => {
+      await Promise.all([refresh(), reloadMeta()]);
+    }, [refresh, reloadMeta]),
+  );
+
+  const checkoutBlocked =
+    hasUnavailableItems || restaurantIsOpen === false;
 
   const handlePay = async () => {
     if (!selectedAddress) {
@@ -139,6 +156,28 @@ export function CartScreen() {
               }
             />
 
+            {restaurantIsOpen === false ? (
+              <View style={styles.warningBanner}>
+                <AppText variant="bodyMedium" color={colors.error}>
+                  This restaurant is closed right now.
+                </AppText>
+              </View>
+            ) : null}
+
+            {warnings.length > 0 ? (
+              <View style={styles.warningBanner}>
+                {warnings.map(warning => (
+                  <AppText
+                    key={warning}
+                    variant="bodySmall"
+                    color={colors.textSecondary}
+                  >
+                    {warning}
+                  </AppText>
+                ))}
+              </View>
+            ) : null}
+
             <View style={styles.items}>
               {items.map(item => (
                 <CartItemCard
@@ -182,6 +221,7 @@ export function CartScreen() {
             enabledMethodIds={enabledPaymentMethodIds}
             totalAmount={checkoutSummary.finalTotal}
             loading={isPlacing || isMutating}
+            disabled={checkoutBlocked}
             onSelectMethod={setPaymentMethodId}
             onPayPress={() => {
               void handlePay();
@@ -218,6 +258,14 @@ const styles = StyleSheet.create({
   },
   items: {
     gap: spacing.md,
+  },
+  warningBanner: {
+    gap: spacing.xs,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: spacing.lg,
   },
   instructionsCard: {
     gap: spacing.sm,

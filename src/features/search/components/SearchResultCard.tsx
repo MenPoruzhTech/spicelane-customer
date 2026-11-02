@@ -25,18 +25,30 @@ export function SearchResultCard({
   onPress,
   onAddPress,
 }: SearchResultCardProps) {
+  const isOutOfStock = dish.available === false;
+
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress(dish)}
-      style={[styles.card, shadows.small]}
+      style={[styles.card, shadows.small, isOutOfStock && styles.cardUnavailable]}
     >
-      <Image
-        source={dish.image}
-        style={styles.image}
-        resizeMode="cover"
-        accessibilityIgnoresInvertColors
-      />
+      <View>
+        <Image
+          source={dish.image}
+          style={[styles.image, isOutOfStock && styles.imageUnavailable]}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
+        {isOutOfStock ? (
+          <View style={styles.oosBadge}>
+            <AppText variant="labelSmall" color={colors.textInverse}>
+              Out of stock
+            </AppText>
+          </View>
+        ) : null}
+      </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <DietaryIndicator diet={dish.diet} />
@@ -67,6 +79,9 @@ export function SearchResultCard({
                 />
                 <AppText variant="labelSmall" color={colors.textSecondary}>
                   {dish.rating.toFixed(1)}
+                  {dish.reviewCount != null && dish.reviewCount > 0
+                    ? ` (${dish.reviewCount})`
+                    : ''}
                 </AppText>
               </View>
             ) : null}
@@ -75,8 +90,13 @@ export function SearchResultCard({
           <AppButton
             title="Add"
             size="sm"
+            disabled={isOutOfStock}
             onPress={() => onAddPress(dish)}
-            accessibilityLabel={`Add ${dish.name}, ${getDietaryLabel(dish.diet)}`}
+            accessibilityLabel={
+              isOutOfStock
+                ? `${dish.name} is out of stock`
+                : `Add ${dish.name}, ${getDietaryLabel(dish.diet)}`
+            }
           />
         </View>
       </View>
@@ -126,5 +146,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  cardUnavailable: {
+    opacity: 0.72,
+  },
+  imageUnavailable: {
+    opacity: 0.55,
+  },
+  oosBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    backgroundColor: colors.overlay,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
 });

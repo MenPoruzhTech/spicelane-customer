@@ -28,21 +28,34 @@ export function RecommendedFoodCard({
 }: RecommendedFoodCardProps) {
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width * 0.58, 240);
+  const isOutOfStock = dish.available === false;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress?.(dish)}
-      style={[styles.card, shadows.small, { width: cardWidth }]}
+      style={[
+        styles.card,
+        shadows.small,
+        { width: cardWidth },
+        isOutOfStock && styles.cardUnavailable,
+      ]}
     >
       <View>
         <Image
           source={dish.image}
-          style={styles.image}
+          style={[styles.image, isOutOfStock && styles.imageUnavailable]}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
-        {dish.rating != null ? (
+        {isOutOfStock ? (
+          <View style={styles.oosBadge}>
+            <AppText variant="labelSmall" color={colors.textInverse}>
+              Out of stock
+            </AppText>
+          </View>
+        ) : dish.rating != null ? (
           <View style={styles.ratingBadge}>
             <AppIcon
               name="star"
@@ -81,8 +94,13 @@ export function RecommendedFoodCard({
           <AppButton
             title="Add"
             size="sm"
+            disabled={isOutOfStock}
             onPress={() => onAddPress?.(dish)}
-            accessibilityLabel={`Add ${dish.name}, ${getDietaryLabel(dish.diet)}`}
+            accessibilityLabel={
+              isOutOfStock
+                ? `${dish.name} is out of stock`
+                : `Add ${dish.name}, ${getDietaryLabel(dish.diet)}`
+            }
           />
         </View>
       </View>
@@ -103,6 +121,12 @@ const styles = StyleSheet.create({
     height: dimensions.foodCardImageSize,
     backgroundColor: colors.surfaceMuted,
   },
+  cardUnavailable: {
+    opacity: 0.72,
+  },
+  imageUnavailable: {
+    opacity: 0.55,
+  },
   ratingBadge: {
     position: 'absolute',
     top: spacing.sm,
@@ -110,6 +134,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+    backgroundColor: colors.overlay,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  oosBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
     backgroundColor: colors.overlay,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,

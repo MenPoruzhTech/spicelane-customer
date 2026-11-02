@@ -10,9 +10,10 @@ export interface FavouriteDish {
   price: number;
   /** Sale unit price when a food promo is active. */
   offerPrice?: number;
-  rating: number;
+  rating?: number;
   reviewCountLabel: string;
   prepTimeMinutes: number;
+  available: boolean;
   diet: DietaryType;
   image: ImageSourcePropType;
   restaurantName?: string;

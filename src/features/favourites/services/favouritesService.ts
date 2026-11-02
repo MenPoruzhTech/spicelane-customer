@@ -1,7 +1,9 @@
 import { apiClient } from '@/services/api';
 import {
+  mapRatingFields,
   parseMoney,
   resolveImage,
+  resolveMenuAvailable,
   resolveOfferPrice,
   toDiet,
 } from '@/features/catalog/mappers/menuMappers';
@@ -32,6 +34,13 @@ function mapFavouriteRow(raw: unknown): FavouriteDish | null {
     price,
     menuItem.discountApplyAmount as never,
   );
+  const ratingFields = mapRatingFields({
+    ratingAvg:
+      typeof menuItem.ratingAvg === 'number' ? menuItem.ratingAvg : null,
+    reviewCount:
+      typeof menuItem.reviewCount === 'number' ? menuItem.reviewCount : null,
+  });
+  const reviewCount = ratingFields.reviewCount ?? 0;
   return {
     id: menuItem.id,
     menuItemId: menuItem.id,
@@ -43,9 +52,22 @@ function mapFavouriteRow(raw: unknown): FavouriteDish | null {
         : 'Chef special',
     price,
     ...(offerPrice != null ? { offerPrice } : {}),
-    rating: 4.5,
-    reviewCountLabel: '',
+    ...ratingFields,
+    reviewCountLabel:
+      reviewCount > 0
+        ? `(${reviewCount})`
+        : '',
     prepTimeMinutes: 25,
+    available: resolveMenuAvailable({
+      available:
+        typeof menuItem.available === 'boolean'
+          ? menuItem.available
+          : undefined,
+      isAvailable:
+        typeof menuItem.isAvailable === 'boolean'
+          ? menuItem.isAvailable
+          : undefined,
+    }),
     diet: toDiet(menuItem.isVeg as boolean | undefined),
     image: resolveImage(
       typeof menuItem.imageUrl === 'string' ? menuItem.imageUrl : null,

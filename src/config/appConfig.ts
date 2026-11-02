@@ -9,7 +9,7 @@ export const appConfig = {
   featureFlags: {
     ENABLE_OFFERS: false,
     ENABLE_FAVOURITES: true,
-    ENABLE_REVIEWS: false,
+    ENABLE_REVIEWS: true,
     ENABLE_PROMOTIONS: false,
   },
 } as const;

@@ -20,11 +20,14 @@ export function FavouriteDishCard({
   onAdd,
   onPress,
 }: FavouriteDishCardProps) {
+  const isOutOfStock = dish.available === false;
+
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: isOutOfStock }}
       onPress={onPress}
-      style={[styles.card, shadows.small]}
+      style={[styles.card, shadows.small, isOutOfStock && styles.cardUnavailable]}
     >
       <Image source={dish.image} style={styles.image} resizeMode="cover" />
       <View style={styles.content}>
@@ -55,13 +58,23 @@ export function FavouriteDishCard({
         </AppText>
 
         <View style={styles.metaRow}>
-          <AppIcon name="star" color={colors.warning} size={14} />
-          <AppText variant="labelMedium" color={colors.textPrimary}>
-            {dish.rating.toFixed(1)}
-          </AppText>
-          <AppText variant="bodySmall" color={colors.textSecondary}>
-            {dish.reviewCountLabel}
-          </AppText>
+          {isOutOfStock ? (
+            <AppText variant="labelSmall" color={colors.error}>
+              Out of stock
+            </AppText>
+          ) : dish.rating != null ? (
+            <>
+              <AppIcon name="star" color={colors.warning} size={14} />
+              <AppText variant="labelMedium" color={colors.textPrimary}>
+                {dish.rating.toFixed(1)}
+              </AppText>
+              {dish.reviewCountLabel ? (
+                <AppText variant="bodySmall" color={colors.textSecondary}>
+                  {dish.reviewCountLabel}
+                </AppText>
+              ) : null}
+            </>
+          ) : null}
           <AppIcon name="clock" color={colors.textTertiary} size={14} />
           <AppText variant="bodySmall" color={colors.textSecondary}>
             {dish.prepTimeMinutes} min
@@ -72,12 +85,17 @@ export function FavouriteDishCard({
           <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Add ${dish.name}`}
+            accessibilityLabel={
+              isOutOfStock
+                ? `${dish.name} is out of stock`
+                : `Add ${dish.name}`
+            }
+            disabled={isOutOfStock}
             onPress={event => {
               event.stopPropagation?.();
               onAdd();
             }}
-            style={styles.addButton}
+            style={[styles.addButton, isOutOfStock && styles.addButtonDisabled]}
           >
             <AppText variant="headingSmall" color={colors.textOnPrimary}>
               +
@@ -136,5 +154,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  addButtonDisabled: {
+    opacity: 0.45,
+    backgroundColor: colors.disabled,
+  },
+  cardUnavailable: {
+    opacity: 0.72,
   },
 });

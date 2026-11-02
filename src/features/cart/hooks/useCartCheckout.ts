@@ -24,7 +24,10 @@ import {
   resolvePaymentCheckout,
 } from '../services/paymentFlow';
 import { openRazorpayCheckout } from '../services/razorpayCheckout';
-import { mapCheckoutPricingToSummary } from '../mappers/cartMappers';
+import {
+  formatCartValidationIssues,
+  mapCheckoutPricingToSummary,
+} from '../mappers/cartMappers';
 import { useCart } from '../context/CartContext';
 import { useDeliveryAddressSelection } from '@/features/addresses/context/DeliveryAddressContext';
 import type { AddCartItemInput } from '../types/cart';
@@ -35,6 +38,7 @@ import {
   clearCartLineExtras,
 } from '../utils/cartLineExtras';
 import type { ApiCreateOrderResult, ApiPaymentCheckout } from '../types/api';
+import { validateCart } from '../services/cartApi';
 
 function checkoutLogSummary(checkout: ApiPaymentCheckout | undefined) {
   if (!checkout) {
@@ -112,7 +116,7 @@ function toDisplayAddressFromLocal(
 }
 
 export function useCartCheckout(items: CartLineItem[]) {
-  const { summary, refresh } = useCart();
+  const { summary, refresh, applyServerCart, restaurantIsOpen } = useCart();
   const {
     selectedAddressId,
     setSelectedAddressId,
@@ -300,8 +304,48 @@ export function useCartCheckout(items: CartLineItem[]) {
         return null;
       }
 
+      if (restaurantIsOpen === false) {
+        Alert.alert(
+          'Restaurant closed',
+          'This restaurant is closed right now. Try again later.',
+        );
+        return null;
+      }
+
+      const unavailable = items.filter(item => item.available === false);
+      if (unavailable.length > 0) {
+        Alert.alert(
+          'Items unavailable',
+          unavailable.map(item => `${item.name} is out of stock`).join('\n'),
+        );
+        return null;
+      }
+
       setIsPlacing(true);
       setError(null);
+
+      const validation = await validateCart();
+      if (!validation.success) {
+        setIsPlacing(false);
+        setError(validation.error);
+        logger.warn('checkout: validateCart failed', {
+          code: validation.error.code,
+          message: validation.error.message,
+        });
+        Alert.alert('Cart', validation.error.message);
+        return null;
+      }
+
+      applyServerCart(validation.data.cart);
+      if (!validation.data.valid) {
+        setIsPlacing(false);
+        const message = formatCartValidationIssues(validation.data.issues);
+        logger.warn('checkout: cart invalid', {
+          issues: validation.data.issues,
+        });
+        Alert.alert('Cart needs attention', message);
+        return null;
+      }
 
       const preview = await previewCheckout({
         addressId,
@@ -507,11 +551,13 @@ export function useCartCheckout(items: CartLineItem[]) {
       };
     },
     [
+      applyServerCart,
       enabledMethods,
       items,
       methodReasons,
       paymentMethod,
       refresh,
+      restaurantIsOpen,
       ensurePlaceOrderAddressId,
       checkoutSummary.finalTotal,
     ],

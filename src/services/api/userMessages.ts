@@ -18,6 +18,12 @@ const SERVER_CODE_MESSAGES: Record<string, string> = {
     'Your cart can only have items from one restaurant. Clear the cart to continue.',
   INVENTORY_INSUFFICIENT: 'Not enough stock for this item.',
   CART_EMPTY: 'Your cart is empty.',
+  OUTSIDE_DELIVERY_RADIUS:
+    'This address is outside our delivery area. Choose another address.',
+  PAYMENT_METHOD_NOT_ALLOWED:
+    'This payment method is not available for your account right now.',
+  CONFLICT: 'That action has already been completed.',
+  IDEMPOTENCY_CONFLICT: 'Your order is already being processed. Please wait.',
 };
 
 export function toUserFacingMessage(

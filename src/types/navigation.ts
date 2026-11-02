@@ -17,6 +17,7 @@ export type AppStackParamList = {
   FoodDetail: { dishId: string };
   OrderConfirmation: { orderId: string; estimatedDelivery: string };
   OrderTracking: { orderId: string };
+  RateOrder: { orderId: string };
   PersonalInformation: undefined;
   HelpSupport: undefined;
   Favourites: undefined;

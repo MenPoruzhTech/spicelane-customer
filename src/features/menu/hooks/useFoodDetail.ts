@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { appConfig } from '@/config';
 import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { getDishById } from '@/features/catalog/services/catalogService';
 import {
@@ -10,6 +11,7 @@ import type { FoodDetail } from '@/features/catalog/types/dish';
 
 export function useFoodDetail(dishId: string) {
   const queryClient = useQueryClient();
+  const reviewsEnabled = appConfig.featureFlags.ENABLE_REVIEWS;
 
   const dishQuery = useQuery({
     queryKey: queryKeys.menu.dish(dishId),
@@ -20,7 +22,7 @@ export function useFoodDetail(dishId: string) {
   const reviewsQuery = useQuery({
     queryKey: queryKeys.menu.reviews(dishId),
     queryFn: async () => unwrapResult(await fetchMenuItemReviews(dishId, 8)),
-    enabled: Boolean(dishId) && dishQuery.isSuccess,
+    enabled: reviewsEnabled && Boolean(dishId) && dishQuery.isSuccess,
   });
 
   const data = dishQuery.data ?? null;

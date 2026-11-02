@@ -17,6 +17,7 @@ import { CurrentOrderCard } from '../components/CurrentOrderCard';
 import { PastOrderCard } from '../components/PastOrderCard';
 import { useOrdersOverview } from '../hooks/useOrdersOverview';
 import type { AppStackParamList } from '@/types';
+import { appConfig } from '@/config';
 import { colors, radius, spacing } from '@/design-system';
 
 export function OrdersScreen() {
@@ -172,6 +173,14 @@ export function OrdersScreen() {
                       openCart();
                     })();
                   }}
+                  onRateOrder={
+                    appConfig.featureFlags.ENABLE_REVIEWS && order.canReview
+                      ? () =>
+                          navigation.navigate('RateOrder', {
+                            orderId: order.internalId,
+                          })
+                      : undefined
+                  }
                 />
               ))
             )}

@@ -11,6 +11,9 @@ export interface DishSummary {
   /** Sale unit price when a food promo is active. */
   offerPrice?: number;
   rating?: number;
+  reviewCount?: number;
+  /** false = out of stock / unavailable. Defaults true when omitted by older payloads. */
+  available: boolean;
   diet: DietaryType;
   image: ImageSourcePropType;
   categories: string[];

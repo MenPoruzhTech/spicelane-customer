@@ -63,6 +63,36 @@ export function toDiet(isVeg?: boolean): DietaryType {
   return isVeg === false ? 'nonveg' : 'veg';
 }
 
+/** Prefer derived `available`; fall back to `isAvailable`; default in stock. */
+export function resolveMenuAvailable(item: {
+  available?: boolean;
+  isAvailable?: boolean;
+}): boolean {
+  if (typeof item.available === 'boolean') {
+    return item.available;
+  }
+  return item.isAvailable !== false;
+}
+
+export function mapRatingFields(item: {
+  ratingAvg?: number | null;
+  reviewCount?: number | null;
+}): { rating?: number; reviewCount?: number } {
+  const avg = item.ratingAvg;
+  const rating =
+    avg != null && Number.isFinite(Number(avg))
+      ? Math.round(Number(avg) * 10) / 10
+      : undefined;
+  const reviewCount =
+    typeof item.reviewCount === 'number' && Number.isFinite(item.reviewCount)
+      ? item.reviewCount
+      : undefined;
+  return {
+    ...(rating != null ? { rating } : {}),
+    ...(reviewCount != null ? { reviewCount } : {}),
+  };
+}
+
 function withOfferPrice<T extends { price: number }>(
   dish: T,
   item: ApiMenuItem,
@@ -80,6 +110,8 @@ export function mapMenuItemToHomeDish(item: ApiMenuItem): HomeDish {
       price: parseMoney(item.price),
       diet: toDiet(item.isVeg),
       image: resolveImage(item.imageUrl),
+      available: resolveMenuAvailable(item),
+      ...mapRatingFields(item),
     },
     item,
   );
@@ -96,6 +128,8 @@ export function mapMenuItemToDishSummary(item: ApiMenuItem): DishSummary {
       diet: toDiet(item.isVeg),
       image: resolveImage(item.imageUrl),
       categories: categoryName ? [categoryName] : [],
+      available: resolveMenuAvailable(item),
+      ...mapRatingFields(item),
     },
     item,
   );
@@ -133,10 +167,11 @@ export function mapMenuItemToFoodDetail(item: ApiMenuItem): FoodDetail {
     price: parseMoney(addon.price),
   }));
 
+  const summary = mapMenuItemToDishSummary(item);
   return {
-    ...mapMenuItemToDishSummary(item),
+    ...summary,
     longDescription: item.description?.trim() || 'Freshly prepared to order.',
-    ratingCount: 0,
+    ratingCount: summary.reviewCount ?? 0,
     portions,
     addons: mappedAddons,
   };

@@ -60,7 +60,20 @@ export interface ApiMenuItem extends ApiMenuItemDiscount {
   imageUrl?: string | null;
   price: ApiMoney;
   isVeg?: boolean;
+  /** Raw flag from menu item row. Prefer `available` when present. */
   isAvailable?: boolean;
+  /**
+   * Derived stock flag from server (`isAvailable` + inventory).
+   * UI should treat `available === false` as out of stock.
+   */
+  available?: boolean;
+  /** Average food rating (1 decimal) or null when no reviews. */
+  ratingAvg?: number | null;
+  reviewCount?: number | null;
+  inventory?: {
+    quantity?: number;
+    isAvailable?: boolean;
+  } | null;
   restaurant?: ApiRestaurantSummary | null;
   category?: ApiCategoryRef | null;
   variants?: ApiMenuItemVariant[];

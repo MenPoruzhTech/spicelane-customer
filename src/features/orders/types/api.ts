@@ -81,6 +81,15 @@ export interface ApiOrderListItem {
   items?: ApiOrderItem[];
 }
 
+export interface ApiOrderReview {
+  id: string;
+  foodRating: number;
+  deliveryRating: number;
+  comment?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ApiOrderDetail extends ApiOrderListItem {
   subtotal?: number | string;
   deliveryFee?: number | string;
@@ -90,6 +99,7 @@ export interface ApiOrderDetail extends ApiOrderListItem {
   statusHistory?: ApiOrderStatusHistory[];
   address?: ApiOrderAddress | null;
   tip?: number;
+  reviews?: ApiOrderReview[];
 }
 
 export interface ApiOrderTimelinePayload {

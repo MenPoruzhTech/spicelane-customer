@@ -27,6 +27,7 @@ import { useFavouriteToggle } from '@/features/favourites/hooks/useFavouriteTogg
 import { AddonSelector } from '../components/AddonSelector';
 import { PortionSelector } from '../components/PortionSelector';
 import { useFoodDetail } from '../hooks/useFoodDetail';
+import { appConfig } from '@/config';
 import { colors, dimensions, radius, spacing, typography } from '@/design-system';
 import { formatCurrency } from '@/utils/formatCurrency';
 import type { AppStackParamList } from '@/types';
@@ -89,8 +90,15 @@ export function FoodDetailModal({ navigation, route }: Props) {
     ? data.portions.some(portion => !portion.id.endsWith('-regular'))
     : false;
 
+  const isOutOfStock = data?.available === false;
+
   const handleAddToCart = async () => {
     if (!data || !activePortionId) {
+      return;
+    }
+
+    if (data.available === false) {
+      Alert.alert('Out of stock', 'This dish is unavailable right now.');
       return;
     }
 
@@ -204,20 +212,33 @@ export function FoodDetailModal({ navigation, route }: Props) {
           </View>
 
           <View style={styles.metaRow}>
-            <View style={styles.ratingRow}>
-              <AppIcon
-                name="star"
-                color={colors.primary}
-                size={dimensions.iconSizeSmall}
-              />
-              <AppText variant="labelMedium" color={colors.textSecondary}>
-                {data.rating?.toFixed(1) ?? '4.5'} (
-                {(data.ratingCount / 1000).toFixed(1)}k Ratings)
+            {isOutOfStock ? (
+              <AppText variant="labelMedium" color={colors.error}>
+                Out of stock
               </AppText>
-            </View>
-            <AppText variant="labelMedium" color={colors.textSecondary}>
-              {data.categories.join(', ')}
-            </AppText>
+            ) : null}
+            {data.rating != null ? (
+              <View style={styles.ratingRow}>
+                <AppIcon
+                  name="star"
+                  color={colors.primary}
+                  size={dimensions.iconSizeSmall}
+                />
+                <AppText variant="labelMedium" color={colors.textSecondary}>
+                  {data.rating.toFixed(1)}
+                  {data.ratingCount > 0
+                    ? ` (${data.ratingCount} rating${
+                        data.ratingCount === 1 ? '' : 's'
+                      })`
+                    : ''}
+                </AppText>
+              </View>
+            ) : null}
+            {data.categories.length > 0 ? (
+              <AppText variant="labelMedium" color={colors.textSecondary}>
+                {data.categories.join(', ')}
+              </AppText>
+            ) : null}
           </View>
 
           <AppText
@@ -228,7 +249,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
             {data.longDescription}
           </AppText>
 
-          {reviews.length > 0 ? (
+          {appConfig.featureFlags.ENABLE_REVIEWS && reviews.length > 0 ? (
             <View style={styles.reviewsSection}>
               <AppText variant="headingSmall" color={colors.textPrimary}>
                 Reviews
@@ -301,7 +322,12 @@ export function FoodDetailModal({ navigation, route }: Props) {
           onIncrease={() => setQuantity(current => current + 1)}
         />
         <AppButton
-          title={`Add to Cart • ${formatCurrency(lineTotal)}`}
+          title={
+            isOutOfStock
+              ? 'Out of stock'
+              : `Add to Cart • ${formatCurrency(lineTotal)}`
+          }
+          disabled={isOutOfStock}
           onPress={() => {
             void handleAddToCart();
           }}

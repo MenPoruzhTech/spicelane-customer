@@ -4,6 +4,7 @@ import type { ApiCart } from '@/features/cart/types/api';
 import type {
   ApiOrderDetail,
   ApiOrderListItem,
+  ApiOrderReview,
   ApiOrderTimelinePayload,
 } from '../types/api';
 import { asOrderArray } from '../mappers/orderMappers';
@@ -109,5 +110,27 @@ export async function getOrderInvoice(
 ): Promise<Result<ApiOrderInvoicePayload>> {
   return apiClient.get<ApiOrderInvoicePayload>(
     `${BASE}/${encodeURIComponent(orderId)}/invoice`,
+  );
+}
+
+export async function getOrderReview(
+  orderId: string,
+): Promise<Result<ApiOrderReview>> {
+  return apiClient.get<ApiOrderReview>(
+    `${BASE}/${encodeURIComponent(orderId)}/review`,
+  );
+}
+
+export async function createOrderReview(
+  orderId: string,
+  input: {
+    foodRating: number;
+    deliveryRating: number;
+    comment?: string;
+  },
+): Promise<Result<ApiOrderReview>> {
+  return apiClient.post<ApiOrderReview>(
+    `${BASE}/${encodeURIComponent(orderId)}/review`,
+    input,
   );
 }

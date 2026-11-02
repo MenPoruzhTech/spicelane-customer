@@ -18,6 +18,9 @@ export interface CartLineItem {
   /** Sale unit price when a food promo is active. */
   offerUnitPrice?: number;
   quantity: number;
+  /** false = out of stock; defaults true when server omits. */
+  available: boolean;
+  expiresAt?: string;
 }
 
 export interface AddCartItemInput {

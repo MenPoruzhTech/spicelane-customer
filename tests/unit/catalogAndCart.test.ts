@@ -85,6 +85,7 @@ describe('calculateCartSummary', () => {
         addonLabels: [],
         unitPrice: 9.49,
         quantity: 2,
+        available: true,
       },
     ];
 
@@ -114,6 +115,7 @@ describe('calculateCartSummary', () => {
         unitPrice: 199,
         offerUnitPrice: 179,
         quantity: 3,
+        available: true,
       },
     ];
     const summary = calculateCartSummary(items, 60);

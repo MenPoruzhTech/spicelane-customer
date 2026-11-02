@@ -40,8 +40,31 @@ export function mapApiCartToLines(cart: ApiCart): CartLineItem[] {
       unitPrice,
       ...(offerUnitPrice != null ? { offerUnitPrice } : {}),
       quantity: item.quantity,
+      available: item.available !== false,
+      ...(item.expiresAt ? { expiresAt: item.expiresAt } : {}),
     };
   });
+}
+
+export function formatCartValidationIssues(issues: unknown[] | undefined): string {
+  if (!issues || issues.length === 0) {
+    return 'Some items in your cart need attention.';
+  }
+  const messages = issues
+    .map(issue => {
+      if (typeof issue === 'string') {
+        return issue;
+      }
+      if (issue && typeof issue === 'object' && 'message' in issue) {
+        const message = (issue as { message?: unknown }).message;
+        return typeof message === 'string' ? message : null;
+      }
+      return null;
+    })
+    .filter((message): message is string => Boolean(message));
+  return messages.length > 0
+    ? messages.join('\n')
+    : 'Some items in your cart need attention.';
 }
 
 export function mapCartPricingToSummary(

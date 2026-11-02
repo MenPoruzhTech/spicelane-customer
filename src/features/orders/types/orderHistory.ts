@@ -24,6 +24,8 @@ export interface PastOrderSummary {
   extraItemCount: number;
   restaurantName: string;
   image: ImageSourcePropType;
+  /** Delivered orders may be reviewed when reviews feature is on. */
+  canReview: boolean;
 }
 
 export interface OrdersOverview {

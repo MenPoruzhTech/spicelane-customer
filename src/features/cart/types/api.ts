@@ -14,6 +14,11 @@ export interface ApiCartItem {
   discountAmount?: ApiDiscountMoney;
   discountApplyAmount?: ApiDiscountMoney;
   addonIds?: string[];
+  /** Live availability for this cart line. */
+  available?: boolean;
+  createdAt?: string;
+  /** Server: createdAt + cart TTL. */
+  expiresAt?: string;
   menuItem?: {
     id: string;
     name: string;
@@ -40,6 +45,10 @@ export interface ApiCart {
   items: ApiCartItem[];
   pricing: ApiCartPricing;
   updatedAt?: string;
+  /** Panel setting; typically 24. */
+  cartTtlHours?: number;
+  /** Soft warnings (e.g. out-of-stock lines kept in cart). */
+  warnings?: string[];
 }
 
 export interface ApiCheckoutPricing {

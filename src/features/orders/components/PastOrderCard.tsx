@@ -10,12 +10,14 @@ interface PastOrderCardProps {
   order: PastOrderSummary;
   onViewDetails?: () => void;
   onReorder?: () => void;
+  onRateOrder?: () => void;
 }
 
 export function PastOrderCard({
   order,
   onViewDetails,
   onReorder,
+  onRateOrder,
 }: PastOrderCardProps) {
   const itemLabel =
     order.extraItemCount > 0
@@ -73,6 +75,19 @@ export function PastOrderCard({
           </AppText>
         </Pressable>
       </View>
+      {order.canReview && onRateOrder ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Rate order"
+          onPress={onRateOrder}
+          style={styles.rateButton}
+        >
+          <AppIcon name="star" color={colors.warning} size={16} />
+          <AppText variant="labelLarge" color={colors.textPrimary}>
+            Rate order
+          </AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -134,6 +149,15 @@ const styles = StyleSheet.create({
   },
   reorderButton: {
     flex: 1,
+    minHeight: 44,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceMuted,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  rateButton: {
     minHeight: 44,
     borderRadius: radius.lg,
     backgroundColor: colors.surfaceMuted,

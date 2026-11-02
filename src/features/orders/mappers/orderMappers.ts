@@ -206,6 +206,7 @@ export function mapApiOrderToPast(order: ApiOrderListItem): PastOrderSummary {
     extraItemCount: item.extra,
     restaurantName: order.restaurant?.name ?? 'SpicyLane',
     image: fallbackImage(),
+    canReview: isDelivered,
   };
 }
 

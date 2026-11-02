@@ -25,9 +25,12 @@ export function CartItemCard({
     item.offerUnitPrice != null
       ? item.offerUnitPrice * item.quantity
       : undefined;
+  const isOutOfStock = item.available === false;
 
   return (
-    <View style={[styles.card, shadows.small]}>
+    <View
+      style={[styles.card, shadows.small, isOutOfStock && styles.cardUnavailable]}
+    >
       <View style={styles.titleRow}>
         <DietaryIndicator diet={item.diet} />
         <AppText
@@ -39,6 +42,11 @@ export function CartItemCard({
         </AppText>
         <DishPrice price={listTotal} offerPrice={offerTotal} />
       </View>
+      {isOutOfStock ? (
+        <AppText variant="labelSmall" color={colors.error}>
+          Out of stock
+        </AppText>
+      ) : null}
       {item.portionLabel ? (
         <AppText variant="bodySmall" color={colors.textSecondary}>
           {item.portionLabel}
@@ -90,5 +98,9 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
+  },
+  cardUnavailable: {
+    borderColor: colors.error,
+    opacity: 0.85,
   },
 });

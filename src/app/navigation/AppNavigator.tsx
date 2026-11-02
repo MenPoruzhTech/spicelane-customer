@@ -7,6 +7,7 @@ import { SearchResultsScreen } from '@/features/search/screens/SearchResultsScre
 import { FoodDetailModal } from '@/features/menu/screens/FoodDetailModal';
 import { OrderConfirmationScreen } from '@/features/order/screens/OrderConfirmationScreen';
 import { OrderTrackingScreen } from '@/features/orders/screens/OrderTrackingScreen';
+import { RateOrderScreen } from '@/features/orders/screens/RateOrderScreen';
 import { PersonalInformationScreen } from '@/features/profile/screens/PersonalInformationScreen';
 import { HelpSupportScreen } from '@/features/profile/screens/HelpSupportScreen';
 import { FavouritesScreen } from '@/features/favourites/screens/FavouritesScreen';
@@ -42,6 +43,7 @@ function AppStack() {
         component={OrderConfirmationScreen}
       />
       <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
+      <Stack.Screen name="RateOrder" component={RateOrderScreen} />
       <Stack.Screen
         name="PersonalInformation"
         component={PersonalInformationScreen}
