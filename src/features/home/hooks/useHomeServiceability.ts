@@ -112,7 +112,7 @@ export function useHomeServiceability({
 
   const message =
     !isServiceable
-      ? apiResult?.message ?? defaultOutsideMessage(maxDeliveryDistanceKm)
+      ? apiResult?.message ?? defaultOutsideMessage()
       : null;
 
   return {

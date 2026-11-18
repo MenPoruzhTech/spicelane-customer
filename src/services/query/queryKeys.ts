@@ -12,6 +12,13 @@ export const queryKeys = {
   },
   search: {
     dishes: (query: string) => ['search', 'dishes', query.trim().toLowerCase()] as const,
+    byCategory: (categoryId: string, query: string) =>
+      [
+        'search',
+        'category',
+        categoryId,
+        query.trim().toLowerCase(),
+      ] as const,
   },
   menu: {
     dish: (dishId: string) => ['menu', 'dish', dishId] as const,

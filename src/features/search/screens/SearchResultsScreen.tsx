@@ -20,9 +20,15 @@ type Props = NativeStackScreenProps<AppStackParamList, 'SearchResults'>;
 
 export function SearchResultsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const initialQuery = route.params.query;
+  const categoryId = route.params.categoryId?.trim() || undefined;
+  const categoryName = route.params.categoryName?.trim() || undefined;
+  const categoryMode = Boolean(categoryId);
+  const initialQuery = route.params.query ?? '';
   const [query, setQuery] = React.useState(initialQuery);
-  const { status, data, error, refresh, retry } = useSearchResults(query);
+  const { status, data, error, refresh, retry } = useSearchResults({
+    query,
+    categoryId,
+  });
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
@@ -33,15 +39,15 @@ export function SearchResultsScreen({ navigation, route }: Props) {
 
   const handleSubmitSearch = () => {
     const trimmedQuery = query.trim();
-    if (!trimmedQuery) {
-      return;
-    }
-
-    navigation.setParams({ query: trimmedQuery });
+    navigation.setParams({
+      query: trimmedQuery || undefined,
+      categoryId,
+      categoryName,
+    });
   };
 
   let body: React.ReactNode;
-  if (!query.trim()) {
+  if (!categoryMode && !query.trim()) {
     body = (
       <EmptyState
         title="Search the menu"
@@ -49,7 +55,11 @@ export function SearchResultsScreen({ navigation, route }: Props) {
       />
     );
   } else if (status === 'loading') {
-    body = <LoadingState message="Searching..." />;
+    body = (
+      <LoadingState
+        message={categoryMode ? 'Loading dishes...' : 'Searching...'}
+      />
+    );
   } else if (status === 'error') {
     body = (
       <ScrollView
@@ -74,7 +84,13 @@ export function SearchResultsScreen({ navigation, route }: Props) {
       >
         <EmptyState
           title="No dishes found"
-          description={`We could not find any dishes matching "${query.trim()}".`}
+          description={
+            categoryMode
+              ? query.trim()
+                ? `No ${categoryName ?? 'category'} dishes match "${query.trim()}".`
+                : `No dishes in ${categoryName ?? 'this category'} right now.`
+              : `We could not find any dishes matching "${query.trim()}".`
+          }
         />
       </ScrollView>
     );
@@ -104,6 +120,16 @@ export function SearchResultsScreen({ navigation, route }: Props) {
     );
   }
 
+  const subtitle = categoryMode
+    ? query.trim()
+      ? `${categoryName ?? 'Category'} · "${query.trim()}"`
+      : categoryName
+        ? `Dishes in ${categoryName}`
+        : 'Category dishes'
+    : query.trim()
+      ? `Showing results for "${query.trim()}"`
+      : 'Enter a search term';
+
   return (
     <View
       style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}
@@ -112,12 +138,10 @@ export function SearchResultsScreen({ navigation, route }: Props) {
         <AppTopHeader onBackPress={() => navigation.goBack()} />
         <View style={styles.titleCopy}>
           <AppText variant="headingMedium" color={colors.textPrimary}>
-            Search Results
+            {categoryMode ? categoryName || 'Category' : 'Search Results'}
           </AppText>
           <AppText variant="bodySmall" color={colors.textSecondary}>
-            {query.trim()
-              ? `Showing results for "${query.trim()}"`
-              : 'Enter a search term'}
+            {subtitle}
           </AppText>
         </View>
         <SearchFieldWithDropdown

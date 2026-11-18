@@ -25,7 +25,7 @@ import { BestSellerCard } from '../components/BestSellerCard';
 import { HomeUnserviceableState } from '../components/HomeUnserviceableState';
 import { useHomeFeed } from '../hooks/useHomeFeed';
 import { useHomeServiceability } from '../hooks/useHomeServiceability';
-import type { HomeDish } from '../types/home';
+import type { CuisineCategory, HomeDish } from '../types/home';
 
 export function HomeScreen() {
   const navigation =
@@ -120,6 +120,16 @@ export function HomeScreen() {
       openFoodDetail(dish);
     },
     [openFoodDetail],
+  );
+
+  const handleCategoryPress = useCallback(
+    (category: CuisineCategory) => {
+      navigation.navigate('SearchResults', {
+        categoryId: category.id,
+        categoryName: category.name,
+      });
+    },
+    [navigation],
   );
 
   if (status === 'loading' && !data) {
@@ -234,7 +244,11 @@ export function HomeScreen() {
         />
 
         <View style={styles.section}>
-          <CategoryList title="Cuisines" categories={data.cuisines} />
+          <CategoryList
+            title="Cuisines"
+            categories={data.cuisines}
+            onCategoryPress={handleCategoryPress}
+          />
         </View>
 
         <View style={styles.section}>

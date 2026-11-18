@@ -32,7 +32,9 @@ export function SearchFieldWithDropdown({
   onSelectDish,
   sharedResults,
 }: SearchFieldWithDropdownProps) {
-  const owned = useSearchResults(sharedResults ? '' : value);
+  const owned = useSearchResults({
+    query: sharedResults ? '' : value,
+  });
   const status = sharedResults?.status ?? owned.status;
   const data = sharedResults?.data ?? owned.data;
   const suggestions = useMemo(

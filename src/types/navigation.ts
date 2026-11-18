@@ -13,7 +13,11 @@ export type AuthStackParamList = {
 
 export type AppStackParamList = {
   MainTabs: undefined;
-  SearchResults: { query: string };
+  SearchResults: {
+    query?: string;
+    categoryId?: string;
+    categoryName?: string;
+  };
   FoodDetail: { dishId: string };
   OrderConfirmation: { orderId: string; estimatedDelivery: string };
   OrderTracking: { orderId: string };
