@@ -55,6 +55,8 @@ export interface ApiCheckoutPricing {
   subtotal: ApiMoney;
   discount: ApiMoney;
   deliveryFee: ApiMoney;
+  distanceKm?: number | null;
+  ratePerKm?: ApiMoney;
   tax: ApiMoney;
   gstRate?: ApiMoney;
   tip: ApiMoney;

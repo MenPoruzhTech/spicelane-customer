@@ -30,13 +30,21 @@ export function toUserFacingMessage(
   serverCode?: string,
   serverMessage?: string,
 ): string {
-  if (serverMessage && !looksTechnical(serverMessage)) {
+  const code = (serverCode ?? '').toUpperCase();
+  if (
+    code === 'OUTSIDE_DELIVERY_RADIUS' &&
+    serverMessage &&
+    serverMessage.toLowerCase().includes('delivery radius')
+  ) {
     return serverMessage;
   }
 
-  const code = (serverCode ?? '').toUpperCase();
   if (code && SERVER_CODE_MESSAGES[code]) {
     return SERVER_CODE_MESSAGES[code];
+  }
+
+  if (serverMessage && !looksTechnical(serverMessage)) {
+    return serverMessage;
   }
 
   return DEFAULT_MESSAGE;

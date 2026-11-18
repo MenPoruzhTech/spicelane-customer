@@ -7,15 +7,20 @@ import { colors, dimensions } from '@/design-system';
 
 interface AppTopHeaderProps {
   onNotificationPress?: () => void;
+  showNotification?: boolean;
   onBackPress?: () => void;
   backAccessibilityLabel?: string;
 }
 
 export function AppTopHeader({
   onNotificationPress,
+  showNotification,
   onBackPress,
   backAccessibilityLabel,
 }: AppTopHeaderProps) {
+  const shouldShowNotification =
+    showNotification ?? Boolean(onNotificationPress);
+
   return (
     <View style={styles.container}>
       <View style={styles.leftSlot}>
@@ -36,18 +41,20 @@ export function AppTopHeader({
       />
 
       <View style={styles.rightSlot}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          onPress={onNotificationPress}
-          style={styles.notificationButton}
-        >
-          <AppIcon
-            name="notification"
-            color={colors.textPrimary}
-            size={dimensions.iconSizeMedium}
-          />
-        </Pressable>
+        {shouldShowNotification ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
+            onPress={onNotificationPress}
+            style={styles.notificationButton}
+          >
+            <AppIcon
+              name="notification"
+              color={colors.textPrimary}
+              size={dimensions.iconSizeMedium}
+            />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

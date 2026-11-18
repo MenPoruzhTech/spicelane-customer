@@ -101,6 +101,7 @@ export async function getHomeFeed(): Promise<Result<HomeFeed>> {
       cuisines,
       popularDishes,
       bestSellers,
+      restaurant: restaurantResult.data,
     },
   };
 }

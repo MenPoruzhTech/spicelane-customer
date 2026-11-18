@@ -51,7 +51,6 @@ const emptySummary: CartSummary = {
   itemCount: 0,
   itemTotal: 0,
   discount: 0,
-  handlingFee: 0,
   deliveryFee: 0,
   taxes: 0,
   grandTotal: 0,

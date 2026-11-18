@@ -22,6 +22,8 @@ export interface DishSummary {
 export interface PortionOption {
   id: string;
   label: string;
+  price: number;
+  offerPrice?: number;
   priceModifier: number;
   isDefault?: boolean;
 }

@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CartPageHeader } from '@/components/layout/CartPageHeader';
 import { AppText } from '@/components/common/AppText';
+import { AppIcon } from '@/components/icons';
 import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -55,6 +56,8 @@ export function CartScreen() {
     placeOrder,
     isPlacing,
     reloadMeta,
+    isOutsideDeliveryRadius,
+    deliveryRadiusError,
   } = useCartCheckout(items);
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(async () => {
@@ -70,7 +73,20 @@ export function CartScreen() {
   );
 
   const checkoutBlocked =
-    hasUnavailableItems || restaurantIsOpen === false;
+    hasUnavailableItems ||
+    restaurantIsOpen === false ||
+    isOutsideDeliveryRadius ||
+    Boolean(deliveryRadiusError);
+
+  const disabledFooterMessage = !selectedAddress
+    ? 'Select delivery address'
+    : restaurantIsOpen === false
+      ? 'Restaurant is closed'
+      : hasUnavailableItems
+        ? 'Items unavailable'
+        : isOutsideDeliveryRadius
+          ? 'Address outside delivery area'
+          : undefined;
 
   const handlePay = async () => {
     if (!selectedAddress) {
@@ -151,10 +167,26 @@ export function CartScreen() {
                 selectedAddress?.addressLine ??
                 'Add a delivery address to continue'
               }
+              isUnserviceable={isOutsideDeliveryRadius}
+              unserviceableReason={deliveryRadiusError ?? undefined}
               onChangePress={() =>
                 navigation.navigate('SavedAddresses', { selectMode: true })
               }
             />
+
+            {deliveryRadiusError ? (
+              <View style={styles.errorBanner}>
+                <AppIcon name="alertCircle" color={colors.error} size={20} />
+                <View style={styles.errorBannerContent}>
+                  <AppText variant="labelMedium" color={colors.error}>
+                    Outside Delivery Area
+                  </AppText>
+                  <AppText variant="bodySmall" color={colors.textSecondary}>
+                    {deliveryRadiusError}
+                  </AppText>
+                </View>
+              </View>
+            ) : null}
 
             {restaurantIsOpen === false ? (
               <View style={styles.warningBanner}>
@@ -207,7 +239,10 @@ export function CartScreen() {
               />
             </View>
 
-            <CartPaymentSummary summary={checkoutSummary} />
+            <CartPaymentSummary
+              summary={checkoutSummary}
+              isUnserviceable={isOutsideDeliveryRadius}
+            />
 
             <CartPaymentMethodSelector
               selectedMethodId={paymentMethodId}
@@ -222,6 +257,7 @@ export function CartScreen() {
             totalAmount={checkoutSummary.finalTotal}
             loading={isPlacing || isMutating}
             disabled={checkoutBlocked}
+            disabledMessage={disabledFooterMessage}
             onSelectMethod={setPaymentMethodId}
             onPayPress={() => {
               void handlePay();
@@ -266,6 +302,20 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     padding: spacing.lg,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#FDE8E8',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.error,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  errorBannerContent: {
+    flex: 1,
+    gap: 2,
   },
   instructionsCard: {
     gap: spacing.sm,

@@ -1,6 +1,8 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react-native';
 import {
+  AlertCircle,
+  AlertTriangle,
   Bell,
   Bike,
   Briefcase,
@@ -71,12 +73,15 @@ export type AppIconName =
   | 'question'
   | 'copy'
   | 'crosshair'
-  | 'clock';
+  | 'clock'
+  | 'alertCircle'
+  | 'alertTriangle';
 
-interface AppIconProps {
+export interface AppIconProps {
   name: AppIconName;
   color: string;
   size?: number;
+  fill?: string;
 }
 
 const ICON_MAP: Record<AppIconName, LucideIcon> = {
@@ -114,9 +119,11 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   copy: Copy,
   crosshair: Crosshair,
   clock: Clock3,
+  alertCircle: AlertCircle,
+  alertTriangle: AlertTriangle,
 };
 
-export function AppIcon({ name, color, size = 24 }: AppIconProps) {
+export function AppIcon({ name, color, size = 24, fill }: AppIconProps) {
   const Icon = ICON_MAP[name];
-  return <Icon color={color} size={size} strokeWidth={2.2} />;
+  return <Icon color={color} size={size} strokeWidth={2.2} fill={fill ?? 'none'} />;
 }

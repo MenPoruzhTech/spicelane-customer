@@ -21,11 +21,13 @@ export interface ApiRestaurantSummary {
 }
 
 export interface ApiMenuItemVariant {
-  id: string;
+  /** Null for base Regular priced from menuItem.price (omit variantId on cart). */
+  id: string | null;
   menuItemId?: string;
   name: string;
   price: ApiMoney;
   isAvailable?: boolean;
+  isDefault?: boolean;
 }
 
 export interface ApiMenuItemAddon {

@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
+import type { ApiRestaurantSummary } from '@/features/catalog/types/api';
 
 export type DietaryType = 'veg' | 'nonveg';
 
@@ -47,4 +48,5 @@ export interface HomeFeed {
   cuisines: CuisineCategory[];
   popularDishes: HomeDish[];
   bestSellers: HomeDish[];
+  restaurant?: ApiRestaurantSummary | null;
 }

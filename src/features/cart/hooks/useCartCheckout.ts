@@ -26,6 +26,7 @@ import {
 import { openRazorpayCheckout } from '../services/razorpayCheckout';
 import {
   formatCartValidationIssues,
+  mapCartSummaryToCheckoutSummary,
   mapCheckoutPricingToSummary,
 } from '../mappers/cartMappers';
 import { useCart } from '../context/CartContext';
@@ -115,8 +116,20 @@ function toDisplayAddressFromLocal(
   };
 }
 
+const emptyCheckoutSummary: CartCheckoutSummary = {
+  itemCount: 0,
+  itemTotal: 0,
+  discount: 0,
+  deliveryFee: 0,
+  taxes: 0,
+  tip: 0,
+  grandTotal: 0,
+  finalTotal: 0,
+  hasDeliveryAddress: false,
+};
+
 export function useCartCheckout(items: CartLineItem[]) {
-  const { summary, refresh, applyServerCart, restaurantIsOpen } = useCart();
+  const { summary: cartSummary, refresh, applyServerCart, restaurantIsOpen } = useCart();
   const {
     selectedAddressId,
     setSelectedAddressId,
@@ -134,14 +147,20 @@ export function useCartCheckout(items: CartLineItem[]) {
   const [methodReasons, setMethodReasons] = useState<Record<string, string>>(
     {},
   );
-  const [checkoutSummary, setCheckoutSummary] = useState<CartCheckoutSummary>({
-    ...summary,
-    finalTotal: summary.grandTotal,
-  });
+  /** Authoritative server pricing: cart API immediately, enriched with distance fee/tax when preview returns. */
+  const [checkoutSummary, setCheckoutSummary] =
+    useState<CartCheckoutSummary>(() =>
+      mapCartSummaryToCheckoutSummary(cartSummary, false),
+    );
   const [isPlacing, setIsPlacing] = useState(false);
   const [isRefreshingPreview, setIsRefreshingPreview] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [deliveryRadiusError, setDeliveryRadiusError] = useState<string | null>(null);
+  const [isOutsideDeliveryRadius, setIsOutsideDeliveryRadius] = useState(false);
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
+  const cartLinesKey = items
+    .map(item => `${item.lineId}:${item.quantity}`)
+    .join('|');
   const selectedAddressIdRef = useRef(selectedAddressId);
   selectedAddressIdRef.current = selectedAddressId;
   const preferLocalRef = useRef(preferLocalCurrent);
@@ -239,17 +258,16 @@ export function useCartCheckout(items: CartLineItem[]) {
   }, [loadMeta]);
 
   useEffect(() => {
-    setCheckoutSummary(current => ({
-      ...summary,
-      taxes: current.taxes,
-      finalTotal: summary.grandTotal,
-    }));
-  }, [summary]);
-
-  useEffect(() => {
     const addressId = getPreviewAddressId();
     if (!addressId || itemCount === 0) {
       setIsRefreshingPreview(false);
+      setIsOutsideDeliveryRadius(false);
+      setDeliveryRadiusError(null);
+      setCheckoutSummary(
+        itemCount === 0
+          ? emptyCheckoutSummary
+          : mapCartSummaryToCheckoutSummary(cartSummary, false),
+      );
       return;
     }
 
@@ -267,9 +285,50 @@ export function useCartCheckout(items: CartLineItem[]) {
       setIsRefreshingPreview(false);
       if (!result.success) {
         setError(result.error);
+        const serverCode = String(result.error.details?.serverCode ?? '').toUpperCase();
+        const msg = String(result.error.message ?? '').toLowerCase();
+        const isRadiusError =
+          serverCode === 'OUTSIDE_DELIVERY_RADIUS' ||
+          msg.includes('delivery radius') ||
+          msg.includes('outside our delivery area');
+
+        if (isRadiusError) {
+          setIsOutsideDeliveryRadius(true);
+          setDeliveryRadiusError(result.error.message);
+          setCheckoutSummary({
+            ...mapCartSummaryToCheckoutSummary(cartSummary, true),
+            isServiceable: false,
+          });
+        } else {
+          setIsOutsideDeliveryRadius(false);
+          setDeliveryRadiusError(null);
+          setCheckoutSummary(
+            mapCartSummaryToCheckoutSummary(cartSummary, false),
+          );
+        }
         return;
       }
+
+      const distance =
+        result.data.pricing.distanceKm != null
+          ? Number(result.data.pricing.distanceKm)
+          : null;
+      if (distance != null && distance > 50) {
+        const radiusMsg =
+          'Sorry for the inconvenience. Your location is not within the delivery radius (50 km). Please choose an address within the radius or contact admin.';
+        setIsOutsideDeliveryRadius(true);
+        setDeliveryRadiusError(radiusMsg);
+        setError(null);
+        setCheckoutSummary({
+          ...mapCheckoutPricingToSummary(result.data.pricing, itemCount),
+          isServiceable: false,
+        });
+        return;
+      }
+
       setError(null);
+      setIsOutsideDeliveryRadius(false);
+      setDeliveryRadiusError(null);
       setCheckoutSummary(
         mapCheckoutPricingToSummary(result.data.pricing, itemCount),
       );
@@ -278,7 +337,13 @@ export function useCartCheckout(items: CartLineItem[]) {
     return () => {
       cancelled = true;
     };
-  }, [getPreviewAddressId, paymentMethod, itemCount]);
+  }, [
+    getPreviewAddressId,
+    paymentMethod,
+    itemCount,
+    cartLinesKey,
+    cartSummary,
+  ]);
 
   const placeOrder = useCallback(
     async (specialInstructions: string): Promise<PlaceOrderResult | null> => {
@@ -308,6 +373,15 @@ export function useCartCheckout(items: CartLineItem[]) {
         Alert.alert(
           'Restaurant closed',
           'This restaurant is closed right now. Try again later.',
+        );
+        return null;
+      }
+
+      if (isOutsideDeliveryRadius || deliveryRadiusError) {
+        Alert.alert(
+          'Outside delivery area',
+          deliveryRadiusError ??
+            'This address is outside our delivery area. Choose another address.',
         );
         return null;
       }
@@ -355,11 +429,35 @@ export function useCartCheckout(items: CartLineItem[]) {
       if (!preview.success) {
         setIsPlacing(false);
         setError(preview.error);
+        const serverCode = String(preview.error.details?.serverCode ?? '').toUpperCase();
+        const msg = String(preview.error.message ?? '').toLowerCase();
+        const isRadiusErr =
+          serverCode === 'OUTSIDE_DELIVERY_RADIUS' ||
+          msg.includes('delivery radius') ||
+          msg.includes('outside our delivery area');
+        if (isRadiusErr) {
+          setIsOutsideDeliveryRadius(true);
+          setDeliveryRadiusError(preview.error.message);
+        }
         logger.warn('checkout: preview failed', {
           code: preview.error.code,
           message: preview.error.message,
         });
-        Alert.alert('Checkout', preview.error.message);
+        Alert.alert('Delivery Area', preview.error.message);
+        return null;
+      }
+
+      const previewDistance =
+        preview.data.pricing.distanceKm != null
+          ? Number(preview.data.pricing.distanceKm)
+          : null;
+      if (previewDistance != null && previewDistance > 50) {
+        setIsPlacing(false);
+        const radiusMsg =
+          'Sorry for the inconvenience. Your location is not within the delivery radius (50 km). Please choose an address within the radius or contact admin.';
+        setIsOutsideDeliveryRadius(true);
+        setDeliveryRadiusError(radiusMsg);
+        Alert.alert('Delivery Area', radiusMsg);
         return null;
       }
 
@@ -410,17 +508,13 @@ export function useCartCheckout(items: CartLineItem[]) {
         // Never add KEY_SECRET. Remove before production.
         if (!isRazorpayCheckout(checkout)) {
           const keyId = (RAZORPAY_KEY_ID ?? environment.razorpayKeyId ?? '').trim();
-          const amountInr =
-            parseMoney(orderResult.data.pricing?.total) ||
-            checkoutSummary.finalTotal ||
-            0;
+          const amountInr = parseMoney(orderResult.data.pricing?.total);
 
           logger.info('checkout: TEST fallback probe', {
             keyPresent: keyId.length > 0,
             keyPrefix: keyId ? keyId.slice(0, 10) : null,
             amountInr,
             pricingTotal: orderResult.data.pricing?.total ?? null,
-            summaryTotal: checkoutSummary.finalTotal,
           });
 
           checkout = buildTestEnvPaymentCheckout({
@@ -552,14 +646,15 @@ export function useCartCheckout(items: CartLineItem[]) {
     },
     [
       applyServerCart,
+      deliveryRadiusError,
       enabledMethods,
+      ensurePlaceOrderAddressId,
+      isOutsideDeliveryRadius,
       items,
       methodReasons,
       paymentMethod,
       refresh,
       restaurantIsOpen,
-      ensurePlaceOrderAddressId,
-      checkoutSummary.finalTotal,
     ],
   );
 
@@ -592,6 +687,8 @@ export function useCartCheckout(items: CartLineItem[]) {
     isPlacing,
     isRefreshingPreview,
     error,
+    isOutsideDeliveryRadius,
+    deliveryRadiusError,
     reloadMeta: loadMeta,
   };
 }

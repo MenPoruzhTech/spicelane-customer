@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { colors, radius, spacing } from '@/design-system';
 import { formatCurrency } from '@/utils/formatCurrency';
 import type { PortionOption } from '@/features/catalog/types/dish';
@@ -9,14 +10,6 @@ interface PortionSelectorProps {
   portions: PortionOption[];
   selectedPortionId: string;
   onSelect: (portionId: string) => void;
-}
-
-function formatPortionPrice(modifier: number): string {
-  if (modifier === 0) {
-    return 'Free';
-  }
-
-  return `+${formatCurrency(modifier)}`;
 }
 
 export function PortionSelector({
@@ -56,9 +49,17 @@ export function PortionSelector({
             >
               {portion.label}
             </AppText>
-            <AppText variant="labelMedium" color={colors.textSecondary}>
-              {formatPortionPrice(portion.priceModifier)}
-            </AppText>
+            {portion.price != null ? (
+              <DishPrice
+                price={portion.price}
+                offerPrice={portion.offerPrice}
+                variant="labelMedium"
+              />
+            ) : (
+              <AppText variant="labelMedium" color={colors.textSecondary}>
+                {formatCurrency(portion.priceModifier)}
+              </AppText>
+            )}
           </Pressable>
         );
       })}

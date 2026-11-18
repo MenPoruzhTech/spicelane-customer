@@ -37,10 +37,25 @@ describe('menuMappers', () => {
 
   it('maps variants to portion price modifiers relative to base price', () => {
     const detail = mapMenuItemToFoodDetail(sampleItem);
+    expect(detail.portions[0].price).toBe(12.5);
     expect(detail.portions[0].priceModifier).toBe(0);
+    expect(detail.portions[1].price).toBe(15);
     expect(detail.portions[1].priceModifier).toBe(2.5);
     expect(detail.addons[0].price).toBe(2);
     expect(detail.categories).toEqual(['Mains']);
+  });
+
+  it('maps null base Regular variant id to a stable synthetic portion id', () => {
+    const detail = mapMenuItemToFoodDetail({
+      ...sampleItem,
+      variants: [
+        { id: null, name: 'Regular', price: '12.50' },
+        { id: 'v2', name: 'Large', price: '15.00' },
+      ],
+    });
+
+    expect(detail.portions[0].id).toBe('mit-1-regular');
+    expect(detail.portions[1].id).toBe('v2');
   });
 });
 

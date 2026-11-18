@@ -49,6 +49,31 @@ export function resolveOfferPrice(
   return offer;
 }
 
+export function resolveVariantOfferPrice(
+  variantPrice: number,
+  item: ApiMenuItem,
+): number | undefined {
+  if (variantPrice <= 0) {
+    return undefined;
+  }
+  const discountType = (item.discountType ?? '').toUpperCase();
+  const discountVal = parseOptionalMoney(item.discountValue);
+
+  if (discountType === 'PERCENTAGE' && discountVal != null && discountVal > 0) {
+    const discountAmount =
+      Math.round(((variantPrice * discountVal) / 100) * 100) / 100;
+    const offer = Math.round((variantPrice - discountAmount) * 100) / 100;
+    return offer > 0 && offer < variantPrice ? offer : undefined;
+  }
+
+  if (discountType === 'FIXED' && discountVal != null && discountVal > 0) {
+    const offer = Math.round((variantPrice - discountVal) * 100) / 100;
+    return offer > 0 && offer < variantPrice ? offer : undefined;
+  }
+
+  return resolveOfferPrice(variantPrice, item.discountApplyAmount);
+}
+
 export function resolveImage(
   imageUrl?: string | null,
   fallback: ImageSourcePropType = images.onboardingHero1,
@@ -144,18 +169,38 @@ export function mapMenuItemToFoodDetail(item: ApiMenuItem): FoodDetail {
     addon => addon.isAvailable !== false,
   );
 
+  const summary = mapMenuItemToDishSummary(item);
+
   const portions: PortionOption[] =
     variants.length > 0
-      ? variants.map((variant, index) => ({
-          id: variant.id,
-          label: variant.name,
-          priceModifier: parseMoney(variant.price) - basePrice,
-          isDefault: index === 0,
-        }))
+      ? variants.map((variant, index) => {
+          const variantPrice = parseMoney(variant.price);
+          const variantOfferPrice = resolveVariantOfferPrice(
+            variantPrice,
+            item,
+          );
+          return {
+            id: variant.id?.trim() ? variant.id : `${item.id}-regular`,
+            label: variant.name,
+            price: variantPrice,
+            ...(variantOfferPrice != null
+              ? { offerPrice: variantOfferPrice }
+              : {}),
+            priceModifier: variantPrice - basePrice,
+            isDefault:
+              typeof variant.isDefault === 'boolean'
+                ? variant.isDefault
+                : index === 0,
+          };
+        })
       : [
           {
             id: `${item.id}-regular`,
             label: 'Regular',
+            price: basePrice,
+            ...(summary.offerPrice != null
+              ? { offerPrice: summary.offerPrice }
+              : {}),
             priceModifier: 0,
             isDefault: true,
           },
@@ -167,7 +212,6 @@ export function mapMenuItemToFoodDetail(item: ApiMenuItem): FoodDetail {
     price: parseMoney(addon.price),
   }));
 
-  const summary = mapMenuItemToDishSummary(item);
   return {
     ...summary,
     longDescription: item.description?.trim() || 'Freshly prepared to order.',

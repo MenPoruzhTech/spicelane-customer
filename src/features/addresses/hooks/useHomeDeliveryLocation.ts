@@ -116,5 +116,41 @@ export function useHomeDeliveryLocation() {
     };
   }, [preferLocalCurrent, localCurrentLocation, selectedAddress]);
 
-  return { location };
+  const coordinates = useMemo((): {
+    latitude: number;
+    longitude: number;
+  } | null => {
+    if (preferLocalCurrent && localCurrentLocation) {
+      return {
+        latitude: localCurrentLocation.latitude,
+        longitude: localCurrentLocation.longitude,
+      };
+    }
+    if (
+      selectedAddress?.latitude != null &&
+      selectedAddress?.longitude != null &&
+      Number.isFinite(Number(selectedAddress.latitude)) &&
+      Number.isFinite(Number(selectedAddress.longitude))
+    ) {
+      return {
+        latitude: Number(selectedAddress.latitude),
+        longitude: Number(selectedAddress.longitude),
+      };
+    }
+    if (localCurrentLocation) {
+      return {
+        latitude: localCurrentLocation.latitude,
+        longitude: localCurrentLocation.longitude,
+      };
+    }
+    return null;
+  }, [preferLocalCurrent, localCurrentLocation, selectedAddress]);
+
+  return {
+    location,
+    selectedAddress,
+    localCurrentLocation,
+    coordinates,
+    refreshHomeLocation,
+  };
 }

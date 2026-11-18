@@ -43,14 +43,18 @@ export interface CartSummary {
   itemTotal: number;
   /** Auto-applied food/category discount from server. */
   discount: number;
-  handlingFee: number;
   deliveryFee: number;
   taxes: number;
   grandTotal: number;
 }
 
+/** Matches server checkout preview/order pricing (no handling fee). */
 export interface CartCheckoutSummary extends CartSummary {
+  tip: number;
   finalTotal: number;
+  hasDeliveryAddress: boolean;
+  distanceKm?: number | null;
+  isServiceable?: boolean;
 }
 
 export interface CartState {

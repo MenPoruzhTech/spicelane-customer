@@ -80,7 +80,6 @@ export function mapCartPricingToSummary(
     itemCount,
     itemTotal: parseMoney(cart.pricing?.subtotal),
     discount: parseMoney(cart.pricing?.discount),
-    handlingFee: 0,
     deliveryFee: parseMoney(cart.pricing?.deliveryFee),
     taxes: 0,
     grandTotal: parseMoney(cart.pricing?.total),
@@ -95,11 +94,26 @@ export function mapCheckoutPricingToSummary(
     itemCount,
     itemTotal: parseMoney(pricing.subtotal),
     discount: parseMoney(pricing.discount),
-    handlingFee: 0,
     deliveryFee: parseMoney(pricing.deliveryFee),
     taxes: parseMoney(pricing.tax),
+    tip: parseMoney(pricing.tip),
     grandTotal: parseMoney(pricing.total),
     finalTotal: parseMoney(pricing.total),
+    hasDeliveryAddress: true,
+    distanceKm: pricing.distanceKm != null ? Number(pricing.distanceKm) : null,
+    isServiceable: true,
+  };
+}
+
+export function mapCartSummaryToCheckoutSummary(
+  summary: CartSummary,
+  hasDeliveryAddress = false,
+): CartCheckoutSummary {
+  return {
+    ...summary,
+    tip: 0,
+    finalTotal: summary.grandTotal,
+    hasDeliveryAddress,
   };
 }
 

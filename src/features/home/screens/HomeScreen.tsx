@@ -22,7 +22,9 @@ import { HomeHeader } from '../components/HomeHeader';
 import { OfferBannerCarousel } from '../components/OfferBannerCarousel';
 import { RecommendedFoodCard } from '../components/RecommendedFoodCard';
 import { BestSellerCard } from '../components/BestSellerCard';
+import { HomeUnserviceableState } from '../components/HomeUnserviceableState';
 import { useHomeFeed } from '../hooks/useHomeFeed';
+import { useHomeServiceability } from '../hooks/useHomeServiceability';
 import type { HomeDish } from '../types/home';
 
 export function HomeScreen() {
@@ -31,10 +33,28 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { activeTab } = useMainTabsNavigation();
   const { status, data, error, refresh, retry } = useHomeFeed();
-  const { location } = useHomeDeliveryLocation();
+  const { location, selectedAddress, coordinates, refreshHomeLocation } =
+    useHomeDeliveryLocation();
+  const {
+    isServiceable,
+    distanceKm,
+    maxDeliveryDistanceKm,
+    message: unserviceableMessage,
+    recheck: recheckServiceability,
+  } = useHomeServiceability({
+    coordinates,
+    addressId: selectedAddress?.id,
+    restaurant: data?.restaurant,
+  });
   const [query, setQuery] = useState('');
   const { refreshing, onRefresh } = usePullToRefresh(
-    useCallback(() => refresh({ silent: true }), [refresh]),
+    useCallback(async () => {
+      await Promise.all([
+        refresh({ silent: true }),
+        refreshHomeLocation(),
+        recheckServiceability(),
+      ]);
+    }, [refresh, refreshHomeLocation, recheckServiceability]),
   );
 
   useStaleRefreshWhenActive(activeTab === 'Home', refresh);
@@ -135,6 +155,41 @@ export function HomeScreen() {
           description="This restaurant has no available dishes right now. Pull to retry later."
         />
       </ScrollView>
+    );
+  }
+
+  if (!isServiceable) {
+    return (
+      <View
+        style={[
+          styles.screen,
+          { paddingTop: insets.top + spacing.sm },
+        ]}
+      >
+        <View style={styles.top}>
+          <AppTopHeader
+            onNotificationPress={() => navigation.navigate('Notifications')}
+          />
+          <HomeHeader
+            location={location}
+            onLocationPress={() =>
+              navigation.navigate('SavedAddresses', { selectMode: true })
+            }
+          />
+        </View>
+
+        <HomeUnserviceableState
+          message={unserviceableMessage}
+          distanceKm={distanceKm}
+          maxDistanceKm={maxDeliveryDistanceKm}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          onChangeLocation={() =>
+            navigation.navigate('SavedAddresses', { selectMode: true })
+          }
+          onAddAddress={() => navigation.navigate('AddAddress')}
+        />
+      </View>
     );
   }
 

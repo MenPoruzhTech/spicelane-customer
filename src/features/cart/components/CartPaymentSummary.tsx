@@ -8,9 +8,15 @@ import type { CartCheckoutSummary } from '../types/cart';
 
 interface CartPaymentSummaryProps {
   summary: CartCheckoutSummary;
+  isUnserviceable?: boolean;
 }
 
-export function CartPaymentSummary({ summary }: CartPaymentSummaryProps) {
+export function CartPaymentSummary({
+  summary,
+  isUnserviceable,
+}: CartPaymentSummaryProps) {
+  const unserviceable = isUnserviceable || summary.isServiceable === false;
+
   return (
     <AppCard elevated style={styles.card}>
       <AppText variant="headingSmall" color={colors.textPrimary}>
@@ -36,18 +42,23 @@ export function CartPaymentSummary({ summary }: CartPaymentSummaryProps) {
       ) : null}
       <View style={styles.row}>
         <AppText variant="bodyMedium" color={colors.textSecondary}>
-          Handling Fee
-        </AppText>
-        <AppText variant="bodyMedium" color={colors.textPrimary}>
-          {formatCurrency(summary.handlingFee)}
-        </AppText>
-      </View>
-      <View style={styles.row}>
-        <AppText variant="bodyMedium" color={colors.textSecondary}>
           Delivery Fee
         </AppText>
-        <AppText variant="bodyMedium" color={colors.textPrimary}>
-          {formatCurrency(summary.deliveryFee)}
+        <AppText
+          variant="bodyMedium"
+          color={
+            unserviceable
+              ? colors.error
+              : summary.hasDeliveryAddress
+              ? colors.textPrimary
+              : colors.textTertiary
+          }
+        >
+          {unserviceable
+            ? 'Outside delivery radius'
+            : summary.hasDeliveryAddress
+            ? formatCurrency(summary.deliveryFee)
+            : 'Calculated at address'}
         </AppText>
       </View>
       {summary.taxes > 0 ? (
@@ -57,6 +68,16 @@ export function CartPaymentSummary({ summary }: CartPaymentSummaryProps) {
           </AppText>
           <AppText variant="bodyMedium" color={colors.textPrimary}>
             {formatCurrency(summary.taxes)}
+          </AppText>
+        </View>
+      ) : null}
+      {summary.tip > 0 ? (
+        <View style={styles.row}>
+          <AppText variant="bodyMedium" color={colors.textSecondary}>
+            Tip
+          </AppText>
+          <AppText variant="bodyMedium" color={colors.textPrimary}>
+            {formatCurrency(summary.tip)}
           </AppText>
         </View>
       ) : null}

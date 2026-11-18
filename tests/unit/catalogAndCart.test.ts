@@ -1,9 +1,12 @@
-import { calculateCartSummary } from '@/features/cart/utils/cartCalculations';
+import {
+  mapCartPricingToSummary,
+  mapCartSummaryToCheckoutSummary,
+  mapCheckoutPricingToSummary,
+} from '@/features/cart/mappers/cartMappers';
 import {
   mapPromotionToPromoOffer,
   resolveOfferPrice,
 } from '@/features/catalog/mappers/menuMappers';
-import type { CartLineItem } from '@/features/cart/types/cart';
 import { formatOfferDateRange } from '@/utils/formatDate';
 
 describe('formatOfferDateRange', () => {
@@ -69,60 +72,66 @@ describe('mapPromotionToPromoOffer', () => {
   });
 });
 
-describe('calculateCartSummary', () => {
-  it('calculates display totals for cart items', () => {
-    const items: CartLineItem[] = [
-      {
-        lineId: 'line-1',
-        dishId: 'veg-biryani',
-        name: 'Veg Biryani',
-        description: 'Spicy',
-        image: 0,
-        diet: 'veg',
-        portionId: 'regular',
-        portionLabel: 'Regular',
-        addonIds: [],
-        addonLabels: [],
-        unitPrice: 9.49,
-        quantity: 2,
-        available: true,
+describe('cart pricing mappers', () => {
+  it('maps server cart pricing to authoritative summary', () => {
+    const summary = mapCartPricingToSummary({
+      id: 'cart-1',
+      customerId: 'cust-1',
+      items: [
+        {
+          id: 'line-1',
+          menuItemId: 'dish-1',
+          quantity: 2,
+          unitPrice: 150,
+          lineTotal: 300,
+        },
+      ],
+      pricing: {
+        subtotal: 300,
+        discount: 30,
+        deliveryFee: 0,
+        total: 270,
       },
-    ];
-
-    const summary = calculateCartSummary(items);
+    });
 
     expect(summary.itemCount).toBe(2);
-    expect(summary.itemTotal).toBeCloseTo(18.98);
-    expect(summary.handlingFee).toBe(20);
-    expect(summary.deliveryFee).toBe(29);
-    expect(summary.discount).toBe(0);
-    expect(summary.grandTotal).toBeGreaterThan(summary.itemTotal);
+    expect(summary.itemTotal).toBe(300);
+    expect(summary.discount).toBe(30);
+    expect(summary.grandTotal).toBe(270);
   });
 
-  it('applies auto food discount to checkout totals', () => {
-    const items: CartLineItem[] = [
-      {
-        lineId: 'line-1',
-        dishId: 'paneer-burger',
-        name: 'Spicy Paneer Burger',
-        description: 'Spicy',
-        image: 0,
-        diet: 'veg',
-        portionId: 'regular',
-        portionLabel: 'Regular',
-        addonIds: [],
-        addonLabels: [],
-        unitPrice: 199,
-        offerUnitPrice: 179,
-        quantity: 3,
-        available: true,
-      },
-    ];
-    const summary = calculateCartSummary(items, 60);
+  it('maps cart summary to checkout summary with hasDeliveryAddress indicator', () => {
+    const cartSummary = {
+      itemCount: 2,
+      itemTotal: 300,
+      discount: 30,
+      deliveryFee: 0,
+      taxes: 0,
+      grandTotal: 270,
+    };
 
-    expect(summary.discount).toBe(60);
-    expect(summary.grandTotal).toBeLessThan(
-      calculateCartSummary(items).grandTotal,
+    const checkoutSummaryNoAddress = mapCartSummaryToCheckoutSummary(
+      cartSummary,
+      false,
     );
+    expect(checkoutSummaryNoAddress.hasDeliveryAddress).toBe(false);
+    expect(checkoutSummaryNoAddress.finalTotal).toBe(270);
+    expect(checkoutSummaryNoAddress.itemTotal).toBe(300);
+
+    const checkoutSummaryWithAddress = mapCheckoutPricingToSummary(
+      {
+        subtotal: 300,
+        discount: 30,
+        deliveryFee: 40,
+        tax: 15,
+        tip: 10,
+        total: 335,
+      },
+      2,
+    );
+    expect(checkoutSummaryWithAddress.hasDeliveryAddress).toBe(true);
+    expect(checkoutSummaryWithAddress.deliveryFee).toBe(40);
+    expect(checkoutSummaryWithAddress.taxes).toBe(15);
+    expect(checkoutSummaryWithAddress.finalTotal).toBe(335);
   });
 });

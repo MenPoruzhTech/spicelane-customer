@@ -2,7 +2,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -23,6 +22,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { useCart } from '@/features/cart/context/CartContext';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
+import { AnimatedFavouriteButton } from '@/features/favourites/components/AnimatedFavouriteButton';
 import { useFavouriteToggle } from '@/features/favourites/hooks/useFavouriteToggle';
 import { AddonSelector } from '../components/AddonSelector';
 import { PortionSelector } from '../components/PortionSelector';
@@ -62,21 +62,31 @@ export function FoodDetailModal({ navigation, route }: Props) {
 
   const activePortionId = selectedPortionId ?? defaultPortionId;
 
+  const selectedPortion = useMemo(() => {
+    if (!data) return null;
+    return (
+      data.portions.find(item => item.id === activePortionId) ??
+      data.portions[0] ??
+      null
+    );
+  }, [data, activePortionId]);
+
+  const activePrice = selectedPortion?.price ?? data?.price ?? 0;
+  const activeOfferPrice =
+    selectedPortion?.offerPrice ?? (selectedPortion ? undefined : data?.offerPrice);
+
   const lineTotal = useMemo(() => {
-    if (!data || !activePortionId) {
+    if (!data || !selectedPortion) {
       return 0;
     }
 
-    const portion =
-      data.portions.find(item => item.id === activePortionId) ??
-      data.portions[0];
     const addonsTotal = data.addons
       .filter(addon => selectedAddonIds.includes(addon.id))
       .reduce((total, addon) => total + addon.price, 0);
-    const basePrice = data.offerPrice ?? data.price;
+    const basePrice = selectedPortion.offerPrice ?? selectedPortion.price;
 
-    return (basePrice + portion.priceModifier + addonsTotal) * quantity;
-  }, [activePortionId, data, quantity, selectedAddonIds]);
+    return (basePrice + addonsTotal) * quantity;
+  }, [data, selectedPortion, quantity, selectedAddonIds]);
 
   const toggleAddon = (addonId: string) => {
     setSelectedAddonIds(current =>
@@ -87,23 +97,20 @@ export function FoodDetailModal({ navigation, route }: Props) {
   };
 
   const hasServingSizes = data
-    ? data.portions.some(portion => !portion.id.endsWith('-regular'))
+    ? data.portions.some(
+        portion => typeof portion.id === 'string' && !portion.id.endsWith('-regular'),
+      )
     : false;
 
   const isOutOfStock = data?.available === false;
 
   const handleAddToCart = async () => {
-    if (!data || !activePortionId) {
+    if (!data || !selectedPortion) {
       return;
     }
 
     if (data.available === false) {
       Alert.alert('Out of stock', 'This dish is unavailable right now.');
-      return;
-    }
-
-    const portion = data.portions.find(item => item.id === activePortionId);
-    if (!portion) {
       return;
     }
 
@@ -114,7 +121,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
       (total, addon) => total + addon.price,
       0,
     );
-    const basePrice = data.offerPrice ?? data.price;
+    const basePrice = selectedPortion.offerPrice ?? selectedPortion.price;
 
     const failureMessage = await addItem({
       dishId: data.id,
@@ -122,12 +129,12 @@ export function FoodDetailModal({ navigation, route }: Props) {
       description: data.description,
       image: data.image,
       diet: data.diet,
-      portionId: portion.id,
-      portionLabel: portion.label,
+      portionId: selectedPortion.id,
+      portionLabel: selectedPortion.label,
       addonIds: selectedAddons.map(addon => addon.id),
       addonLabels: selectedAddons.map(addon => addon.label),
       specialInstructions: specialInstructions.trim() || undefined,
-      unitPrice: basePrice + portion.priceModifier + addonsTotal,
+      unitPrice: basePrice + addonsTotal,
       quantity,
     });
 
@@ -159,6 +166,7 @@ export function FoodDetailModal({ navigation, route }: Props) {
         <AppTopHeader
           onBackPress={() => navigation.goBack()}
           backAccessibilityLabel="Close food details"
+          showNotification={false}
         />
       </View>
 
@@ -183,32 +191,30 @@ export function FoodDetailModal({ navigation, route }: Props) {
 
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <DietaryIndicator diet={data.diet} />
-            <AppText variant="headingLarge" color={colors.textPrimary} style={styles.title}>
-              {data.name}
-            </AppText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                isFavourite ? 'Remove from favourites' : 'Add to favourites'
-              }
-              onPress={() => {
-                void toggleFavourite();
-              }}
-              disabled={favouriteUpdating}
-              style={styles.favButton}
-            >
-              <AppIcon
-                name="heart"
-                color={isFavourite ? colors.primary : colors.textTertiary}
-                size={dimensions.iconSizeMedium}
+            <View style={styles.titleWithDiet}>
+              <DietaryIndicator diet={data.diet} />
+              <AppText
+                variant="headingLarge"
+                color={colors.textPrimary}
+                style={styles.title}
+              >
+                {data.name}
+              </AppText>
+            </View>
+            <View style={styles.priceAndFav}>
+              <DishPrice
+                price={activePrice}
+                offerPrice={activeOfferPrice}
+                variant="headingMedium"
               />
-            </Pressable>
-            <DishPrice
-              price={data.price}
-              offerPrice={data.offerPrice}
-              variant="headingMedium"
-            />
+              <AnimatedFavouriteButton
+                isFavourite={isFavourite}
+                onToggle={() => {
+                  void toggleFavourite();
+                }}
+                disabled={favouriteUpdating}
+              />
+            </View>
           </View>
 
           <View style={styles.metaRow}>
@@ -368,17 +374,24 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  titleWithDiet: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   title: {
     flex: 1,
   },
-  favButton: {
-    width: dimensions.minTouchTarget,
-    height: dimensions.minTouchTarget,
+  priceAndFav: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.sm,
+    flexShrink: 0,
   },
   metaRow: {
     gap: spacing.xs,

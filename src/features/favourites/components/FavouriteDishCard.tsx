@@ -46,7 +46,12 @@ export function FavouriteDishCard({
               onToggleFavourite();
             }}
           >
-            <AppIcon name="heart" color={colors.primary} size={20} />
+            <AppIcon
+              name="heart"
+              color={colors.primary}
+              fill={colors.primary}
+              size={20}
+            />
           </Pressable>
         </View>
 
