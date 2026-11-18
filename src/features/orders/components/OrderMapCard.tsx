@@ -59,18 +59,13 @@ export function OrderMapCard({
       : null;
   }, [latitude, longitude]);
 
-  // Compute stable initial region once on mount or when destination is ready
+  // Seed camera from real points only — no hardcoded city fallback.
   const initialRegion = useMemo(() => {
     const points = [destination, pickup, partner].filter(
       (point): point is MapPoint => Boolean(point),
     );
     if (points.length === 0) {
-      return {
-        latitude: 13.0827,
-        longitude: 80.2707,
-        latitudeDelta: 0.05,
-        longitudeDelta: 0.05,
-      };
+      return null;
     }
     const lats = points.map(point => point.latitude);
     const lngs = points.map(point => point.longitude);
@@ -84,8 +79,7 @@ export function OrderMapCard({
       latitudeDelta: Math.max(0.012, (maxLat - minLat) * 1.8 || 0.012),
       longitudeDelta: Math.max(0.012, (maxLng - minLng) * 1.8 || 0.012),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [destination, pickup, partner]);
 
   // Smoothly adjust viewport when key points become available (after transition).
   useEffect(() => {
@@ -122,13 +116,23 @@ export function OrderMapCard({
     Linking.openURL(url).catch(() => {});
   };
 
-  const hasCoordinates = Boolean(destination || pickup || partner);
+  const hasCoordinates = Boolean(initialRegion);
+  // Remount only when corridor anchors change — not on every partner GPS tick.
+  const mapSeedKey = [
+    destination
+      ? `${destination.latitude.toFixed(5)},${destination.longitude.toFixed(5)}`
+      : 'd',
+    pickup
+      ? `${pickup.latitude.toFixed(5)},${pickup.longitude.toFixed(5)}`
+      : 'p',
+  ].join('|');
 
   return (
     <View style={[styles.card, shadows.small]}>
       <View style={[styles.map, { height: mapHeight }]}>
-        {hasCoordinates && mapReady ? (
+        {hasCoordinates && mapReady && initialRegion ? (
           <MapView
+            key={mapSeedKey}
             ref={mapRef}
             style={StyleSheet.absoluteFill}
             provider={PROVIDER_GOOGLE}

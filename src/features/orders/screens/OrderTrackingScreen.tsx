@@ -22,7 +22,6 @@ import { useOrderTracking } from '../hooks/useOrderTracking';
 import { useOrderLiveTracking } from '../hooks/useOrderLiveTracking';
 import { useOrderRoutePolyline } from '../hooks/useOrderRoutePolyline';
 import { partnerToDropPolyline } from '../utils/partnerToDropPolyline';
-import { useRestaurantLocation } from '@/features/catalog/hooks/useRestaurantLocation';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
@@ -47,7 +46,6 @@ export function OrderTrackingScreen() {
   );
   const { polyline, partnerPoint, dropPoint, pickupPoint: livePickupPoint } =
     useOrderLiveTracking(order);
-  const restaurantLocation = useRestaurantLocation();
 
   const rider = partnerPoint
     ? { lat: partnerPoint.lat, lng: partnerPoint.lng }
@@ -58,7 +56,7 @@ export function OrderTrackingScreen() {
         }
       : null;
   // Destination = order delivery address (selected at checkout / addressRaw).
-  // Live tracking drop is trip corridor fallback only when order has no coords.
+  // Live tracking drop only when order has no coords.
   const drop =
     order?.destinationLatitude != null && order.destinationLongitude != null
       ? {
@@ -79,16 +77,8 @@ export function OrderTrackingScreen() {
   );
 
   const pickupPoint = useMemo(() => {
-    const lat =
-      order?.pickupLatitude ??
-      livePickupPoint?.lat ??
-      restaurantLocation?.latitude ??
-      null;
-    const lng =
-      order?.pickupLongitude ??
-      livePickupPoint?.lng ??
-      restaurantLocation?.longitude ??
-      null;
+    const lat = order?.pickupLatitude ?? livePickupPoint?.lat ?? null;
+    const lng = order?.pickupLongitude ?? livePickupPoint?.lng ?? null;
     return lat != null && lng != null
       ? {
           latitude: lat,
@@ -100,8 +90,6 @@ export function OrderTrackingScreen() {
     order?.pickupLongitude,
     livePickupPoint?.lat,
     livePickupPoint?.lng,
-    restaurantLocation?.latitude,
-    restaurantLocation?.longitude,
   ]);
 
   const dropPointCoords = useMemo(() => {
@@ -208,15 +196,17 @@ export function OrderTrackingScreen() {
                     : null
               }
               polyline={
-                roadPolyline.length > 1
-                  ? roadPolyline
-                  : routeLine.length > 1
-                    ? routeLine
-                    : order.polyline
+                (order.status === 'PICKED_UP' ||
+                  order.status === 'OUT_FOR_DELIVERY') &&
+                routeLine.length > 1
+                  ? routeLine
+                  : roadPolyline.length > 1
+                    ? roadPolyline
+                    : routeLine.length > 1
+                      ? routeLine
+                      : order.polyline
               }
-              restaurantName={
-                order.restaurantName ?? restaurantLocation?.name ?? 'Restaurant'
-              }
+              restaurantName={order.restaurantName ?? 'Restaurant'}
             />
           ) : null}
 

@@ -14,8 +14,6 @@ import {
   onRealtimeDisconnect,
   subscribeOrder,
 } from '@/services/realtime/realtimeClient';
-import { getCachedRestaurantLocation } from '@/services/restaurant/restaurantService';
-
 const REST_POLL_MS = 3000;
 
 function toPoint(
@@ -64,21 +62,10 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
     );
     lastSeqRef.current = tracked.trackingSeq;
 
-    const cachedRestaurant = getCachedRestaurantLocation();
-    const isPickedUp =
-      tracked.status === 'PICKED_UP' || tracked.status === 'OUT_FOR_DELIVERY';
-    const fallbackLat =
-      tracked.partnerLatitude ??
-      (isPickedUp
-        ? (tracked.pickupLatitude ?? cachedRestaurant?.latitude ?? null)
-        : null);
-    const fallbackLng =
-      tracked.partnerLongitude ??
-      (isPickedUp
-        ? (tracked.pickupLongitude ?? cachedRestaurant?.longitude ?? null)
-        : null);
-
-    setPartnerPoint(toPoint(fallbackLat, fallbackLng));
+    // Partner pin = live/tracking partner only. Never invent at restaurant.
+    setPartnerPoint(
+      toPoint(tracked.partnerLatitude, tracked.partnerLongitude),
+    );
     setDropPoint(
       tracked.destinationLatitude != null &&
         tracked.destinationLongitude != null
@@ -89,12 +76,16 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         : null,
     );
 
-    const initialPickupLat =
-      tracked.pickupLatitude ?? cachedRestaurant?.latitude ?? null;
-    const initialPickupLng =
-      tracked.pickupLongitude ?? cachedRestaurant?.longitude ?? null;
-    if (initialPickupLat != null && initialPickupLng != null) {
-      setPickupPoint({ lat: initialPickupLat, lng: initialPickupLng });
+    if (
+      tracked.pickupLatitude != null &&
+      tracked.pickupLongitude != null
+    ) {
+      setPickupPoint({
+        lat: tracked.pickupLatitude,
+        lng: tracked.pickupLongitude,
+      });
+    } else {
+      setPickupPoint(null);
     }
   }, []);
 

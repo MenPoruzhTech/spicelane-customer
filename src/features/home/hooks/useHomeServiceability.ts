@@ -8,8 +8,8 @@ import type { ApiRestaurantSummary } from '@/features/catalog/types/api';
 
 const MAX_DELIVERY_DISTANCE_KM = 50;
 
-function defaultOutsideMessage(maxKm: number): string {
-  return `Sorry for the inconvenience. Your location is not within the delivery radius (${maxKm} km). Please choose an address within the radius or contact admin.`;
+function defaultOutsideMessage(): string {
+  return `Sorry for the inconvenience. Your location is not within the delivery radius. Please choose an another address `;
 }
 
 interface UseHomeServiceabilityParams {
@@ -60,20 +60,26 @@ export function useHomeServiceability({
     setIsChecking(true);
 
     (async () => {
-      const res = await checkServiceability({
-        latitude: coordinates?.latitude,
-        longitude: coordinates?.longitude,
-        addressId: addressId ?? undefined,
-        restaurantId: restaurant?.id,
-      });
+      try {
+        const res = await checkServiceability({
+          latitude: coordinates?.latitude,
+          longitude: coordinates?.longitude,
+          addressId: addressId ?? undefined,
+          restaurantId: restaurant?.id,
+        });
 
-      if (cancelled) {
-        return;
-      }
+        if (cancelled) {
+          return;
+        }
 
-      setIsChecking(false);
-      if (res.success) {
-        setApiResult(res.data);
+        setIsChecking(false);
+        if (res.success) {
+          setApiResult(res.data);
+        }
+      } catch {
+        if (!cancelled) {
+          setIsChecking(false);
+        }
       }
     })();
 
