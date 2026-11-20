@@ -29,12 +29,15 @@ const ACTIVE_STATUSES = new Set<string>([
   'OUT_FOR_DELIVERY',
 ]);
 
+/** Matches server `CUSTOMER_CANCEL_ALLOWED` (pre-pickup + post-pickup). */
 const CANCELABLE_STATUSES = new Set<string>([
   'PLACED',
   'RESTAURANT_ACCEPTED',
   'PREPARING',
   'FOOD_READY',
   'PARTNER_ASSIGNED',
+  'PICKED_UP',
+  'OUT_FOR_DELIVERY',
 ]);
 
 const STATUS_LABELS: Record<string, string> = {

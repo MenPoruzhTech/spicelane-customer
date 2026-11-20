@@ -46,12 +46,16 @@ export async function getOrderTimeline(
   );
 }
 
+/** Server `CancelOrderDto.customerCancelReason` — required, 1–500 chars. */
+export const DEFAULT_CUSTOMER_CANCEL_REASON = 'Cancelled by customer';
+
 export async function cancelOrder(
   orderId: string,
-  reason?: string,
+  customerCancelReason: string = DEFAULT_CUSTOMER_CANCEL_REASON,
 ): Promise<Result<unknown>> {
+  const reason = customerCancelReason.trim() || DEFAULT_CUSTOMER_CANCEL_REASON;
   return apiClient.post(`${BASE}/${encodeURIComponent(orderId)}/cancel`, {
-    reason,
+    customerCancelReason: reason,
   });
 }
 

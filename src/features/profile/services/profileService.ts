@@ -73,16 +73,30 @@ export async function updateUserProfile(
   }
 
   const { firstName, lastName } = splitName(fullName);
+  // Always send lastName (incl. "") so server clears stale surname when full
+  // name shrinks to one word. Omitting lastName leaves previous value on PATCH.
   const payload: UpdateProfileInput = {
     firstName,
-    lastName: lastName || undefined,
+    lastName,
   };
 
   if (updates.email?.trim()) {
-    payload.email = updates.email.trim();
+    payload.email = updates.email.trim().toLowerCase();
   }
-  if (updates.dateOfBirth?.trim()) {
-    payload.dateOfBirth = updates.dateOfBirth.trim();
+
+  const dob = updates.dateOfBirth?.trim() ?? '';
+  if (dob) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+      return {
+        success: false,
+        error: createApiError(
+          'VALIDATION_ERROR',
+          'Date of birth must be YYYY-MM-DD.',
+        ),
+      };
+    }
+    // Server UpdateProfileDto: @IsDateString() on calendar date (@db.Date).
+    payload.dateOfBirth = dob;
   }
 
   const result = await updateProfile(payload);
@@ -90,4 +104,9 @@ export async function updateUserProfile(
     return result;
   }
   return { success: true, data: mapApiProfileToUser(result.data) };
+}
+
+/** Exported for unit tests — name split used by PATCH /profile. */
+export function splitFullNameForProfile(fullName: string) {
+  return splitName(fullName);
 }

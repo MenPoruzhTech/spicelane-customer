@@ -78,24 +78,33 @@ export function useOrderTracking(orderId?: string | null) {
     refresh().catch(() => {});
   }, [refresh]);
 
-  const cancelTrackedOrder = useCallback(async () => {
-    if (!order?.canCancel) {
-      Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
-      return false;
-    }
+  const cancelTrackedOrder = useCallback(
+    async (customerCancelReason: string) => {
+      if (!order?.canCancel) {
+        Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
+        return false;
+      }
 
-    setIsMutating(true);
-    const result = await cancelOrder(order.internalId);
-    setIsMutating(false);
+      const reason = customerCancelReason.trim();
+      if (!reason) {
+        Alert.alert('Reason required', 'Please tell us why you are cancelling.');
+        return false;
+      }
 
-    if (!result.success) {
-      Alert.alert('Unable to cancel', result.error.message);
-      return false;
-    }
+      setIsMutating(true);
+      const result = await cancelOrder(order.internalId, reason);
+      setIsMutating(false);
 
-    await refresh({ silent: true });
-    return true;
-  }, [order, refresh]);
+      if (!result.success) {
+        Alert.alert('Unable to cancel', result.error.message);
+        return false;
+      }
+
+      await refresh({ silent: true });
+      return true;
+    },
+    [order, refresh],
+  );
 
   return {
     order,

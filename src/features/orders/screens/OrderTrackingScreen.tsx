@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useFocusEffect,
@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { CancelOrderReasonModal } from '../components/CancelOrderReasonModal';
 import { OrderMapCard } from '../components/OrderMapCard';
 import { OrderPriceSummaryCard } from '../components/OrderPriceSummaryCard';
 import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
@@ -41,6 +42,7 @@ export function OrderTrackingScreen() {
     retry,
     cancelTrackedOrder,
   } = useOrderTracking(route.params.orderId);
+  const [cancelModalVisible, setCancelModalVisible] = useState(false);
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
@@ -238,18 +240,7 @@ export function OrderTrackingScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={isMutating}
-              onPress={() => {
-                Alert.alert('Cancel Order', 'Cancel this order?', [
-                  { text: 'Keep', style: 'cancel' },
-                  {
-                    text: 'Cancel order',
-                    style: 'destructive',
-                    onPress: () => {
-                      cancelTrackedOrder().catch(() => {});
-                    },
-                  },
-                ]);
-              }}
+              onPress={() => setCancelModalVisible(true)}
               style={styles.cancelButton}
             >
               <AppText variant="labelLarge" color={colors.primary}>
@@ -259,6 +250,20 @@ export function OrderTrackingScreen() {
           ) : null}
         </ScrollView>
       )}
+
+      <CancelOrderReasonModal
+        visible={cancelModalVisible}
+        busy={isMutating}
+        onClose={() => setCancelModalVisible(false)}
+        onConfirm={reason => {
+          void (async () => {
+            const ok = await cancelTrackedOrder(reason);
+            if (ok) {
+              setCancelModalVisible(false);
+            }
+          })();
+        }}
+      />
     </View>
   );
 }

@@ -44,14 +44,12 @@ export function PersonalInformationScreen() {
   );
 
   const handleSave = async () => {
-    const ok = await saveChanges();
-    if (ok) {
+    const saveError = await saveChanges();
+    if (!saveError) {
       navigation.goBack();
       return;
     }
-    if (error) {
-      Alert.alert('Unable to save', error);
-    }
+    Alert.alert('Unable to save', saveError);
   };
 
   if (isLoading) {

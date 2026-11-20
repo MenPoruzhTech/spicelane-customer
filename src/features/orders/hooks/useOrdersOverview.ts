@@ -51,8 +51,8 @@ export function useOrdersOverview() {
   }, [refresh]);
 
   const cancelMutation = useMutation({
-    mutationFn: async (internalId: string) =>
-      unwrapResult(await cancelOrder(internalId)),
+    mutationFn: async (input: { internalId: string; reason: string }) =>
+      unwrapResult(await cancelOrder(input.internalId, input.reason)),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
     },
@@ -63,21 +63,33 @@ export function useOrdersOverview() {
       unwrapResult(await reorderOrder(internalId)),
   });
 
-  const cancelActiveOrder = useCallback(async () => {
-    const order = overview?.currentOrder;
-    if (!order?.canCancel) {
-      Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
-      return false;
-    }
+  const cancelActiveOrder = useCallback(
+    async (customerCancelReason: string) => {
+      const order = overview?.currentOrder;
+      if (!order?.canCancel) {
+        Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
+        return false;
+      }
 
-    try {
-      await cancelMutation.mutateAsync(order.internalId);
-      return true;
-    } catch (err) {
-      Alert.alert('Unable to cancel', toApiError(err).message);
-      return false;
-    }
-  }, [cancelMutation, overview?.currentOrder]);
+      const reason = customerCancelReason.trim();
+      if (!reason) {
+        Alert.alert('Reason required', 'Please tell us why you are cancelling.');
+        return false;
+      }
+
+      try {
+        await cancelMutation.mutateAsync({
+          internalId: order.internalId,
+          reason,
+        });
+        return true;
+      } catch (err) {
+        Alert.alert('Unable to cancel', toApiError(err).message);
+        return false;
+      }
+    },
+    [cancelMutation, overview?.currentOrder],
+  );
 
   const reorderPastOrder = useCallback(
     async (internalId: string): Promise<boolean> => {

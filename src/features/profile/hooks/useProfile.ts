@@ -46,6 +46,7 @@ export function useProfile() {
 export function usePersonalInfoForm() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<UserProfile>(EMPTY_PROFILE);
+  const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,14 +55,15 @@ export function usePersonalInfoForm() {
     queryFn: async () => unwrapResult(await getUserProfile()),
   });
 
+  // Hydrate once from server; never clobber in-progress edits on background refetch.
   useEffect(() => {
-    if (query.data) {
+    if (query.data && !dirty) {
       setForm(query.data);
       setError(null);
-    } else if (query.error) {
+    } else if (query.error && !dirty) {
       setError(toApiError(query.error).message);
     }
-  }, [query.data, query.error]);
+  }, [query.data, query.error, dirty]);
 
   const saveMutation = useMutation({
     mutationFn: async (payload: UserProfile) =>
@@ -74,6 +76,7 @@ export function usePersonalInfoForm() {
   const refresh = useCallback(
     async (_options?: { silent?: boolean }) => {
       setError(null);
+      setDirty(false);
       try {
         const result = await queryClient.fetchQuery({
           queryKey: queryKeys.profile.me,
@@ -90,22 +93,26 @@ export function usePersonalInfoForm() {
   const updateField = useCallback(
     <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
       setForm(current => ({ ...current, [key]: value }));
+      setDirty(true);
       setSaved(false);
       setError(null);
     },
     [],
   );
 
-  const saveChanges = useCallback(async () => {
+  /** null = success; string = user-facing error */
+  const saveChanges = useCallback(async (): Promise<string | null> => {
     setError(null);
     try {
       const data = await saveMutation.mutateAsync(form);
       setForm(data);
+      setDirty(false);
       setSaved(true);
-      return true;
+      return null;
     } catch (err) {
-      setError(toApiError(err).message);
-      return false;
+      const message = toApiError(err).message;
+      setError(message);
+      return message;
     }
   }, [form, saveMutation]);
 

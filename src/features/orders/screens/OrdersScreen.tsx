@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,6 +13,7 @@ import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { CancelOrderReasonModal } from '../components/CancelOrderReasonModal';
 import { CurrentOrderCard } from '../components/CurrentOrderCard';
 import { PastOrderCard } from '../components/PastOrderCard';
 import { useOrdersOverview } from '../hooks/useOrdersOverview';
@@ -35,6 +36,7 @@ export function OrdersScreen() {
     cancelActiveOrder,
     reorderPastOrder,
   } = useOrdersOverview();
+  const [cancelModalVisible, setCancelModalVisible] = useState(false);
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
@@ -116,22 +118,7 @@ export function OrdersScreen() {
                 order={overview.currentOrder}
                 onCancel={
                   overview.currentOrder.canCancel
-                    ? () => {
-                        Alert.alert(
-                          'Cancel Order',
-                          'Cancel this order?',
-                          [
-                            { text: 'Keep', style: 'cancel' },
-                            {
-                              text: 'Cancel order',
-                              style: 'destructive',
-                              onPress: () => {
-                                void cancelActiveOrder();
-                              },
-                            },
-                          ],
-                        );
-                      }
+                    ? () => setCancelModalVisible(true)
                     : undefined
                 }
                 onTrack={() =>
@@ -193,6 +180,20 @@ export function OrdersScreen() {
           ) : null}
         </ScrollView>
       )}
+
+      <CancelOrderReasonModal
+        visible={cancelModalVisible}
+        busy={isMutating}
+        onClose={() => setCancelModalVisible(false)}
+        onConfirm={reason => {
+          void (async () => {
+            const ok = await cancelActiveOrder(reason);
+            if (ok) {
+              setCancelModalVisible(false);
+            }
+          })();
+        }}
+      />
     </View>
   );
 }
