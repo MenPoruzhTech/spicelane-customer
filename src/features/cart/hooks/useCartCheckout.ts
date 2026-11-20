@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
 import { persistLocalCurrentForCheckout } from '@/features/addresses/services/localCheckoutAddressService';
+import { checkServiceability } from '@/features/addresses/services/serviceabilityApi';
 import { getOrder } from '@/features/orders/services/ordersApi';
 import { parseMoney } from '@/features/catalog/mappers/menuMappers';
 import { environment } from '@/config';
@@ -40,6 +41,38 @@ import {
 } from '../utils/cartLineExtras';
 import type { ApiCreateOrderResult, ApiPaymentCheckout } from '../types/api';
 import { validateCart } from '../services/cartApi';
+
+function formatOutsideRadiusMessage(maxKm?: number | null): string {
+  if (maxKm != null && Number.isFinite(maxKm) && maxKm > 0) {
+    return (
+      `Sorry for the inconvenience. Your location is not within the delivery radius ` +
+      `(${maxKm} km). Please choose an address within the radius or contact admin.`
+    );
+  }
+  return 'This address is outside our delivery area. Choose another address.';
+}
+
+/** Prefer server copy; fall back to details.maxDeliveryDistanceKm (never hardcode 50). */
+function deliveryRadiusMessageFromError(error: ApiError): string {
+  const message = String(error.message ?? '').trim();
+  if (message.toLowerCase().includes('delivery radius')) {
+    return message;
+  }
+
+  return formatOutsideRadiusMessage(
+    Number(error.details?.maxDeliveryDistanceKm),
+  );
+}
+
+function isDeliveryRadiusError(error: ApiError): boolean {
+  const serverCode = String(error.details?.serverCode ?? '').toUpperCase();
+  const msg = String(error.message ?? '').toLowerCase();
+  return (
+    serverCode === 'OUTSIDE_DELIVERY_RADIUS' ||
+    msg.includes('delivery radius') ||
+    msg.includes('outside our delivery area')
+  );
+}
 
 function checkoutLogSummary(checkout: ApiPaymentCheckout | undefined) {
   if (!checkout) {
@@ -157,6 +190,10 @@ export function useCartCheckout(items: CartLineItem[]) {
   const [error, setError] = useState<ApiError | null>(null);
   const [deliveryRadiusError, setDeliveryRadiusError] = useState<string | null>(null);
   const [isOutsideDeliveryRadius, setIsOutsideDeliveryRadius] = useState(false);
+  /** From /serviceability — used to gate cart when preview has no address id yet. */
+  const [maxDeliveryDistanceKm, setMaxDeliveryDistanceKm] = useState<
+    number | null
+  >(null);
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
   const cartLinesKey = items
     .map(item => `${item.lineId}:${item.quantity}`)
@@ -257,17 +294,91 @@ export function useCartCheckout(items: CartLineItem[]) {
     loadMeta();
   }, [loadMeta]);
 
+  // Authoritative radius gate from GET /customer/v1/serviceability.
   useEffect(() => {
-    const addressId = getPreviewAddressId();
-    if (!addressId || itemCount === 0) {
+    if (itemCount === 0) {
+      setIsOutsideDeliveryRadius(false);
+      setDeliveryRadiusError(null);
+      setMaxDeliveryDistanceKm(null);
+      return;
+    }
+
+    const lat =
+      selectedAddress?.latitude != null
+        ? Number(selectedAddress.latitude)
+        : null;
+    const lng =
+      selectedAddress?.longitude != null
+        ? Number(selectedAddress.longitude)
+        : null;
+    const hasCoords =
+      lat != null &&
+      lng != null &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng);
+    const addressId =
+      !preferLocalCurrent && selectedAddressId
+        ? selectedAddressId
+        : undefined;
+
+    if (!hasCoords && !addressId) {
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      const result = await checkServiceability({
+        latitude: hasCoords ? lat : undefined,
+        longitude: hasCoords ? lng : undefined,
+        addressId,
+        restaurantId: environment.restaurantId || undefined,
+      });
+      if (cancelled) {
+        return;
+      }
+      if (!result.success) {
+        return;
+      }
+
+      const maxKm = Number(result.data.maxDeliveryDistanceKm);
+      const resolvedMax =
+        Number.isFinite(maxKm) && maxKm > 0 ? maxKm : null;
+      setMaxDeliveryDistanceKm(resolvedMax);
+
+      if (result.data.isServiceable === false) {
+        const msg =
+          result.data.message?.trim() ||
+          formatOutsideRadiusMessage(resolvedMax);
+        setIsOutsideDeliveryRadius(true);
+        setDeliveryRadiusError(msg);
+        setCheckoutSummary(prev => ({
+          ...prev,
+          isServiceable: false,
+        }));
+        return;
+      }
+
+      setIsOutsideDeliveryRadius(false);
+      setDeliveryRadiusError(null);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    itemCount,
+    preferLocalCurrent,
+    selectedAddressId,
+    selectedAddress?.latitude,
+    selectedAddress?.longitude,
+  ]);
+
+  useEffect(() => {
+    if (itemCount === 0) {
       setIsRefreshingPreview(false);
       setIsOutsideDeliveryRadius(false);
       setDeliveryRadiusError(null);
-      setCheckoutSummary(
-        itemCount === 0
-          ? emptyCheckoutSummary
-          : mapCartSummaryToCheckoutSummary(cartSummary, false),
-      );
+      setCheckoutSummary(emptyCheckoutSummary);
       return;
     }
 
@@ -275,6 +386,33 @@ export function useCartCheckout(items: CartLineItem[]) {
     setIsRefreshingPreview(true);
 
     (async () => {
+      // Current GPS had no server address id → preview never ran → no radius gate.
+      // Persist/reuse nearby address so checkout/preview can enforce server max km.
+      let addressId = getPreviewAddressId();
+      if (
+        !addressId &&
+        preferLocalCurrent &&
+        localCurrentLocation
+      ) {
+        const created =
+          await persistLocalCurrentForCheckout(localCurrentLocation);
+        if (cancelled) {
+          return;
+        }
+        if (created.success) {
+          setLocalCheckoutAddressId(created.data.id);
+          addressId = created.data.id;
+        }
+      }
+
+      if (!addressId) {
+        setIsRefreshingPreview(false);
+        setCheckoutSummary(
+          mapCartSummaryToCheckoutSummary(cartSummary, false),
+        );
+        return;
+      }
+
       const result = await previewCheckout({
         addressId,
         paymentMethod,
@@ -285,23 +423,20 @@ export function useCartCheckout(items: CartLineItem[]) {
       setIsRefreshingPreview(false);
       if (!result.success) {
         setError(result.error);
-        const serverCode = String(result.error.details?.serverCode ?? '').toUpperCase();
-        const msg = String(result.error.message ?? '').toLowerCase();
-        const isRadiusError =
-          serverCode === 'OUTSIDE_DELIVERY_RADIUS' ||
-          msg.includes('delivery radius') ||
-          msg.includes('outside our delivery area');
-
-        if (isRadiusError) {
+        if (isDeliveryRadiusError(result.error)) {
+          const maxKm = Number(result.error.details?.maxDeliveryDistanceKm);
+          if (Number.isFinite(maxKm) && maxKm > 0) {
+            setMaxDeliveryDistanceKm(maxKm);
+          }
           setIsOutsideDeliveryRadius(true);
-          setDeliveryRadiusError(result.error.message);
+          setDeliveryRadiusError(
+            deliveryRadiusMessageFromError(result.error),
+          );
           setCheckoutSummary({
             ...mapCartSummaryToCheckoutSummary(cartSummary, true),
             isServiceable: false,
           });
         } else {
-          setIsOutsideDeliveryRadius(false);
-          setDeliveryRadiusError(null);
           setCheckoutSummary(
             mapCartSummaryToCheckoutSummary(cartSummary, false),
           );
@@ -313,9 +448,14 @@ export function useCartCheckout(items: CartLineItem[]) {
         result.data.pricing.distanceKm != null
           ? Number(result.data.pricing.distanceKm)
           : null;
-      if (distance != null && distance > 50) {
-        const radiusMsg =
-          'Sorry for the inconvenience. Your location is not within the delivery radius (50 km). Please choose an address within the radius or contact admin.';
+      // Gate with server max from serviceability / prior radius error — never 50.
+      if (
+        distance != null &&
+        Number.isFinite(distance) &&
+        maxDeliveryDistanceKm != null &&
+        distance > maxDeliveryDistanceKm
+      ) {
+        const radiusMsg = formatOutsideRadiusMessage(maxDeliveryDistanceKm);
         setIsOutsideDeliveryRadius(true);
         setDeliveryRadiusError(radiusMsg);
         setError(null);
@@ -327,6 +467,8 @@ export function useCartCheckout(items: CartLineItem[]) {
       }
 
       setError(null);
+      // Preview success means server allowed this address; clear radius block.
+      // Serviceability effect re-applies if it later reports outside.
       setIsOutsideDeliveryRadius(false);
       setDeliveryRadiusError(null);
       setCheckoutSummary(
@@ -343,6 +485,10 @@ export function useCartCheckout(items: CartLineItem[]) {
     itemCount,
     cartLinesKey,
     cartSummary,
+    maxDeliveryDistanceKm,
+    preferLocalCurrent,
+    localCurrentLocation,
+    setLocalCheckoutAddressId,
   ]);
 
   const placeOrder = useCallback(
@@ -429,32 +575,36 @@ export function useCartCheckout(items: CartLineItem[]) {
       if (!preview.success) {
         setIsPlacing(false);
         setError(preview.error);
-        const serverCode = String(preview.error.details?.serverCode ?? '').toUpperCase();
-        const msg = String(preview.error.message ?? '').toLowerCase();
-        const isRadiusErr =
-          serverCode === 'OUTSIDE_DELIVERY_RADIUS' ||
-          msg.includes('delivery radius') ||
-          msg.includes('outside our delivery area');
-        if (isRadiusErr) {
+        const radiusMsg = isDeliveryRadiusError(preview.error)
+          ? deliveryRadiusMessageFromError(preview.error)
+          : preview.error.message;
+        if (isDeliveryRadiusError(preview.error)) {
           setIsOutsideDeliveryRadius(true);
-          setDeliveryRadiusError(preview.error.message);
+          setDeliveryRadiusError(radiusMsg);
         }
         logger.warn('checkout: preview failed', {
           code: preview.error.code,
           message: preview.error.message,
         });
-        Alert.alert('Delivery Area', preview.error.message);
+        Alert.alert(
+          isDeliveryRadiusError(preview.error) ? 'Delivery Area' : 'Checkout',
+          radiusMsg,
+        );
         return null;
       }
 
-      const previewDistance =
+      const placeDistance =
         preview.data.pricing.distanceKm != null
           ? Number(preview.data.pricing.distanceKm)
           : null;
-      if (previewDistance != null && previewDistance > 50) {
+      if (
+        placeDistance != null &&
+        Number.isFinite(placeDistance) &&
+        maxDeliveryDistanceKm != null &&
+        placeDistance > maxDeliveryDistanceKm
+      ) {
         setIsPlacing(false);
-        const radiusMsg =
-          'Sorry for the inconvenience. Your location is not within the delivery radius (50 km). Please choose an address within the radius or contact admin.';
+        const radiusMsg = formatOutsideRadiusMessage(maxDeliveryDistanceKm);
         setIsOutsideDeliveryRadius(true);
         setDeliveryRadiusError(radiusMsg);
         Alert.alert('Delivery Area', radiusMsg);
@@ -651,6 +801,7 @@ export function useCartCheckout(items: CartLineItem[]) {
       ensurePlaceOrderAddressId,
       isOutsideDeliveryRadius,
       items,
+      maxDeliveryDistanceKm,
       methodReasons,
       paymentMethod,
       refresh,

@@ -101,6 +101,10 @@ export function mapCheckoutPricingToSummary(
     finalTotal: parseMoney(pricing.total),
     hasDeliveryAddress: true,
     distanceKm: pricing.distanceKm != null ? Number(pricing.distanceKm) : null,
+    gstRate:
+      pricing.gstRate != null && Number.isFinite(Number(pricing.gstRate))
+        ? Number(pricing.gstRate)
+        : null,
     isServiceable: true,
   };
 }

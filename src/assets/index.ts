@@ -6,4 +6,5 @@ export const images = {
   offerBanner1: require('./images/offer.png'),
   bike: require('./images/bike.png'),
   bikeMarker: require('./images/bike_marker.png'),
+  profile: require('./images/profile.png'),
 } as const;

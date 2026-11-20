@@ -4,7 +4,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -14,7 +13,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
-import { AppIcon } from '@/components/icons';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { LoadingState } from '@/components/feedback/LoadingState';
@@ -87,33 +85,12 @@ export function PersonalInformationScreen() {
           }
         >
           <View style={styles.avatarSection}>
-            <View style={styles.avatarWrap}>
-              <Image
-                source={
-                  form.avatarUri
-                    ? { uri: form.avatarUri }
-                    : form.avatarSource ?? images.onboardingHero2
-                }
-                style={styles.avatar}
-                resizeMode="cover"
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Change photo"
-                style={styles.editBadge}
-                onPress={() =>
-                  Alert.alert(
-                    'Photo',
-                    'Profile photo upload will be available in a later update.',
-                  )
-                }
-              >
-                <AppIcon name="pencil" color={colors.textOnPrimary} size={14} />
-              </Pressable>
-            </View>
-            <AppText variant="bodySmall" color={colors.textTertiary}>
-              Photo upload coming soon
-            </AppText>
+            <Image
+              source={images.profile}
+              style={styles.avatar}
+              resizeMode="cover"
+              accessibilityLabel="Profile photo"
+            />
           </View>
 
           <View style={[styles.formCard, shadows.small]}>
@@ -192,11 +169,6 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     alignItems: 'center',
-    gap: spacing.sm,
-  },
-  avatarWrap: {
-    width: 112,
-    height: 112,
   },
   avatar: {
     width: 112,
@@ -205,17 +177,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.surface,
     backgroundColor: colors.surfaceMuted,
-  },
-  editBadge: {
-    position: 'absolute',
-    right: 4,
-    bottom: 4,
-    width: 32,
-    height: 32,
-    borderRadius: radius.round,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   formCard: {
     backgroundColor: colors.surface,

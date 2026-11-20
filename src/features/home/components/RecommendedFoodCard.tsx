@@ -12,6 +12,7 @@ import { DishPrice } from '@/components/common/DishPrice';
 import { AppIcon } from '@/components/icons';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
 import { DietaryIndicator } from './DietaryIndicator';
+import { OutOfStockOverlay } from './OutOfStockOverlay';
 import { getDietaryLabel } from '../utils/dietary';
 import type { HomeDish } from '../types/home';
 
@@ -35,27 +36,17 @@ export function RecommendedFoodCard({
       accessibilityRole="button"
       accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress?.(dish)}
-      style={[
-        styles.card,
-        shadows.small,
-        { width: cardWidth },
-        isOutOfStock && styles.cardUnavailable,
-      ]}
+      style={[styles.card, shadows.small, { width: cardWidth }]}
     >
-      <View>
+      <View style={styles.imageWrap}>
         <Image
           source={dish.image}
           style={[styles.image, isOutOfStock && styles.imageUnavailable]}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
-        {isOutOfStock ? (
-          <View style={styles.oosBadge}>
-            <AppText variant="labelSmall" color={colors.textInverse}>
-              Out of stock
-            </AppText>
-          </View>
-        ) : dish.rating != null ? (
+        {isOutOfStock ? <OutOfStockOverlay /> : null}
+        {!isOutOfStock && dish.rating != null ? (
           <View style={styles.ratingBadge}>
             <AppIcon
               name="star"
@@ -116,13 +107,16 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  image: {
+  imageWrap: {
+    position: 'relative',
     width: '100%',
     height: dimensions.foodCardImageSize,
     backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
   },
-  cardUnavailable: {
-    opacity: 0.72,
+  image: {
+    width: '100%',
+    height: '100%',
   },
   imageUnavailable: {
     opacity: 0.55,
@@ -134,15 +128,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.overlay,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  oosBadge: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
     backgroundColor: colors.overlay,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,

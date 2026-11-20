@@ -90,6 +90,8 @@ export interface ApiPromotion {
   id: string;
   name: string;
   description?: string | null;
+  /** Banner / card image from panel upload. */
+  imageUrl?: string | null;
   /** Legacy; unused for food-applied promos. */
   code?: string | null;
   discountApply?: string;

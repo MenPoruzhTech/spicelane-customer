@@ -33,8 +33,13 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { activeTab } = useMainTabsNavigation();
   const { status, data, error, refresh, retry } = useHomeFeed();
-  const { location, selectedAddress, coordinates, refreshHomeLocation } =
-    useHomeDeliveryLocation();
+  const {
+    location,
+    selectedAddress,
+    preferLocalCurrent,
+    coordinates,
+    refreshHomeLocation,
+  } = useHomeDeliveryLocation();
   const {
     isServiceable,
     distanceKm,
@@ -43,7 +48,8 @@ export function HomeScreen() {
     recheck: recheckServiceability,
   } = useHomeServiceability({
     coordinates,
-    addressId: selectedAddress?.id,
+    // Current GPS uses lat/lng only — don't send a stale saved addressId.
+    addressId: preferLocalCurrent ? undefined : selectedAddress?.id,
     restaurant: data?.restaurant,
   });
   const [query, setQuery] = useState('');

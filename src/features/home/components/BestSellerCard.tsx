@@ -5,6 +5,7 @@ import { AppText } from '@/components/common/AppText';
 import { DishPrice } from '@/components/common/DishPrice';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
 import { DietaryIndicator } from './DietaryIndicator';
+import { OutOfStockOverlay } from './OutOfStockOverlay';
 import { getDietaryLabel } from '../utils/dietary';
 import type { HomeDish } from '../types/home';
 
@@ -26,22 +27,16 @@ export function BestSellerCard({
       accessibilityRole="button"
       accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress?.(dish)}
-      style={[styles.card, shadows.small, isOutOfStock && styles.cardUnavailable]}
+      style={[styles.card, shadows.small]}
     >
-      <View>
+      <View style={styles.imageWrap}>
         <Image
           source={dish.image}
           style={[styles.image, isOutOfStock && styles.imageUnavailable]}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
-        {isOutOfStock ? (
-          <View style={styles.oosBadge}>
-            <AppText variant="labelSmall" color={colors.textInverse}>
-              Out of stock
-            </AppText>
-          </View>
-        ) : null}
+        {isOutOfStock ? <OutOfStockOverlay /> : null}
       </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
@@ -91,11 +86,19 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     gap: spacing.md,
   },
-  image: {
+  imageWrap: {
     width: dimensions.cuisineImageSize,
     height: dimensions.cuisineImageSize,
     borderRadius: radius.md,
+    overflow: 'hidden',
     backgroundColor: colors.surfaceMuted,
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  imageUnavailable: {
+    opacity: 0.55,
   },
   body: {
     flex: 1,
@@ -108,20 +111,5 @@ const styles = StyleSheet.create({
   },
   name: {
     flexShrink: 1,
-  },
-  cardUnavailable: {
-    opacity: 0.72,
-  },
-  imageUnavailable: {
-    opacity: 0.55,
-  },
-  oosBadge: {
-    position: 'absolute',
-    top: spacing.xs,
-    left: spacing.xs,
-    backgroundColor: colors.overlay,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
   },
 });

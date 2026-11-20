@@ -89,9 +89,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   image: {
-    ...StyleSheet.absoluteFill,
-    width: '100%',
-    height: '100%',
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    // Wide enough to sit under the red fade — no hard left/right seam.
+    width: '78%',
   },
   gradient: {
     ...StyleSheet.absoluteFill,

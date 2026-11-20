@@ -54,8 +54,9 @@ export async function listNotifications(options?: {
   unreadOnly?: boolean;
 }): Promise<Result<CustomerNotification[]>> {
   const query = new URLSearchParams();
+  const limit = options?.limit ?? 30;
   query.set('page', String(options?.page ?? 1));
-  query.set('limit', String(options?.limit ?? 40));
+  query.set('limit', String(limit));
   if (options?.unreadOnly) {
     query.set('unreadOnly', 'true');
   }
@@ -71,7 +72,13 @@ export async function listNotifications(options?: {
       : [];
   const items = list
     .map(mapNotification)
-    .filter((item): item is CustomerNotification => item !== null);
+    .filter((item): item is CustomerNotification => item !== null)
+    .sort((a, b) => {
+      const aTs = new Date(a.sentAt || a.createdAt || 0).getTime();
+      const bTs = new Date(b.sentAt || b.createdAt || 0).getTime();
+      return bTs - aTs;
+    })
+    .slice(0, limit);
   return { success: true, data: items };
 }
 

@@ -265,7 +265,7 @@ export function mapPromotionToHomeOffer(
     title: promotion.name,
     headline: promotion.description?.trim() || discountLabel,
     ctaLabel: 'Order Now',
-    image: images.offerBanner1,
+    image: resolveImage(promotion.imageUrl, images.offerBanner1),
     dateRangeLabel: formatOfferDateRange(promotion.startAt, promotion.endAt),
   };
 }

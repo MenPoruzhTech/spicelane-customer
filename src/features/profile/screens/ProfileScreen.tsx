@@ -12,6 +12,7 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
 import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { images } from '@/assets';
 import { PROFILE_MENU_ITEMS } from '../constants/mockProfile';
 import { ProfileMenuList } from '../components/ProfileMenuList';
 import { ProfileUserCard } from '../components/ProfileUserCard';
@@ -68,8 +69,7 @@ export function ProfileScreen() {
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.header}>
         <BrandHeader
-          avatarSource={profile?.avatarSource}
-          avatarUri={profile?.avatarUri}
+          avatarSource={images.profile}
           onAvatarPress={() => navigation.navigate('PersonalInformation')}
         />
       </View>

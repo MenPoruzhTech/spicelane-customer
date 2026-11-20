@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -19,6 +20,8 @@ import { colors, spacing } from '@/design-system';
 import { formatIndianPhoneNumber } from '@/utils/formatPhoneNumber';
 import { useLogin } from '../hooks/useLogin';
 import type { AuthStackParamList } from '@/types';
+
+const LEGAL_URL = 'https://www.menporuzhtech.com';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -48,6 +51,10 @@ export function LoginScreen({ navigation }: Props) {
       verificationToken: result.verificationToken,
       ...(result.debugOtp ? { debugOtp: result.debugOtp } : {}),
     });
+  };
+
+  const openLegal = () => {
+    void Linking.openURL(LEGAL_URL);
   };
 
   return (
@@ -116,16 +123,39 @@ export function LoginScreen({ navigation }: Props) {
             style={styles.button}
           />
 
-          <AppText
-            variant="caption"
-            color={colors.textTertiary}
-            style={styles.disclaimer}
-          >
-            By continuing, you agree to SpicyLane Terms of Service and Privacy
-            Policy.
-          </AppText>
+          <View style={styles.footer}>
+            <AppText
+              variant="caption"
+              color={colors.textTertiary}
+              style={styles.disclaimer}
+            >
+              By continuing, you agree to SpicyLane{' '}
+              <AppText
+                variant="caption"
+                color={colors.primary}
+                style={styles.link}
+                onPress={openLegal}
+                accessibilityRole="link"
+                accessibilityLabel="Terms of Service"
+              >
+                Terms of Service
+              </AppText>{' '}
+              and{' '}
+              <AppText
+                variant="caption"
+                color={colors.primary}
+                style={styles.link}
+                onPress={openLegal}
+                accessibilityRole="link"
+                accessibilityLabel="Privacy Policy"
+              >
+                Privacy Policy
+              </AppText>
+              .
+            </AppText>
 
-          <AppVersionText style={styles.version} showEnvironment />
+            <AppVersionText style={styles.version} showEnvironment />
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -180,12 +210,20 @@ const styles = StyleSheet.create({
   button: {
     marginTop: spacing.xl,
   },
+  footer: {
+    marginTop: 'auto',
+    paddingTop: spacing.xxxl,
+    alignItems: 'center',
+    gap: spacing.md,
+  },
   disclaimer: {
-    marginTop: spacing.lg,
     textAlign: 'center',
     lineHeight: 18,
   },
+  link: {
+    textDecorationLine: 'underline',
+  },
   version: {
-    marginTop: spacing.xl,
+    marginTop: 0,
   },
 });

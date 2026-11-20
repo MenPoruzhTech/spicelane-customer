@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
-import { SearchFieldWithDropdown } from '../components/SearchFieldWithDropdown';
+import { SearchBar } from '@/features/home/components/SearchBar';
 import { SearchResultCard } from '../components/SearchResultCard';
 import { useSearchResults } from '../hooks/useSearchResults';
 import { colors, spacing } from '@/design-system';
@@ -144,12 +144,10 @@ export function SearchResultsScreen({ navigation, route }: Props) {
             {subtitle}
           </AppText>
         </View>
-        <SearchFieldWithDropdown
+        <SearchBar
           value={query}
           onChangeText={setQuery}
           onSubmit={handleSubmitSearch}
-          onSelectDish={openFoodDetail}
-          sharedResults={{ status, data }}
         />
       </View>
 

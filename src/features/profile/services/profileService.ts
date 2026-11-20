@@ -1,5 +1,6 @@
 import type { Result } from '@/types';
 import { createApiError } from '@/services/api/errors';
+import { images } from '@/assets';
 import {
   fetchProfile,
   updateProfile,
@@ -49,6 +50,7 @@ export function mapApiProfileToUser(profile: ApiCustomerProfile): UserProfile {
     phoneNumber: profile.phone?.trim() || '',
     dateOfBirth: formatDob(profile.dateOfBirth),
     place: '',
+    avatarSource: images.profile,
     avatarUri: profile.profileImageUrl?.trim() || undefined,
   };
 }

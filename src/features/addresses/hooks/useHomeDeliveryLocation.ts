@@ -149,6 +149,7 @@ export function useHomeDeliveryLocation() {
   return {
     location,
     selectedAddress,
+    preferLocalCurrent,
     localCurrentLocation,
     coordinates,
     refreshHomeLocation,

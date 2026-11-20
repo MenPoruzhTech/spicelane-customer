@@ -1,8 +1,17 @@
-import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo } from 'react';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { AppText } from '@/components/common/AppText';
-import { colors, dimensions, radius, spacing } from '@/design-system';
+import { colors, radius, spacing } from '@/design-system';
 import type { CuisineCategory } from '../types/home';
+
+const VISIBLE_CUISINES = 4;
 
 interface CategoryListProps {
   title: string;
@@ -15,6 +24,14 @@ export function CategoryList({
   categories,
   onCategoryPress,
 }: CategoryListProps) {
+  const { width: windowWidth } = useWindowDimensions();
+  const itemWidth = useMemo(() => {
+    // Home content already pads left/right by spacing.lg.
+    const contentWidth = windowWidth - spacing.lg * 2;
+    const gaps = spacing.lg * (VISIBLE_CUISINES - 1);
+    return Math.floor((contentWidth - gaps) / VISIBLE_CUISINES);
+  }, [windowWidth]);
+
   return (
     <View>
       <AppText variant="headingSmall" color={colors.textPrimary}>
@@ -31,11 +48,14 @@ export function CategoryList({
             accessibilityRole="button"
             accessibilityLabel={category.name}
             onPress={() => onCategoryPress?.(category)}
-            style={styles.item}
+            style={[styles.item, { width: itemWidth }]}
           >
             <Image
               source={category.image}
-              style={styles.image}
+              style={[
+                styles.image,
+                { width: itemWidth, height: itemWidth },
+              ]}
               resizeMode="cover"
               accessibilityIgnoresInvertColors
             />
@@ -61,12 +81,9 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   item: {
-    width: dimensions.cuisineImageSize,
     alignItems: 'center',
   },
   image: {
-    width: dimensions.cuisineImageSize,
-    height: dimensions.cuisineImageSize,
     borderRadius: radius.round,
     borderWidth: 1,
     borderColor: colors.border,

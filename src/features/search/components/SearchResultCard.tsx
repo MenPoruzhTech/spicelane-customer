@@ -10,6 +10,7 @@ import { AppText } from '@/components/common/AppText';
 import { DishPrice } from '@/components/common/DishPrice';
 import { AppIcon } from '@/components/icons';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
+import { OutOfStockOverlay } from '@/features/home/components/OutOfStockOverlay';
 import { getDietaryLabel } from '@/features/home/utils/dietary';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
 import type { DishSummary } from '@/features/catalog/types/dish';
@@ -32,22 +33,16 @@ export function SearchResultCard({
       accessibilityRole="button"
       accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress(dish)}
-      style={[styles.card, shadows.small, isOutOfStock && styles.cardUnavailable]}
+      style={[styles.card, shadows.small]}
     >
-      <View>
+      <View style={styles.imageWrap}>
         <Image
           source={dish.image}
           style={[styles.image, isOutOfStock && styles.imageUnavailable]}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
-        {isOutOfStock ? (
-          <View style={styles.oosBadge}>
-            <AppText variant="labelSmall" color={colors.textInverse}>
-              Out of stock
-            </AppText>
-          </View>
-        ) : null}
+        {isOutOfStock ? <OutOfStockOverlay /> : null}
       </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
@@ -113,10 +108,18 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  image: {
+  imageWrap: {
     width: dimensions.foodCardImageSize,
     height: dimensions.foodCardImageSize,
     backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  imageUnavailable: {
+    opacity: 0.55,
   },
   body: {
     flex: 1,
@@ -146,20 +149,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-  },
-  cardUnavailable: {
-    opacity: 0.72,
-  },
-  imageUnavailable: {
-    opacity: 0.55,
-  },
-  oosBadge: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
-    backgroundColor: colors.overlay,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
   },
 });

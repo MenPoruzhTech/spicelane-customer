@@ -54,6 +54,8 @@ export interface CartCheckoutSummary extends CartSummary {
   finalTotal: number;
   hasDeliveryAddress: boolean;
   distanceKm?: number | null;
+  /** GST percent from checkout pricing (e.g. 14), when server sends it. */
+  gstRate?: number | null;
   isServiceable?: boolean;
 }
 

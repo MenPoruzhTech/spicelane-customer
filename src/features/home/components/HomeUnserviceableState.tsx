@@ -9,7 +9,8 @@ import { colors, radius, shadows, spacing } from '@/design-system';
 interface HomeUnserviceableStateProps {
   message?: string | null;
   distanceKm?: number | null;
-  maxDistanceKm?: number;
+  /** Server max_delivery_distance_km — omit when unknown (never invent 50). */
+  maxDistanceKm?: number | null;
   refreshing?: boolean;
   onRefresh?: () => void;
   onChangeLocation: () => void;
@@ -19,14 +20,26 @@ interface HomeUnserviceableStateProps {
 export function HomeUnserviceableState({
   message,
   distanceKm,
-  maxDistanceKm = 50,
+  maxDistanceKm,
   refreshing = false,
   onRefresh,
   onChangeLocation,
   onAddAddress,
 }: HomeUnserviceableStateProps) {
   const displayDistance =
-    distanceKm != null ? Math.round(distanceKm) : null;
+    distanceKm != null && Number.isFinite(distanceKm)
+      ? Math.round(distanceKm)
+      : null;
+  const maxKm =
+    maxDistanceKm != null &&
+    Number.isFinite(maxDistanceKm) &&
+    maxDistanceKm > 0
+      ? maxDistanceKm
+      : null;
+  const fallbackDescription =
+    maxKm != null
+      ? `We are not delivering to this location yet. The selected address is outside our delivery area (${maxKm} km). Please select another address closer to our kitchen to explore food and order.`
+      : 'We are not delivering to this location yet. The selected address is outside our delivery area. Please select another address closer to our kitchen to explore food and order.';
 
   return (
     <ScrollView
@@ -56,15 +69,16 @@ export function HomeUnserviceableState({
           color={colors.textSecondary}
           style={styles.description}
         >
-          {message ??
-            `We are not delivering to this location yet. The selected address is outside our delivery area (${maxDistanceKm} km). Please select another address closer to our kitchen to explore food and order.`}
+          {message ?? fallbackDescription}
         </AppText>
 
         {displayDistance != null ? (
           <View style={styles.distanceBadge}>
             <AppIcon name="pin" color={colors.error} size={16} />
             <AppText variant="labelMedium" color={colors.error}>
-              ~{displayDistance} km away (Max: {maxDistanceKm} km)
+              {maxKm != null
+                ? `~${displayDistance} km away (Max: ${maxKm} km)`
+                : `~${displayDistance} km away`}
             </AppText>
           </View>
         ) : null}

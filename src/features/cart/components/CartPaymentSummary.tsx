@@ -11,11 +11,30 @@ interface CartPaymentSummaryProps {
   isUnserviceable?: boolean;
 }
 
+function formatDistanceKm(km: number): string {
+  const rounded = Math.round(km * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded} km` : `${rounded.toFixed(1)} km`;
+}
+
 export function CartPaymentSummary({
   summary,
   isUnserviceable,
 }: CartPaymentSummaryProps) {
   const unserviceable = isUnserviceable || summary.isServiceable === false;
+  const distanceKm =
+    summary.distanceKm != null && Number.isFinite(summary.distanceKm)
+      ? Number(summary.distanceKm)
+      : null;
+  const deliveryFeeLabel =
+    distanceKm != null
+      ? `Delivery Fee (${formatDistanceKm(distanceKm)})`
+      : 'Delivery Fee';
+  const gstRate =
+    summary.gstRate != null && Number.isFinite(summary.gstRate)
+      ? Number(summary.gstRate)
+      : null;
+  const taxLabel =
+    gstRate != null ? `Tax (${Math.round(gstRate * 10) / 10}%)` : 'Tax';
 
   return (
     <AppCard elevated style={styles.card}>
@@ -42,7 +61,7 @@ export function CartPaymentSummary({
       ) : null}
       <View style={styles.row}>
         <AppText variant="bodyMedium" color={colors.textSecondary}>
-          Delivery Fee
+          {deliveryFeeLabel}
         </AppText>
         <AppText
           variant="bodyMedium"
@@ -64,7 +83,7 @@ export function CartPaymentSummary({
       {summary.taxes > 0 ? (
         <View style={styles.row}>
           <AppText variant="bodyMedium" color={colors.textSecondary}>
-            Tax
+            {taxLabel}
           </AppText>
           <AppText variant="bodyMedium" color={colors.textPrimary}>
             {formatCurrency(summary.taxes)}
