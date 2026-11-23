@@ -8,6 +8,16 @@ import type {
   ApiOrderTimelinePayload,
 } from '../types/api';
 import { asOrderArray } from '../mappers/orderMappers';
+import {
+  parseCancelOrderResult,
+  type CancelOrderResult,
+} from '../utils/cancelOutcome';
+
+export type { CancelOrderResult } from '../utils/cancelOutcome';
+export {
+  formatCancelOutcomeMessage,
+  parseCancelOrderResult,
+} from '../utils/cancelOutcome';
 
 const BASE = '/customer/v1/orders';
 
@@ -52,11 +62,16 @@ export const DEFAULT_CUSTOMER_CANCEL_REASON = 'Cancelled by customer';
 export async function cancelOrder(
   orderId: string,
   customerCancelReason: string = DEFAULT_CUSTOMER_CANCEL_REASON,
-): Promise<Result<unknown>> {
+): Promise<Result<CancelOrderResult>> {
   const reason = customerCancelReason.trim() || DEFAULT_CUSTOMER_CANCEL_REASON;
-  return apiClient.post(`${BASE}/${encodeURIComponent(orderId)}/cancel`, {
-    customerCancelReason: reason,
-  });
+  const result = await apiClient.post<unknown>(
+    `${BASE}/${encodeURIComponent(orderId)}/cancel`,
+    { customerCancelReason: reason },
+  );
+  if (!result.success) {
+    return result;
+  }
+  return { success: true, data: parseCancelOrderResult(result.data) };
 }
 
 export async function reorderOrder(

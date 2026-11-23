@@ -5,6 +5,7 @@ import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { useCart } from '@/features/cart/context/CartContext';
 import { cancelOrder, reorderOrder } from '../services/ordersApi';
 import { fetchOrdersOverview } from '../services/orderHistoryService';
+import { formatCancelOutcomeMessage } from '../utils/cancelOutcome';
 import type { OrdersOverview } from '../types/orderHistory';
 
 type Status = 'idle' | 'loading' | 'success' | 'empty' | 'error';
@@ -78,10 +79,14 @@ export function useOrdersOverview() {
       }
 
       try {
-        await cancelMutation.mutateAsync({
+        const cancelled = await cancelMutation.mutateAsync({
           internalId: order.internalId,
           reason,
         });
+        Alert.alert(
+          'Order cancelled',
+          formatCancelOutcomeMessage(cancelled.cancellation),
+        );
         return true;
       } catch (err) {
         Alert.alert('Unable to cancel', toApiError(err).message);

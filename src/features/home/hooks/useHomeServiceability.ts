@@ -5,19 +5,14 @@ import {
   type ApiServiceabilityResult,
 } from '@/features/addresses/services/serviceabilityApi';
 import { fetchPublicMaxDeliveryDistanceKm } from '@/features/addresses/services/publicDeliveryConfig';
+import { formatOutsideRadiusMessage } from '@/features/addresses/utils/deliveryRadiusMessage';
 import type { ApiRestaurantSummary } from '@/features/catalog/types/api';
 
 /** Silent client gate only when server max unknown (API/config missing). Not shown in UI. */
 const CLIENT_GATE_FALLBACK_MAX_KM = 50;
 
 function defaultOutsideMessage(maxKm?: number | null): string {
-  if (maxKm != null && Number.isFinite(maxKm) && maxKm > 0) {
-    return (
-      `Sorry for the inconvenience. Your location is not within the delivery radius ` +
-      `(${maxKm} km). Please choose an address within the radius or contact admin.`
-    );
-  }
-  return 'Sorry for the inconvenience. Your location is not within the delivery radius. Please choose another address.';
+  return formatOutsideRadiusMessage(maxKm);
 }
 
 interface UseHomeServiceabilityParams {

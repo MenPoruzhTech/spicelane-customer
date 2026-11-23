@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import type { ApiError } from '@/types';
 import { cancelOrder } from '../services/ordersApi';
 import { fetchTrackedOrder } from '../services/ordersService';
+import { formatCancelOutcomeMessage } from '../utils/cancelOutcome';
 import type { TrackedOrder } from '../types/orderTracking';
 import { onOrderStatusUpdated } from '@/services/realtime/realtimeClient';
 
@@ -99,6 +100,11 @@ export function useOrderTracking(orderId?: string | null) {
         Alert.alert('Unable to cancel', result.error.message);
         return false;
       }
+
+      Alert.alert(
+        'Order cancelled',
+        formatCancelOutcomeMessage(result.data.cancellation),
+      );
 
       await refresh({ silent: true });
       return true;

@@ -41,16 +41,8 @@ import {
 } from '../utils/cartLineExtras';
 import type { ApiCreateOrderResult, ApiPaymentCheckout } from '../types/api';
 import { validateCart } from '../services/cartApi';
-
-function formatOutsideRadiusMessage(maxKm?: number | null): string {
-  if (maxKm != null && Number.isFinite(maxKm) && maxKm > 0) {
-    return (
-      `Sorry for the inconvenience. Your location is not within the delivery radius ` +
-      `(${maxKm} km). Please choose an address within the radius or contact admin.`
-    );
-  }
-  return 'This address is outside our delivery area. Choose another address.';
-}
+import { formatOutsideRadiusMessage } from '@/features/addresses/utils/deliveryRadiusMessage';
+import type { PaymentMethodId } from '../constants/paymentMethods';
 
 /** Prefer server copy; fall back to details.maxDeliveryDistanceKm (never hardcode 50). */
 function deliveryRadiusMessageFromError(error: ApiError): string {
@@ -824,11 +816,20 @@ export function useCartCheckout(items: CartLineItem[]) {
     setPaymentMethod(next);
   };
 
+  const paymentMethodReasons: Partial<Record<PaymentMethodId, string>> = {};
+  if (methodReasons.COD) {
+    paymentMethodReasons.cod = methodReasons.COD;
+  }
+  if (methodReasons.UPI) {
+    paymentMethodReasons.upi = methodReasons.UPI;
+  }
+
   return {
     paymentMethodId,
     enabledPaymentMethodIds: enabledMethods.map(m =>
       m === 'COD' ? ('cod' as const) : ('upi' as const),
     ),
+    paymentMethodReasons,
     checkoutSummary,
     selectedAddress,
     addresses,

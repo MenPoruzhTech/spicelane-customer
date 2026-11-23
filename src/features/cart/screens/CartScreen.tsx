@@ -24,6 +24,7 @@ import { CartItemCard } from '../components/CartItemCard';
 import { CartPaymentFooter } from '../components/CartPaymentFooter';
 import { CartPaymentMethodSelector } from '../components/CartPaymentMethodSelector';
 import { CartPaymentSummary } from '../components/CartPaymentSummary';
+import { CartTtlBanner } from '../components/CartTtlBanner';
 import { useCart } from '../context/CartContext';
 import { useCartCheckout } from '../hooks/useCartCheckout';
 import type { AppStackParamList } from '@/types';
@@ -43,6 +44,7 @@ export function CartScreen() {
     refresh,
     isMutating,
     warnings,
+    cartTtlHours,
     restaurantIsOpen,
     hasUnavailableItems,
   } = useCart();
@@ -50,6 +52,7 @@ export function CartScreen() {
   const {
     paymentMethodId,
     enabledPaymentMethodIds,
+    paymentMethodReasons,
     checkoutSummary,
     selectedAddress,
     setPaymentMethodId,
@@ -85,7 +88,7 @@ export function CartScreen() {
       : hasUnavailableItems
         ? 'Items unavailable'
         : isOutsideDeliveryRadius
-          ? 'Address outside delivery area'
+          ? deliveryRadiusError ?? 'Address outside delivery area'
           : undefined;
 
   const handlePay = async () => {
@@ -174,6 +177,8 @@ export function CartScreen() {
               }
             />
 
+            <CartTtlBanner cartTtlHours={cartTtlHours} />
+
             {deliveryRadiusError ? (
               <View style={styles.errorBanner}>
                 <AppIcon name="alertCircle" color={colors.error} size={20} />
@@ -247,6 +252,7 @@ export function CartScreen() {
             <CartPaymentMethodSelector
               selectedMethodId={paymentMethodId}
               enabledMethodIds={enabledPaymentMethodIds}
+              methodReasons={paymentMethodReasons}
               onSelect={setPaymentMethodId}
             />
           </ScrollView>
