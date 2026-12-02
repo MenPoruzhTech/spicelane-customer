@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
   fetchHelpContacts,
   getHelpFaqs,
@@ -40,19 +40,31 @@ export function useHelpSupport() {
   const callSupport = useCallback(async () => {
     const result = await openCallSupport(contacts.supportPhone);
     if (!result.success) {
-      Alert.alert('Call Support', result.error.message);
+      showToast({
+        title: 'Call Support',
+        message: result.error.message,
+        variant: 'error',
+      });
     }
   }, [contacts.supportPhone]);
 
   const contactAdmin = useCallback(async () => {
     const result = await openEmailSupport(contacts.supportEmail);
     if (!result.success) {
-      Alert.alert('Contact Admin', result.error.message);
+      showToast({
+        title: 'Contact Admin',
+        message: result.error.message,
+        variant: 'error',
+      });
     }
   }, [contacts.supportEmail]);
 
   const chatSupport = useCallback(() => {
-    Alert.alert('Chat Support', 'Live chat will be available soon.');
+    showToast({
+      title: 'Chat Support',
+      message: 'Live chat will be available soon.',
+      variant: 'info',
+    });
   }, []);
 
   return {

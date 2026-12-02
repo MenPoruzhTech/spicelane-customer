@@ -2,13 +2,14 @@ import React, { useEffect, useRef } from 'react';
 import {
   Animated,
   Easing,
+  Image,
   StyleSheet,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
-import { AppIcon } from '@/components/icons';
+import { images } from '@/assets';
 import { AppVersionText } from '@/components/common/AppVersionText';
 import { useServiceAvailability } from '@/app/providers/ServiceAvailabilityProvider';
 import { appConfig } from '@/config';
@@ -73,12 +74,12 @@ export function ServiceUnavailableScreen() {
     >
       <View style={styles.hero}>
         <Animated.View
-          style={[styles.badge, { transform: [{ scale: pulse }] }]}
+          style={[styles.illustrationWrap, { transform: [{ scale: pulse }] }]}
         >
-          <AppIcon
-            name={reason === 'offline' ? 'clock' : 'scooter'}
-            color={colors.textOnPrimary}
-            size={36}
+          <Image
+            source={images.offlineStore}
+            style={styles.illustration}
+            resizeMode="contain"
           />
         </Animated.View>
 
@@ -137,14 +138,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  badge: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.round,
-    backgroundColor: colors.primary,
+  illustrationWrap: {
+    width: 180,
+    height: 180,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
+  },
+  illustration: {
+    width: 180,
+    height: 180,
   },
   brand: {
     textAlign: 'center',

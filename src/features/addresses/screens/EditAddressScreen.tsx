@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -94,7 +94,11 @@ export function EditAddressScreen({ navigation, route }: Props) {
     setDetecting(false);
 
     if (!result.success) {
-      Alert.alert('Current location', result.error.message);
+      showToast({
+        title: 'Current location',
+        message: result.error.message,
+        variant: 'error',
+      });
       return;
     }
 

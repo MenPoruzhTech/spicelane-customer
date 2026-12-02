@@ -7,6 +7,7 @@ import { CartProvider } from '@/features/cart/context/CartContext';
 import { DeliveryAddressProvider } from '@/features/addresses/context/DeliveryAddressContext';
 import { SavedAddressesProvider } from '@/features/addresses/context/SavedAddressesContext';
 import { ServiceUnavailableScreen } from '@/components/feedback/ServiceUnavailableScreen';
+import { FeedbackHost } from '@/components/feedback/FeedbackHost';
 import { useServiceAvailability } from './ServiceAvailabilityProvider';
 import { BootstrapGate } from './BootstrapGate';
 import { NetworkStatusProvider } from './NetworkStatusProvider';
@@ -23,6 +24,7 @@ function AppShell({ children }: { children?: React.ReactNode }) {
         {children ?? <RootNavigator />}
       </NavigationContainer>
       {isUnavailable ? <ServiceUnavailableScreen /> : null}
+      <FeedbackHost />
     </View>
   );
 }

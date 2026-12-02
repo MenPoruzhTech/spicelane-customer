@@ -1,4 +1,5 @@
-import { Alert, Linking, NativeModules, Platform } from 'react-native';
+import { Linking, NativeModules, Platform } from 'react-native';
+import { showModal } from '@/services/feedback/feedbackBus';
 import { openAppSettings } from '@/services/permissions/permissionService';
 
 type LocationSettingsNative = {
@@ -29,23 +30,26 @@ export async function ensureDeviceLocationEnabled(): Promise<boolean> {
   if (Platform.OS === 'ios') {
     // iOS never auto-enables Location Services; guide the user.
     return new Promise(resolve => {
-      Alert.alert(
-        'Turn on Location',
-        'Location Services are off. Enable them in Settings so SpicyLane can find your delivery address.',
-        [
+      showModal({
+        title: 'Turn on Location',
+        message:
+          'Location Services are off. Enable them in Settings so SpicyLane can find your delivery address.',
+        variant: 'info',
+        actions: [
           {
-            text: 'Not now',
+            label: 'Not now',
             style: 'cancel',
             onPress: () => resolve(false),
           },
           {
-            text: 'Open Settings',
+            label: 'Open Settings',
+            style: 'primary',
             onPress: () => {
               void openAppSettings().finally(() => resolve(false));
             },
           },
         ],
-      );
+      });
     });
   }
 
@@ -55,19 +59,22 @@ export async function ensureDeviceLocationEnabled(): Promise<boolean> {
 /** When app permission is permanently denied, send user to Settings. */
 export async function promptOpenAppSettingsForLocation(): Promise<void> {
   return new Promise(resolve => {
-    Alert.alert(
-      'Location permission needed',
-      'Allow location access for SpicyLane in Settings to detect your address.',
-      [
-        { text: 'Not now', style: 'cancel', onPress: () => resolve() },
+    showModal({
+      title: 'Location permission needed',
+      message:
+        'Allow location access for SpicyLane in Settings to detect your address.',
+      variant: 'info',
+      actions: [
+        { label: 'Not now', style: 'cancel', onPress: () => resolve() },
         {
-          text: 'Open Settings',
+          label: 'Open Settings',
+          style: 'primary',
           onPress: () => {
             void openAppSettings().finally(() => resolve());
           },
         },
       ],
-    );
+    });
   });
 }
 

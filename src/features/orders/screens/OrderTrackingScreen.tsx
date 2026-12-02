@@ -23,6 +23,7 @@ import { useOrderTracking } from '../hooks/useOrderTracking';
 import { useOrderLiveTracking } from '../hooks/useOrderLiveTracking';
 import { useOrderRoutePolyline } from '../hooks/useOrderRoutePolyline';
 import { partnerToDropPolyline } from '../utils/partnerToDropPolyline';
+import { isActiveOrderStatus } from '../mappers/orderMappers';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
@@ -146,7 +147,7 @@ export function OrderTrackingScreen() {
             {order.statusLabel}
           </AppText>
 
-          {order.showMap ? (
+          {isActiveOrderStatus(order.status) ? (
             <View style={styles.badge}>
               <AppText variant="labelMedium" color={colors.textSecondary}>
                 {order.arrivingInMinutes > 0

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
+import { showToast } from '@/services/feedback/feedbackBus';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { useCart } from '@/features/cart/context/CartContext';
@@ -68,13 +68,21 @@ export function useOrdersOverview() {
     async (customerCancelReason: string) => {
       const order = overview?.currentOrder;
       if (!order?.canCancel) {
-        Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
+        showToast({
+          title: 'Cannot cancel',
+          message: 'This order can no longer be cancelled.',
+          variant: 'warning',
+        });
         return false;
       }
 
       const reason = customerCancelReason.trim();
       if (!reason) {
-        Alert.alert('Reason required', 'Please tell us why you are cancelling.');
+        showToast({
+          title: 'Reason required',
+          message: 'Please tell us why you are cancelling.',
+          variant: 'warning',
+        });
         return false;
       }
 
@@ -83,13 +91,18 @@ export function useOrdersOverview() {
           internalId: order.internalId,
           reason,
         });
-        Alert.alert(
-          'Order cancelled',
-          formatCancelOutcomeMessage(cancelled.cancellation),
-        );
+        showToast({
+          title: 'Order cancelled',
+          message: formatCancelOutcomeMessage(cancelled.cancellation),
+          variant: 'success',
+        });
         return true;
       } catch (err) {
-        Alert.alert('Unable to cancel', toApiError(err).message);
+        showToast({
+          title: 'Unable to cancel',
+          message: toApiError(err).message,
+          variant: 'error',
+        });
         return false;
       }
     },
@@ -105,7 +118,11 @@ export function useOrdersOverview() {
         await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
         return true;
       } catch (err) {
-        Alert.alert('Unable to reorder', toApiError(err).message);
+        showToast({
+          title: 'Unable to reorder',
+          message: toApiError(err).message,
+          variant: 'error',
+        });
         return false;
       }
     },

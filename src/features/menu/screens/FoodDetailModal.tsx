@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -110,7 +110,11 @@ export function FoodDetailModal({ navigation, route }: Props) {
     }
 
     if (data.available === false) {
-      Alert.alert('Out of stock', 'This dish is unavailable right now.');
+      showToast({
+        title: 'Out of stock',
+        message: 'This dish is unavailable right now.',
+        variant: 'warning',
+      });
       return;
     }
 
@@ -139,7 +143,11 @@ export function FoodDetailModal({ navigation, route }: Props) {
     });
 
     if (failureMessage) {
-      Alert.alert('Cart', failureMessage);
+      showToast({
+        title: 'Cart',
+        message: failureMessage,
+        variant: 'error',
+      });
       return;
     }
 

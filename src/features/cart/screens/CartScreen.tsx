@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { showModal } from '@/services/feedback/feedbackBus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -93,13 +93,19 @@ export function CartScreen() {
 
   const handlePay = async () => {
     if (!selectedAddress) {
-      Alert.alert('Address required', 'Add a delivery address to continue.', [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Add address',
-          onPress: () => navigation.navigate('AddAddress'),
-        },
-      ]);
+      showModal({
+        title: 'Address required',
+        message: 'Add a delivery address to continue.',
+        variant: 'info',
+        actions: [
+          { label: 'Cancel', style: 'cancel' },
+          {
+            label: 'Add address',
+            style: 'primary',
+            onPress: () => navigation.navigate('AddAddress'),
+          },
+        ],
+      });
       return;
     }
 

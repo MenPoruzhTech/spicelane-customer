@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { showToast } from '@/services/feedback/feedbackBus';
 import type { ApiError } from '@/types';
 import { cancelOrder } from '../services/ordersApi';
 import { fetchTrackedOrder } from '../services/ordersService';
 import { formatCancelOutcomeMessage } from '../utils/cancelOutcome';
+import { isActiveOrderStatus } from '../mappers/orderMappers';
 import type { TrackedOrder } from '../types/orderTracking';
 import { onOrderStatusUpdated } from '@/services/realtime/realtimeClient';
 
@@ -65,15 +66,16 @@ export function useOrderTracking(orderId?: string | null) {
   }, [orderId]);
 
   // Periodic fallback polling while order is active (not yet delivered or cancelled)
+  const isOrderActive = order ? isActiveOrderStatus(order.status) : false;
   useEffect(() => {
-    if (!orderId || !order?.showMap) {
+    if (!orderId || !isOrderActive) {
       return undefined;
     }
     const interval = setInterval(() => {
       refreshRef.current?.({ silent: true }).catch(() => {});
     }, ORDER_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [orderId, order?.showMap]);
+  }, [orderId, isOrderActive]);
 
   const retry = useCallback(() => {
     refresh().catch(() => {});
@@ -82,13 +84,21 @@ export function useOrderTracking(orderId?: string | null) {
   const cancelTrackedOrder = useCallback(
     async (customerCancelReason: string) => {
       if (!order?.canCancel) {
-        Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
+        showToast({
+          title: 'Cannot cancel',
+          message: 'This order can no longer be cancelled.',
+          variant: 'warning',
+        });
         return false;
       }
 
       const reason = customerCancelReason.trim();
       if (!reason) {
-        Alert.alert('Reason required', 'Please tell us why you are cancelling.');
+        showToast({
+          title: 'Reason required',
+          message: 'Please tell us why you are cancelling.',
+          variant: 'warning',
+        });
         return false;
       }
 
@@ -97,14 +107,19 @@ export function useOrderTracking(orderId?: string | null) {
       setIsMutating(false);
 
       if (!result.success) {
-        Alert.alert('Unable to cancel', result.error.message);
+        showToast({
+          title: 'Unable to cancel',
+          message: result.error.message,
+          variant: 'error',
+        });
         return false;
       }
 
-      Alert.alert(
-        'Order cancelled',
-        formatCancelOutcomeMessage(result.data.cancellation),
-      );
+      showToast({
+        title: 'Order cancelled',
+        message: formatCancelOutcomeMessage(result.data.cancellation),
+        variant: 'success',
+      });
 
       await refresh({ silent: true });
       return true;

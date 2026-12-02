@@ -16,6 +16,7 @@ import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
 import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
 import { colors, spacing } from '@/design-system';
 import type { AppStackParamList } from '@/types';
+import { ActiveOrderFab } from '../components/ActiveOrderFab';
 import { CategoryList } from '../components/CategoryList';
 import { FoodSection } from '../components/FoodSection';
 import { HomeHeader } from '../components/HomeHeader';
@@ -139,38 +140,49 @@ export function HomeScreen() {
   );
 
   if (status === 'loading' && !data) {
-    return <LoadingState message="Loading dishes..." />;
+    return (
+      <View style={styles.screen}>
+        <LoadingState message="Loading dishes..." />
+        <ActiveOrderFab />
+      </View>
+    );
   }
 
   if (status === 'error' && !data) {
     return (
-      <ScrollView
-        contentContainerStyle={styles.flexGrow}
-        refreshControl={
-          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        <ErrorState
-          message={error?.message ?? 'Unable to load home.'}
-          onRetry={retry}
-        />
-      </ScrollView>
+      <View style={styles.screen}>
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <ErrorState
+            message={error?.message ?? 'Unable to load home.'}
+            onRetry={retry}
+          />
+        </ScrollView>
+        <ActiveOrderFab />
+      </View>
     );
   }
 
   if (status === 'empty' || !data) {
     return (
-      <ScrollView
-        contentContainerStyle={styles.flexGrow}
-        refreshControl={
-          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        <EmptyState
-          title="No dishes yet"
-          description="This restaurant has no available dishes right now. Pull to retry later."
-        />
-      </ScrollView>
+      <View style={styles.screen}>
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <EmptyState
+            title="No dishes yet"
+            description="This restaurant has no available dishes right now. Pull to retry later."
+          />
+        </ScrollView>
+        <ActiveOrderFab />
+      </View>
     );
   }
 
@@ -205,6 +217,7 @@ export function HomeScreen() {
           }
           onAddAddress={() => navigation.navigate('AddAddress')}
         />
+        <ActiveOrderFab />
       </View>
     );
   }
@@ -291,6 +304,7 @@ export function HomeScreen() {
           </FoodSection>
         </View>
       </ScrollView>
+      <ActiveOrderFab />
     </View>
   );
 }

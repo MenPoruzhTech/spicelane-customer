@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { Alert } from 'react-native';
+import { showToast } from '@/services/feedback/feedbackBus';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import {
@@ -36,7 +36,11 @@ export function useFavourites() {
       if (context?.previous) {
         queryClient.setQueryData(queryKeys.favourites.list, context.previous);
       }
-      Alert.alert('Favourites', toApiError(err).message);
+      showToast({
+        title: 'Favourites',
+        message: toApiError(err).message,
+        variant: 'error',
+      });
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
   addFavourite,
   getFavouriteStatus,
@@ -41,7 +41,11 @@ export function useFavouriteToggle(menuItemId: string) {
     setUpdating(false);
     if (!result.success) {
       setIsFavourite(!next);
-      Alert.alert('Favourites', result.error.message);
+      showToast({
+        title: 'Favourites',
+        message: result.error.message,
+        variant: 'error',
+      });
     }
   }, [isFavourite, menuItemId, updating]);
 

@@ -1,7 +1,7 @@
 import React from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   View,
@@ -114,7 +114,11 @@ export function FavouritesScreen() {
                     quantity: 1,
                   });
                   if (failureMessage) {
-                    Alert.alert('Cart', failureMessage);
+                    showToast({
+                      title: 'Cart',
+                      message: failureMessage,
+                      variant: 'error',
+                    });
                     return;
                   }
                   openCart();

@@ -1,6 +1,6 @@
 import React, { useCallback } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -47,7 +47,11 @@ export function PersonalInformationScreen() {
       navigation.goBack();
       return;
     }
-    Alert.alert('Unable to save', saveError);
+    showToast({
+      title: 'Unable to save',
+      message: saveError,
+      variant: 'error',
+    });
   };
 
   if (isLoading) {

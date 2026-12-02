@@ -358,11 +358,21 @@ function historyTime(
   return formatTimeLabel(match?.createdAt);
 }
 
+const MAP_TRACKING_STATUSES = new Set<string>([
+  'PICKED_UP',
+  'OUT_FOR_DELIVERY',
+]);
+
+export function isMapTrackingStatus(status: string): boolean {
+  return MAP_TRACKING_STATUSES.has(status);
+}
+
 export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
   const statusSteps = buildStatusSteps(order);
   const cancelled = isCancelledOrFailedStatus(order.status);
   const delivered = order.status === 'DELIVERED';
-  const showMap = isActiveOrderStatus(order.status);
+  const active = isActiveOrderStatus(order.status);
+  const showMap = isMapTrackingStatus(order.status);
 
   const address = order.address;
   const destinationLabel = [
@@ -402,7 +412,7 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     internalId: order.id,
     status: order.status,
     statusLabel: statusLabel(order.status),
-    arrivingInMinutes: showMap ? 25 : 0,
+    arrivingInMinutes: active ? 25 : 0,
     estimatedArrival: delivered
       ? 'Delivered'
       : cancelled

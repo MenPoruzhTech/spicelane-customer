@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { showToast } from '@/services/feedback/feedbackBus';
 import { useSavedAddresses } from '@/features/addresses/hooks/useSavedAddresses';
 import { persistLocalCurrentForCheckout } from '@/features/addresses/services/localCheckoutAddressService';
 import { checkServiceability } from '@/features/addresses/services/serviceabilityApi';
@@ -245,7 +246,11 @@ export function useCartCheckout(items: CartLineItem[]) {
       const created = await persistLocalCurrentForCheckout(localCurrentLocation);
       if (!created.success) {
         setError(created.error);
-        Alert.alert('Address', created.error.message);
+        showToast({
+          title: 'Address',
+          message: created.error.message,
+          variant: 'error',
+        });
         return null;
       }
       setLocalCheckoutAddressId(created.data.id);
@@ -490,7 +495,11 @@ export function useCartCheckout(items: CartLineItem[]) {
       const addressId = await ensurePlaceOrderAddressId();
       if (!addressId) {
         logger.warn('checkout: missing address');
-        Alert.alert('Address required', 'Add a delivery address to continue.');
+        showToast({
+          title: 'Address required',
+          message: 'Add a delivery address to continue.',
+          variant: 'warning',
+        });
         return null;
       }
 
@@ -499,37 +508,44 @@ export function useCartCheckout(items: CartLineItem[]) {
           paymentMethod,
           enabledMethods,
         });
-        Alert.alert(
-          'Payment method unavailable',
-          methodReasons[paymentMethod] ??
-            'Choose another payment method.',
-        );
+        showToast({
+          title: 'Payment method unavailable',
+          message:
+            methodReasons[paymentMethod] ?? 'Choose another payment method.',
+          variant: 'warning',
+        });
         return null;
       }
 
       if (restaurantIsOpen === false) {
-        Alert.alert(
-          'Restaurant closed',
-          'This restaurant is closed right now. Try again later.',
-        );
+        showToast({
+          title: 'Restaurant closed',
+          message: 'This restaurant is closed right now. Try again later.',
+          variant: 'warning',
+        });
         return null;
       }
 
       if (isOutsideDeliveryRadius || deliveryRadiusError) {
-        Alert.alert(
-          'Outside delivery area',
-          deliveryRadiusError ??
+        showToast({
+          title: 'Outside delivery area',
+          message:
+            deliveryRadiusError ??
             'This address is outside our delivery area. Choose another address.',
-        );
+          variant: 'warning',
+        });
         return null;
       }
 
       const unavailable = items.filter(item => item.available === false);
       if (unavailable.length > 0) {
-        Alert.alert(
-          'Items unavailable',
-          unavailable.map(item => `${item.name} is out of stock`).join('\n'),
-        );
+        showToast({
+          title: 'Items unavailable',
+          message: unavailable
+            .map(item => `${item.name} is out of stock`)
+            .join('\n'),
+          variant: 'warning',
+        });
         return null;
       }
 
@@ -544,7 +560,11 @@ export function useCartCheckout(items: CartLineItem[]) {
           code: validation.error.code,
           message: validation.error.message,
         });
-        Alert.alert('Cart', validation.error.message);
+        showToast({
+          title: 'Cart',
+          message: validation.error.message,
+          variant: 'error',
+        });
         return null;
       }
 
@@ -555,7 +575,11 @@ export function useCartCheckout(items: CartLineItem[]) {
         logger.warn('checkout: cart invalid', {
           issues: validation.data.issues,
         });
-        Alert.alert('Cart needs attention', message);
+        showToast({
+          title: 'Cart needs attention',
+          message,
+          variant: 'warning',
+        });
         return null;
       }
 
@@ -578,10 +602,13 @@ export function useCartCheckout(items: CartLineItem[]) {
           code: preview.error.code,
           message: preview.error.message,
         });
-        Alert.alert(
-          isDeliveryRadiusError(preview.error) ? 'Delivery Area' : 'Checkout',
-          radiusMsg,
-        );
+        showToast({
+          title: isDeliveryRadiusError(preview.error)
+            ? 'Delivery Area'
+            : 'Checkout',
+          message: radiusMsg,
+          variant: 'error',
+        });
         return null;
       }
 
@@ -599,7 +626,11 @@ export function useCartCheckout(items: CartLineItem[]) {
         const radiusMsg = formatOutsideRadiusMessage(maxDeliveryDistanceKm);
         setIsOutsideDeliveryRadius(true);
         setDeliveryRadiusError(radiusMsg);
-        Alert.alert('Delivery Area', radiusMsg);
+        showToast({
+          title: 'Delivery Area',
+          message: radiusMsg,
+          variant: 'warning',
+        });
         return null;
       }
 
@@ -624,7 +655,11 @@ export function useCartCheckout(items: CartLineItem[]) {
           code: orderResult.error.code,
           message: orderResult.error.message,
         });
-        Alert.alert('Order failed', orderResult.error.message);
+        showToast({
+          title: 'Order failed',
+          message: orderResult.error.message,
+          variant: 'error',
+        });
         return null;
       }
 
@@ -731,12 +766,13 @@ export function useCartCheckout(items: CartLineItem[]) {
               message: sdkResult.message,
             });
             setIsPlacing(false);
-            Alert.alert(
-              sdkResult.cancelled ? 'Payment cancelled' : 'Payment failed',
-              sdkResult.cancelled
+            showToast({
+              title: sdkResult.cancelled ? 'Payment cancelled' : 'Payment failed',
+              message: sdkResult.cancelled
                 ? 'Order placed but unpaid. Complete payment to continue.'
                 : sdkResult.message,
-            );
+              variant: sdkResult.cancelled ? 'warning' : 'error',
+            });
             return null;
           }
 
@@ -762,7 +798,11 @@ export function useCartCheckout(items: CartLineItem[]) {
                   : settled.status === 'TIMEOUT'
                     ? 'Payment is still processing. Check Orders in a moment.'
                     : 'Could not confirm payment. Check Orders or try again.';
-              Alert.alert('Payment', message);
+              showToast({
+                title: 'Payment',
+                message,
+                variant: settled.status === 'TIMEOUT' ? 'warning' : 'error',
+              });
               return null;
             }
           }
@@ -807,10 +847,11 @@ export function useCartCheckout(items: CartLineItem[]) {
   const setPaymentMethodId = (id: 'cod' | 'upi') => {
     const next: ServerPaymentMethod = id === 'cod' ? 'COD' : 'UPI';
     if (!enabledMethods.includes(next)) {
-      Alert.alert(
-        'Not available',
-        methodReasons[next] ?? 'This payment method is not available.',
-      );
+      showToast({
+        title: 'Not available',
+        message: methodReasons[next] ?? 'This payment method is not available.',
+        variant: 'warning',
+      });
       return;
     }
     setPaymentMethod(next);

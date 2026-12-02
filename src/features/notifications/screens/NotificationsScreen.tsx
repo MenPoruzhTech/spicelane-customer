@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -155,7 +155,11 @@ export function NotificationsScreen() {
     setLoading(false);
     setRefreshing(false);
     if (!result.success) {
-      Alert.alert('Notifications', result.error.message);
+      showToast({
+        title: 'Notifications',
+        message: result.error.message,
+        variant: 'error',
+      });
       return;
     }
     setItems(result.data);
@@ -170,7 +174,11 @@ export function NotificationsScreen() {
   const onRead = async (id: string) => {
     const result = await markNotificationRead(id);
     if (!result.success) {
-      Alert.alert('Notifications', result.error.message);
+      showToast({
+        title: 'Notifications',
+        message: result.error.message,
+        variant: 'error',
+      });
       return;
     }
     setItems(current =>
@@ -181,7 +189,11 @@ export function NotificationsScreen() {
   const onReadAll = async () => {
     const result = await markAllNotificationsRead();
     if (!result.success) {
-      Alert.alert('Notifications', result.error.message);
+      showToast({
+        title: 'Notifications',
+        message: result.error.message,
+        variant: 'error',
+      });
       return;
     }
     setItems(current => current.map(item => ({ ...item, isRead: true })));

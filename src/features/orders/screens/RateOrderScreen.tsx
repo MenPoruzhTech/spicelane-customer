@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { showModal, showToast } from '@/services/feedback/feedbackBus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppButton } from '@/components/common/AppButton';
@@ -87,7 +87,11 @@ export function RateOrderScreen({ navigation, route }: Props) {
 
   const handleSubmit = async () => {
     if (foodRating < 1 || deliveryRating < 1) {
-      Alert.alert('Ratings required', 'Please rate both food and delivery.');
+      showToast({
+        title: 'Ratings required',
+        message: 'Please rate both food and delivery.',
+        variant: 'warning',
+      });
       return;
     }
 
@@ -100,16 +104,27 @@ export function RateOrderScreen({ navigation, route }: Props) {
     setSubmitting(false);
 
     if (!result.success) {
-      Alert.alert('Review', result.error.message);
+      showToast({
+        title: 'Review',
+        message: result.error.message,
+        variant: 'error',
+      });
       return;
     }
 
-    Alert.alert('Thank you', 'Your review has been submitted.', [
-      {
-        text: 'OK',
-        onPress: () => navigation.goBack(),
-      },
-    ]);
+    showModal({
+      title: 'Thank you',
+      message: 'Your review has been submitted.',
+      variant: 'success',
+      cancelable: false,
+      actions: [
+        {
+          label: 'OK',
+          style: 'primary',
+          onPress: () => navigation.goBack(),
+        },
+      ],
+    });
   };
 
   if (status === 'loading') {
