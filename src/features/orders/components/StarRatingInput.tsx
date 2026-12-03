@@ -35,6 +35,7 @@ export function StarRatingInput({
               <AppIcon
                 name="star"
                 color={selected ? colors.warning : colors.disabled}
+                fill={selected ? colors.warning : 'none'}
                 size={dimensions.iconSizeMedium}
               />
             </Pressable>

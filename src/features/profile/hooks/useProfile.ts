@@ -5,6 +5,10 @@ import {
   getUserProfile,
   updateUserProfile,
 } from '../services/profileService';
+import {
+  pickProfileImage,
+  uploadCustomerProfileImage,
+} from '../services/profileImageService';
 import type { UserProfile } from '../types/profile';
 
 const EMPTY_PROFILE: UserProfile = {
@@ -49,6 +53,7 @@ export function usePersonalInfoForm() {
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const query = useQuery({
     queryKey: queryKeys.profile.me,
@@ -116,6 +121,30 @@ export function usePersonalInfoForm() {
     }
   }, [form, saveMutation]);
 
+  const uploadAvatar = useCallback(async (): Promise<{
+    cancelled?: boolean;
+    error?: string;
+  }> => {
+    const file = await pickProfileImage();
+    if (!file) {
+      return { cancelled: true };
+    }
+    setIsUploadingAvatar(true);
+    setError(null);
+    const result = await uploadCustomerProfileImage(file);
+    setIsUploadingAvatar(false);
+    if (!result.success) {
+      setError(result.error.message);
+      return { error: result.error.message };
+    }
+    queryClient.setQueryData(queryKeys.profile.me, result.data);
+    setForm(current => ({
+      ...current,
+      avatarUri: result.data.avatarUri,
+    }));
+    return {};
+  }, [queryClient]);
+
   const isValid = useMemo(
     () => form.fullName.trim().length > 0 && form.email.trim().length > 0,
     [form],
@@ -124,12 +153,14 @@ export function usePersonalInfoForm() {
   return {
     form,
     isSaving: saveMutation.isPending,
+    isUploadingAvatar,
     isLoading: query.isPending && !query.data,
     saved,
     isValid,
     error,
     updateField,
     saveChanges,
+    uploadAvatar,
     refresh,
   };
 }

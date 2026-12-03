@@ -66,15 +66,21 @@ const TIMELINE_STEPS: Array<{
   statuses: ApiOrderStatus[];
 }> = [
   {
-    id: 'confirmed',
-    title: 'Order Confirmed',
-    description: 'Restaurant received your order',
-    statuses: ['PLACED', 'RESTAURANT_ACCEPTED'],
+    id: 'placed',
+    title: 'Order Placed',
+    description: 'Waiting for restaurant confirmation',
+    statuses: ['PLACED'],
   },
   {
-    id: 'preparing',
-    title: 'Preparing',
-    description: 'Kitchen is preparing your food',
+    id: 'confirmed',
+    title: 'Order Confirmed',
+    description: 'Restaurant accepted your order',
+    statuses: ['RESTAURANT_ACCEPTED'],
+  },
+  {
+    id: 'food_ready',
+    title: 'Food Ready',
+    description: 'Your food is ready for pickup',
     statuses: ['PREPARING', 'FOOD_READY'],
   },
   {

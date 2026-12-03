@@ -69,7 +69,9 @@ export function ProfileScreen() {
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.header}>
         <BrandHeader
-          avatarSource={images.profile}
+          avatarSource={
+            profile?.avatarUri ? { uri: profile.avatarUri } : images.profile
+          }
           onAvatarPress={() => navigation.navigate('PersonalInformation')}
         />
       </View>

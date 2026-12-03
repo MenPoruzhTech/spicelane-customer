@@ -82,13 +82,13 @@ export function CartScreen() {
     Boolean(deliveryRadiusError);
 
   const disabledFooterMessage = !selectedAddress
-    ? 'Select delivery address'
+    ? 'Select address'
     : restaurantIsOpen === false
-      ? 'Restaurant is closed'
+      ? 'Restaurant closed'
       : hasUnavailableItems
         ? 'Items unavailable'
-        : isOutsideDeliveryRadius
-          ? deliveryRadiusError ?? 'Address outside delivery area'
+        : isOutsideDeliveryRadius || Boolean(deliveryRadiusError)
+          ? 'Outside delivery area'
           : undefined;
 
   const handlePay = async () => {
@@ -183,7 +183,7 @@ export function CartScreen() {
               }
             />
 
-            <CartTtlBanner cartTtlHours={cartTtlHours} />
+            {/* <CartTtlBanner cartTtlHours={cartTtlHours} /> */}
 
             {deliveryRadiusError ? (
               <View style={styles.errorBanner}>

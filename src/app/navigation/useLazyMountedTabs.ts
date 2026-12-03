@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { MainTabName } from './MainTabBar';
 
 /**
@@ -10,16 +10,12 @@ export function useLazyMountedTabs(activeTab: MainTabName): ReadonlySet<MainTabN
     () => new Set<MainTabName>([activeTab]),
   );
 
-  useEffect(() => {
-    setMountedTabs(current => {
-      if (current.has(activeTab)) {
-        return current;
-      }
-      const next = new Set(current);
-      next.add(activeTab);
-      return next;
-    });
-  }, [activeTab]);
+  if (!mountedTabs.has(activeTab)) {
+    const next = new Set(mountedTabs);
+    next.add(activeTab);
+    setMountedTabs(next);
+    return next;
+  }
 
   return mountedTabs;
 }

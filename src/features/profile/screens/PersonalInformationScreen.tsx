@@ -1,9 +1,11 @@
 import React, { useCallback } from 'react';
 import { showToast } from '@/services/feedback/feedbackBus';
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -13,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { AppIcon } from '@/components/icons';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { LoadingState } from '@/components/feedback/LoadingState';
@@ -23,6 +26,17 @@ import { usePersonalInfoForm } from '../hooks/useProfile';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, shadows, spacing } from '@/design-system';
 
+function formatDateOfBirthInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 4) {
+    return digits;
+  }
+  if (digits.length <= 6) {
+    return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  }
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
 export function PersonalInformationScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
@@ -30,20 +44,47 @@ export function PersonalInformationScreen() {
   const {
     form,
     isSaving,
+    isUploadingAvatar,
     isLoading,
     isValid,
     error,
     updateField,
     saveChanges,
+    uploadAvatar,
     refresh,
   } = usePersonalInfoForm();
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
 
+  const handleAvatarPress = async () => {
+    const result = await uploadAvatar();
+    if (result.cancelled) {
+      return;
+    }
+    if (result.error) {
+      showToast({
+        title: 'Photo upload failed',
+        message: result.error,
+        variant: 'error',
+      });
+      return;
+    }
+    showToast({
+      title: 'Photo updated',
+      message: 'Your profile picture has been updated.',
+      variant: 'success',
+    });
+  };
+
   const handleSave = async () => {
     const saveError = await saveChanges();
     if (!saveError) {
+      showToast({
+        title: 'Profile updated',
+        message: 'Your personal information has been saved.',
+        variant: 'success',
+      });
       navigation.goBack();
       return;
     }
@@ -89,12 +130,37 @@ export function PersonalInformationScreen() {
           }
         >
           <View style={styles.avatarSection}>
-            <Image
-              source={images.profile}
-              style={styles.avatar}
-              resizeMode="cover"
-              accessibilityLabel="Profile photo"
-            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              disabled={isUploadingAvatar}
+              onPress={() => {
+                void handleAvatarPress();
+              }}
+              style={styles.avatarPressable}
+            >
+              <Image
+                source={
+                  form.avatarUri ? { uri: form.avatarUri } : images.profile
+                }
+                style={styles.avatar}
+                resizeMode="cover"
+                accessibilityLabel="Profile photo"
+              />
+              {isUploadingAvatar ? (
+                <View style={styles.avatarOverlay}>
+                  <ActivityIndicator color={colors.textOnPrimary} />
+                </View>
+              ) : (
+                <View style={styles.avatarEditBadge}>
+                  <AppIcon
+                    name="pencil"
+                    color={colors.textOnPrimary}
+                    size={16}
+                  />
+                </View>
+              )}
+            </Pressable>
           </View>
 
           <View style={[styles.formCard, shadows.small]}>
@@ -108,7 +174,11 @@ export function PersonalInformationScreen() {
               label="Date of Birth"
               icon="calendar"
               value={form.dateOfBirth}
-              onChangeText={value => updateField('dateOfBirth', value)}
+              onChangeText={value =>
+                updateField('dateOfBirth', formatDateOfBirthInput(value))
+              }
+              keyboardType="number-pad"
+              maxLength={10}
               placeholder="YYYY-MM-DD"
             />
             <ProfileFormField
@@ -174,6 +244,9 @@ const styles = StyleSheet.create({
   avatarSection: {
     alignItems: 'center',
   },
+  avatarPressable: {
+    position: 'relative',
+  },
   avatar: {
     width: 112,
     height: 112,
@@ -181,6 +254,30 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.surface,
     backgroundColor: colors.surfaceMuted,
+  },
+  avatarOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: radius.round,
+    backgroundColor: colors.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarEditBadge: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 34,
+    height: 34,
+    borderRadius: radius.round,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   formCard: {
     backgroundColor: colors.surface,

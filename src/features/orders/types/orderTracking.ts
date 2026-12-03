@@ -1,8 +1,9 @@
 import type { ApiOrderStatus } from './api';
 
 export type OrderStatusId =
+  | 'placed'
   | 'confirmed'
-  | 'preparing'
+  | 'food_ready'
   | 'picked_up'
   | 'out_for_delivery'
   | 'delivered'

@@ -74,7 +74,7 @@ export function ServiceUnavailableScreen() {
     >
       <View style={styles.hero}>
         <Animated.View
-          style={[styles.illustrationWrap, { transform: [{ scale: pulse }] }]}
+          style={[styles.illustrationWrap]}
         >
           <Image
             source={images.offlineStore}
@@ -148,8 +148,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   illustration: {
-    width: 180,
-    height: 180,
+    width: 250,
+    height: 250,
   },
   brand: {
     textAlign: 'center',

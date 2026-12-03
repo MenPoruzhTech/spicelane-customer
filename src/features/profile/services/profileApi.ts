@@ -32,3 +32,13 @@ export async function updateProfile(
 ): Promise<Result<ApiCustomerProfile>> {
   return apiClient.patch<ApiCustomerProfile>(`${BASE}/profile`, input);
 }
+
+export async function presignProfileImage(input: {
+  fileName: string;
+  contentType: string;
+}): Promise<Result<Record<string, unknown>>> {
+  return apiClient.post<Record<string, unknown>>(
+    `${BASE}/uploads/presign`,
+    input,
+  );
+}

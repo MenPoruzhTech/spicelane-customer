@@ -85,6 +85,7 @@ export function CartPaymentFooter({
             variant="labelLarge"
             color={colors.textOnSecondary}
             numberOfLines={1}
+            ellipsizeMode="tail"
           >
             {loading
               ? 'Placing…'
@@ -171,6 +172,8 @@ const styles = StyleSheet.create({
   },
   payButton: {
     minWidth: 132,
+    maxWidth: '58%',
+    flexShrink: 1,
     minHeight: dimensions.buttonHeight,
     borderRadius: radius.pill,
     backgroundColor: colors.secondary,
