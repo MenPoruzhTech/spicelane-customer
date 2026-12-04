@@ -264,7 +264,7 @@ export function mapPromotionToHomeOffer(
     tag: 'LIMITED OFFER',
     title: promotion.name,
     headline: promotion.description?.trim() || discountLabel,
-    ctaLabel: 'Order Now',
+    ctaLabel: 'Explore Offers',
     image: resolveImage(promotion.imageUrl, images.offerBanner1),
     dateRangeLabel: formatOfferDateRange(promotion.startAt, promotion.endAt),
   };
@@ -273,10 +273,25 @@ export function mapPromotionToHomeOffer(
 export function mapPromotionToPromoOffer(
   promotion: ApiPromotion,
   index: number,
+  lookups?: {
+    categoryNameById?: Map<string, string>;
+    menuItemNameById?: Map<string, string>;
+  },
 ): PromoOffer | null {
   if (promotion.isActive === false) {
     return null;
   }
+
+  const imageUrl = promotion.imageUrl?.trim();
+  const image = imageUrl ? { uri: imageUrl } : images.offerBanner1;
+
+  const categoryNames = (promotion.categoryIds ?? [])
+    .map(id => lookups?.categoryNameById?.get(id))
+    .filter((name): name is string => Boolean(name));
+
+  const foodNames = (promotion.menuItemIds ?? [])
+    .map(id => lookups?.menuItemNameById?.get(id))
+    .filter((name): name is string => Boolean(name));
 
   return {
     id: promotion.id,
@@ -284,9 +299,12 @@ export function mapPromotionToPromoOffer(
     subtitle:
       promotion.description?.trim() ||
       'Discount applies automatically on matching dishes.',
+    image,
     discountLabel: formatPromotionDiscountLabel(promotion),
     scopeLabel: formatPromotionScopeLabel(promotion),
     dateRangeLabel: formatOfferDateRange(promotion.startAt, promotion.endAt),
+    categoryNames,
+    foodNames,
     accent: index % 2 === 0 ? 'primary' : 'secondary',
   };
 }

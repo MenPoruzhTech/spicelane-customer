@@ -47,6 +47,7 @@ export interface TrackedOrder {
   destinationLongitude: number | null;
   statusSteps: OrderStatusStep[];
   canCancel: boolean;
+  canPayNow: boolean;
   /** Map + live ETA only while order is still in progress */
   showMap: boolean;
   pricing: OrderPriceSummary;

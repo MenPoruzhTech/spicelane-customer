@@ -29,7 +29,7 @@ export function OffersScreen() {
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.header}>
         <ScreenTitleHeader
-          title="Offers & Promotions"
+          title="Offers"
           onBackPress={() => navigation.goBack()}
         />
       </View>
@@ -57,8 +57,7 @@ export function OffersScreen() {
           }
         >
           <AppText variant="bodyMedium" color={colors.textSecondary}>
-            Food offers apply automatically on matching dishes. No promo code
-            needed.
+            Food offers apply automatically during checkout.
           </AppText>
 
           <AppText variant="headingSmall" color={colors.textPrimary}>
@@ -74,14 +73,14 @@ export function OffersScreen() {
             offers.map(offer => <OfferCard key={offer.id} offer={offer} />)
           )}
 
-          <View style={styles.comingSoon}>
+          {/* <View style={styles.comingSoon}>
             <View style={styles.comingSoonIcon}>
               <AppIcon name="tag" color={colors.textTertiary} size={28} />
             </View>
             <AppText variant="bodyMedium" color={colors.textSecondary}>
               More exciting offers coming soon.
             </AppText>
-          </View>
+          </View> */}
         </ScrollView>
       )}
     </View>

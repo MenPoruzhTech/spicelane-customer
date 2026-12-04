@@ -9,9 +9,9 @@ import { AppText } from '@/components/common/AppText';
 import { AppVersionText } from '@/components/common/AppVersionText';
 import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
-import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
 import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { useMainTabsActions } from '@/app/navigation/MainTabsNavigationContext';
 import { images } from '@/assets';
 import { PROFILE_MENU_ITEMS } from '../constants/mockProfile';
 import { ProfileMenuList } from '../components/ProfileMenuList';
@@ -27,7 +27,7 @@ export function ProfileScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { signOut } = useAuthSession();
-  const { activeTab, openOrders } = useMainTabsNavigation();
+  const { openOrders } = useMainTabsActions();
   const { profile, refresh } = useProfile();
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
@@ -43,7 +43,7 @@ export function ProfileScreen() {
     return true;
   });
 
-  useStaleRefreshWhenActive(activeTab === 'Profile', refresh);
+  useTabStaleRefresh('Profile', refresh);
 
   const handleMenuPress = (item: ProfileMenuItem) => {
     switch (item.id) {

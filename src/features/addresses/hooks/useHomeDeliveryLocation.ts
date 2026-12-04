@@ -3,8 +3,7 @@ import { getLocationPermissionStatus } from '@/services/permissions/permissionSe
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
-import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
 import type { DeliveryLocation } from '@/features/home/types/home';
 
 const LOCATION_TTL_MS = 60_000;
@@ -16,7 +15,6 @@ const LOCATION_TTL_MS = 60_000;
  * - Otherwise → selected / default saved address.
  */
 export function useHomeDeliveryLocation() {
-  const { activeTab } = useMainTabsNavigation();
   const {
     selectedAddressId,
     preferLocalCurrent,
@@ -81,7 +79,7 @@ export function useHomeDeliveryLocation() {
     await syncCurrentLocation();
   }, [refreshAddresses, syncCurrentLocation]);
 
-  useStaleRefreshWhenActive(activeTab === 'Home', refreshHomeLocation, {
+  useTabStaleRefresh('Home', refreshHomeLocation, {
     ttlMs: LOCATION_TTL_MS,
     skipInitial: false,
   });

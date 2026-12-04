@@ -1,7 +1,10 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { MainTabBar } from './MainTabBar';
-import { useMainTabsNavigation } from './MainTabsNavigationContext';
+import React, { memo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { MainTabBar, type MainTabName } from './MainTabBar';
+import {
+  useActiveTab,
+  useMainTabsActions,
+} from './MainTabsNavigationContext';
 import { useLazyMountedTabs } from './useLazyMountedTabs';
 import { HomeScreen } from '@/features/home/screens/HomeScreen';
 import { useCart } from '@/features/cart/context/CartContext';
@@ -10,94 +13,86 @@ import { CartScreen } from '@/features/cart/screens/CartScreen';
 import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { colors } from '@/design-system';
 
-export function MainTabsScreen() {
-  const { activeTab, setActiveTab } = useMainTabsNavigation();
-  const mountedTabs = useLazyMountedTabs(activeTab);
+const MemoHome = memo(HomeScreen);
+const MemoOrders = memo(OrdersScreen);
+const MemoCart = memo(CartScreen);
+const MemoProfile = memo(ProfileScreen);
+
+const ConnectedMainTabBar = memo(function ConnectedMainTabBar({
+  activeTab,
+  onChange,
+}: {
+  activeTab: MainTabName;
+  onChange: (tab: MainTabName) => void;
+}) {
   const { summary } = useCart();
-  const cartItemCount = summary.itemCount;
+  return (
+    <MainTabBar
+      activeTab={activeTab}
+      cartItemCount={summary.itemCount}
+      onChange={onChange}
+    />
+  );
+});
 
-  const isFirstRender = useRef(true);
-  const transitionOpacity = useRef(new Animated.Value(1)).current;
-  const transitionTranslateY = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-
-    transitionOpacity.setValue(0.86);
-    transitionTranslateY.setValue(6);
-
-    Animated.parallel([
-      Animated.timing(transitionOpacity, {
-        toValue: 1,
-        duration: 160,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(transitionTranslateY, {
-        toValue: 0,
-        duration: 160,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [activeTab, transitionOpacity, transitionTranslateY]);
+export function MainTabsScreen() {
+  const activeTab = useActiveTab();
+  const { setActiveTab } = useMainTabsActions();
+  const mountedTabs = useLazyMountedTabs(activeTab);
 
   return (
     <View style={styles.screen}>
-      <Animated.View
-        style={[
-          styles.pagesContainer,
-          {
-            opacity: transitionOpacity,
-            transform: [{ translateY: transitionTranslateY }],
-          },
-        ]}
-      >
+      <View style={styles.pagesContainer}>
         {mountedTabs.has('Home') ? (
           <View
-            style={[styles.page, activeTab !== 'Home' && styles.hidden]}
+            style={[
+              styles.page,
+              activeTab === 'Home' ? styles.activePage : styles.inactivePage,
+            ]}
             pointerEvents={activeTab === 'Home' ? 'auto' : 'none'}
             collapsable={false}
           >
-            <HomeScreen />
+            <MemoHome />
           </View>
         ) : null}
         {mountedTabs.has('Orders') ? (
           <View
-            style={[styles.page, activeTab !== 'Orders' && styles.hidden]}
+            style={[
+              styles.page,
+              activeTab === 'Orders' ? styles.activePage : styles.inactivePage,
+            ]}
             pointerEvents={activeTab === 'Orders' ? 'auto' : 'none'}
             collapsable={false}
           >
-            <OrdersScreen />
+            <MemoOrders />
           </View>
         ) : null}
         {mountedTabs.has('Cart') ? (
           <View
-            style={[styles.page, activeTab !== 'Cart' && styles.hidden]}
+            style={[
+              styles.page,
+              activeTab === 'Cart' ? styles.activePage : styles.inactivePage,
+            ]}
             pointerEvents={activeTab === 'Cart' ? 'auto' : 'none'}
             collapsable={false}
           >
-            <CartScreen />
+            <MemoCart />
           </View>
         ) : null}
         {mountedTabs.has('Profile') ? (
           <View
-            style={[styles.page, activeTab !== 'Profile' && styles.hidden]}
+            style={[
+              styles.page,
+              activeTab === 'Profile' ? styles.activePage : styles.inactivePage,
+            ]}
             pointerEvents={activeTab === 'Profile' ? 'auto' : 'none'}
             collapsable={false}
           >
-            <ProfileScreen />
+            <MemoProfile />
           </View>
         ) : null}
-      </Animated.View>
-      <MainTabBar
-        activeTab={activeTab}
-        cartItemCount={cartItemCount}
-        onChange={setActiveTab}
-      />
+      </View>
+      <ConnectedMainTabBar activeTab={activeTab} onChange={setActiveTab} />
     </View>
   );
 }
@@ -111,9 +106,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   page: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
-  hidden: {
-    display: 'none',
+  activePage: {
+    opacity: 1,
+    zIndex: 1,
+  },
+  inactivePage: {
+    opacity: 0,
+    zIndex: 0,
   },
 });

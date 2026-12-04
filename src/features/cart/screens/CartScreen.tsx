@@ -17,8 +17,8 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
-import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
+import { useMainTabsActions } from '@/app/navigation/MainTabsNavigationContext';
 import { CartDeliveryAddress } from '../components/CartDeliveryAddress';
 import { CartItemCard } from '../components/CartItemCard';
 import { CartPaymentFooter } from '../components/CartPaymentFooter';
@@ -34,8 +34,7 @@ export function CartScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { activeTab, setActiveTab, requestTabRevalidate } =
-    useMainTabsNavigation();
+  const { setActiveTab, requestTabRevalidate } = useMainTabsActions();
   const {
     items,
     updateQuantity,
@@ -68,8 +67,8 @@ export function CartScreen() {
     }, [refresh, reloadMeta]),
   );
 
-  useStaleRefreshWhenActive(
-    activeTab === 'Cart',
+  useTabStaleRefresh(
+    'Cart',
     useCallback(async () => {
       await Promise.all([refresh(), reloadMeta()]);
     }, [refresh, reloadMeta]),

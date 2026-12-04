@@ -12,8 +12,7 @@ import { useHomeDeliveryLocation } from '@/features/addresses/hooks/useHomeDeliv
 import { SearchFieldWithDropdown } from '@/features/search/components/SearchFieldWithDropdown';
 import type { DishSummary } from '@/features/catalog/types/dish';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
-import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
 import { colors, spacing } from '@/design-system';
 import type { AppStackParamList } from '@/types';
 import { ActiveOrderFab } from '../components/ActiveOrderFab';
@@ -32,7 +31,6 @@ export function HomeScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const insets = useSafeAreaInsets();
-  const { activeTab } = useMainTabsNavigation();
   const { status, data, error, refresh, retry } = useHomeFeed();
   const {
     location,
@@ -64,7 +62,7 @@ export function HomeScreen() {
     }, [refresh, refreshHomeLocation, recheckServiceability]),
   );
 
-  useStaleRefreshWhenActive(activeTab === 'Home', refresh);
+  useTabStaleRefresh('Home', refresh);
 
   useFocusEffect(
     useCallback(() => {

@@ -8,12 +8,16 @@ import type { ActiveOrderSummary } from '../types/orderHistory';
 interface CurrentOrderCardProps {
   order: ActiveOrderSummary;
   onCancel?: () => void;
+  onPayNow?: () => void;
+  paying?: boolean;
   onTrack: () => void;
 }
 
 export function CurrentOrderCard({
   order,
   onCancel,
+  onPayNow,
+  paying = false,
   onTrack,
 }: CurrentOrderCardProps) {
   return (
@@ -55,6 +59,19 @@ export function CurrentOrderCard({
         />
       </View>
 
+      {onPayNow ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={paying}
+          onPress={onPayNow}
+          style={[styles.payNowButton, paying && styles.payNowDisabled]}
+        >
+          <AppText variant="labelLarge" color={colors.textOnPrimary}>
+            {paying ? 'Processing payment...' : 'Pay Now'}
+          </AppText>
+        </Pressable>
+      ) : null}
+
       <View style={styles.actions}>
         {onCancel ? (
           <Pressable
@@ -89,6 +106,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  payNowButton: {
+    height: 44,
+    borderRadius: radius.round,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  payNowDisabled: {
+    opacity: 0.65,
   },
   topRow: {
     flexDirection: 'row',

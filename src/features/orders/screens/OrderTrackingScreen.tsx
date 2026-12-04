@@ -24,6 +24,7 @@ import { useOrderLiveTracking } from '../hooks/useOrderLiveTracking';
 import { useOrderRoutePolyline } from '../hooks/useOrderRoutePolyline';
 import { partnerToDropPolyline } from '../utils/partnerToDropPolyline';
 import { isActiveOrderStatus } from '../mappers/orderMappers';
+import { retryOrderPayment } from '../services/retryOrderPayment';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
 
@@ -44,9 +45,23 @@ export function OrderTrackingScreen() {
     cancelTrackedOrder,
   } = useOrderTracking(route.params.orderId);
   const [cancelModalVisible, setCancelModalVisible] = useState(false);
+  const [paying, setPaying] = useState(false);
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
+
+  const handlePayNow = useCallback(async () => {
+    if (!order || paying) {
+      return;
+    }
+    setPaying(true);
+    try {
+      await retryOrderPayment(order.internalId);
+      await refresh({ silent: true });
+    } finally {
+      setPaying(false);
+    }
+  }, [order, paying, refresh]);
   const { polyline, partnerPoint, dropPoint, pickupPoint: livePickupPoint } =
     useOrderLiveTracking(order);
 
@@ -176,6 +191,29 @@ export function OrderTrackingScreen() {
             </View>
           )}
 
+          {order.canPayNow ? (
+            <View style={styles.payBanner}>
+              <View style={styles.payBannerCopy}>
+                <AppText variant="labelLarge" color={colors.textPrimary}>
+                  Payment Pending
+                </AppText>
+                <AppText variant="bodySmall" color={colors.textSecondary}>
+                  Complete online payment for this order.
+                </AppText>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                disabled={paying}
+                onPress={() => void handlePayNow()}
+                style={[styles.payNowButton, paying && styles.payNowDisabled]}
+              >
+                <AppText variant="labelLarge" color={colors.textOnPrimary}>
+                  {paying ? 'Paying...' : 'Pay Now'}
+                </AppText>
+              </Pressable>
+            </View>
+          ) : null}
+
           {order.showMap ? (
             <OrderMapCard
               destinationLabel={order.destinationLabel}
@@ -289,6 +327,32 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  payBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: spacing.lg,
+  },
+  payBannerCopy: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  payNowButton: {
+    height: 40,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.round,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  payNowDisabled: {
+    opacity: 0.65,
   },
   badgeCancelled: {
     backgroundColor: '#FDECEC',

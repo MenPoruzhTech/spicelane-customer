@@ -42,7 +42,11 @@ export function useStaleRefreshWhenActive(
     }
 
     if (decision.refresh) {
-      void refresh({ silent: true });
+      const rafId = requestAnimationFrame(() => {
+        void refresh({ silent: true });
+      });
+      return () => cancelAnimationFrame(rafId);
     }
+    return undefined;
   }, [enabled, isActive, refresh, skipInitial, ttlMs]);
 }

@@ -72,6 +72,7 @@ export interface ApiOrderListItem {
   id: string;
   orderNumber: string;
   status: ApiOrderStatus;
+  paymentMethod?: string | null;
   paymentStatus?: ApiPaymentStatus | null;
   totalAmount: number | string;
   placedAt?: string | null;

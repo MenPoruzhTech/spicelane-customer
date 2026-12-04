@@ -178,6 +178,22 @@ export function canCancelOrderStatus(status: ApiOrderStatus): boolean {
   return CANCELABLE_STATUSES.has(status);
 }
 
+export function canRetryOrderPayment(order: {
+  status: ApiOrderStatus;
+  paymentMethod?: string | null;
+  paymentStatus?: string | null;
+}): boolean {
+  if (!isActiveOrderStatus(order.status)) {
+    return false;
+  }
+  if (order.paymentMethod === 'COD') {
+    return false;
+  }
+  return (
+    order.paymentStatus === 'PENDING' || order.paymentStatus === 'PROCESSING'
+  );
+}
+
 export function statusLabel(status: ApiOrderStatus): string {
   return STATUS_LABELS[status] ?? status.replace(/_/g, ' ').toLowerCase();
 }
@@ -197,6 +213,7 @@ export function mapApiOrderToActive(
     image: fallbackImage(),
     progress: PROGRESS_BY_STATUS[order.status] ?? 0.2,
     canCancel: canCancelOrderStatus(order.status),
+    canPayNow: canRetryOrderPayment(order),
   };
 }
 
@@ -429,6 +446,7 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     destinationLongitude: hasCoords ? lng : null,
     statusSteps,
     canCancel: canCancelOrderStatus(order.status),
+    canPayNow: canRetryOrderPayment(order),
     showMap,
     pricing,
     invoiceNumber: null,

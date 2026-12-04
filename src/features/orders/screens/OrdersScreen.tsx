@@ -11,12 +11,16 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
-import { useStaleRefreshWhenActive } from '@/hooks/useStaleRefreshWhenActive';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
+import {
+  useMainTabsActions,
+  useRevalidateEpoch,
+} from '@/app/navigation/MainTabsNavigationContext';
 import { CancelOrderReasonModal } from '../components/CancelOrderReasonModal';
 import { CurrentOrderCard } from '../components/CurrentOrderCard';
 import { PastOrderCard } from '../components/PastOrderCard';
 import { useOrdersOverview } from '../hooks/useOrdersOverview';
+import { retryOrderPayment } from '../services/retryOrderPayment';
 import type { AppStackParamList } from '@/types';
 import { appConfig } from '@/config';
 import { colors, radius, spacing } from '@/design-system';
@@ -25,7 +29,8 @@ export function OrdersScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { activeTab, openCart, revalidateEpoch } = useMainTabsNavigation();
+  const { openCart } = useMainTabsActions();
+  const revalidateEpoch = useRevalidateEpoch();
   const {
     overview,
     status,
@@ -37,11 +42,28 @@ export function OrdersScreen() {
     reorderPastOrder,
   } = useOrdersOverview();
   const [cancelModalVisible, setCancelModalVisible] = useState(false);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
 
-  useStaleRefreshWhenActive(activeTab === 'Orders', refresh);
+  const handlePayNow = useCallback(
+    async (orderId: string) => {
+      if (payingOrderId) {
+        return;
+      }
+      setPayingOrderId(orderId);
+      try {
+        await retryOrderPayment(orderId);
+        await refresh({ silent: true });
+      } finally {
+        setPayingOrderId(null);
+      }
+    },
+    [payingOrderId, refresh],
+  );
+
+  useTabStaleRefresh('Orders', refresh);
 
   React.useEffect(() => {
     if (revalidateEpoch === 0) {
@@ -121,6 +143,12 @@ export function OrdersScreen() {
                     ? () => setCancelModalVisible(true)
                     : undefined
                 }
+                onPayNow={
+                  overview.currentOrder.canPayNow
+                    ? () => void handlePayNow(overview.currentOrder!.internalId)
+                    : undefined
+                }
+                paying={payingOrderId === overview.currentOrder.internalId}
                 onTrack={() =>
                   navigation.navigate('OrderTracking', {
                     orderId: overview.currentOrder!.internalId,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { BackHandler, Platform, ToastAndroid } from 'react-native';
 import { useNavigationState } from '@react-navigation/native';
-import { useMainTabsNavigation } from './MainTabsNavigationContext';
+import { useMainTabsActions } from './MainTabsNavigationContext';
 
 const EXIT_WINDOW_MS = 2000;
 
@@ -15,7 +15,7 @@ const EXIT_WINDOW_MS = 2000;
  * read nested App-stack index from the root route state — not root index.
  */
 export function useAndroidAppBackHandler() {
-  const { activeTab, setActiveTab } = useMainTabsNavigation();
+  const { getActiveTab, setActiveTab } = useMainTabsActions();
   const lastBackPressAt = useRef(0);
 
   const canPopAppStack = useNavigationState(state => {
@@ -40,7 +40,7 @@ export function useAndroidAppBackHandler() {
       return false;
     }
 
-    if (activeTab !== 'Home') {
+    if (getActiveTab() !== 'Home') {
       setActiveTab('Home');
       return true;
     }
@@ -54,7 +54,7 @@ export function useAndroidAppBackHandler() {
     lastBackPressAt.current = now;
     ToastAndroid.show('Press back again to quit', ToastAndroid.SHORT);
     return true;
-  }, [activeTab, canPopAppStack, setActiveTab]);
+  }, [canPopAppStack, getActiveTab, setActiveTab]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') {

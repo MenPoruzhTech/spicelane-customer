@@ -12,6 +12,7 @@ export interface ActiveOrderSummary {
   image: ImageSourcePropType;
   progress: number;
   canCancel: boolean;
+  canPayNow: boolean;
 }
 
 export interface PastOrderSummary {
