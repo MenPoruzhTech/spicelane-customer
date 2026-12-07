@@ -40,8 +40,6 @@ export interface TrackedOrder {
   internalId: string;
   status: ApiOrderStatus;
   statusLabel: string;
-  arrivingInMinutes: number;
-  estimatedArrival: string;
   destinationLabel: string;
   destinationLatitude: number | null;
   destinationLongitude: number | null;
@@ -61,4 +59,11 @@ export interface TrackedOrder {
   polyline: Array<{ latitude: number; longitude: number }>;
   trackingSeq: number | null;
   specialInstructions?: string | null;
+  /** Shown on cancelled / refunded order details. */
+  refundStatus?: {
+    title: string;
+    message: string;
+    tone: 'success' | 'warning' | 'neutral';
+    customerCancelReason?: string | null;
+  } | null;
 }

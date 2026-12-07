@@ -22,8 +22,6 @@ import { OrderStatusTimeline } from '../components/OrderStatusTimeline';
 import { useOrderTracking } from '../hooks/useOrderTracking';
 import { useOrderLiveTracking } from '../hooks/useOrderLiveTracking';
 import { useOrderRoutePolyline } from '../hooks/useOrderRoutePolyline';
-import { partnerToDropPolyline } from '../utils/partnerToDropPolyline';
-import { isActiveOrderStatus } from '../mappers/orderMappers';
 import { retryOrderPayment } from '../services/retryOrderPayment';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
@@ -62,17 +60,35 @@ export function OrderTrackingScreen() {
       setPaying(false);
     }
   }, [order, paying, refresh]);
-  const { polyline, partnerPoint, dropPoint, pickupPoint: livePickupPoint } =
-    useOrderLiveTracking(order);
+  const {
+    partnerPoint,
+    partnerHeading,
+    dropPoint,
+    pickupPoint: livePickupPoint,
+  } = useOrderLiveTracking(order);
 
-  const rider = partnerPoint
-    ? { lat: partnerPoint.lat, lng: partnerPoint.lng }
-    : order
-      ? {
-          lat: order.partnerLatitude,
-          lng: order.partnerLongitude,
-        }
-      : null;
+  const partnerCoords = useMemo(() => {
+    if (partnerPoint) {
+      return { latitude: partnerPoint.lat, longitude: partnerPoint.lng };
+    }
+    if (
+      order?.partnerLatitude != null &&
+      order.partnerLongitude != null &&
+      Number.isFinite(order.partnerLatitude) &&
+      Number.isFinite(order.partnerLongitude)
+    ) {
+      return {
+        latitude: order.partnerLatitude,
+        longitude: order.partnerLongitude,
+      };
+    }
+    return null;
+  }, [
+    partnerPoint,
+    order?.partnerLatitude,
+    order?.partnerLongitude,
+  ]);
+
   // Destination = order delivery address (selected at checkout / addressRaw).
   // Live tracking drop only when order has no coords.
   const drop =
@@ -82,17 +98,6 @@ export function OrderTrackingScreen() {
           lng: order.destinationLongitude,
         }
       : dropPoint;
-  const routeLine = partnerToDropPolyline(
-    polyline,
-    rider && rider.lat != null && rider.lng != null
-      ? {
-          lat: rider.lat,
-          lng: rider.lng,
-          ts: partnerPoint?.ts ?? new Date().toISOString(),
-        }
-      : null,
-    drop,
-  );
 
   const pickupPoint = useMemo(() => {
     const lat = order?.pickupLatitude ?? livePickupPoint?.lat ?? null;
@@ -116,8 +121,19 @@ export function OrderTrackingScreen() {
     return lat != null && lng != null ? { latitude: lat, longitude: lng } : null;
   }, [drop?.lat, drop?.lng, order?.destinationLatitude, order?.destinationLongitude]);
 
-  // Generate real road driving polyline from pickup location to customer address
-  const roadPolyline = useOrderRoutePolyline(pickupPoint, dropPointCoords);
+  // Same as partner ActiveTrip: live rider → drop while delivering; else restaurant → drop.
+  const isLiveDelivery =
+    order?.status === 'PICKED_UP' || order?.status === 'OUT_FOR_DELIVERY';
+  const routeOrigin =
+    isLiveDelivery && partnerCoords ? partnerCoords : pickupPoint;
+
+  const roadPolyline = useOrderRoutePolyline(routeOrigin, dropPointCoords);
+  const mapPolyline =
+    roadPolyline.length > 1
+      ? roadPolyline
+      : order?.polyline && order.polyline.length > 1
+        ? order.polyline
+        : [];
 
   useFocusEffect(
     useCallback(() => {
@@ -158,39 +174,6 @@ export function OrderTrackingScreen() {
             Order {order.orderId}
           </AppText>
 
-          <AppText variant="bodyMedium" color={colors.textSecondary}>
-            {order.statusLabel}
-          </AppText>
-
-          {isActiveOrderStatus(order.status) ? (
-            <View style={styles.badge}>
-              <AppText variant="labelMedium" color={colors.textSecondary}>
-                {order.arrivingInMinutes > 0
-                  ? `ARRIVING IN ~${order.arrivingInMinutes} MINS`
-                  : order.estimatedArrival.toUpperCase()}
-              </AppText>
-            </View>
-          ) : (
-            <View
-              style={[
-                styles.badge,
-                order.statusSteps.some(s => s.id === 'cancelled') &&
-                  styles.badgeCancelled,
-              ]}
-            >
-              <AppText
-                variant="labelMedium"
-                color={
-                  order.statusSteps.some(s => s.id === 'cancelled')
-                    ? colors.error
-                    : colors.textSecondary
-                }
-              >
-                {order.estimatedArrival.toUpperCase()}
-              </AppText>
-            </View>
-          )}
-
           {order.canPayNow ? (
             <View style={styles.payBanner}>
               <View style={styles.payBannerCopy}>
@@ -217,7 +200,6 @@ export function OrderTrackingScreen() {
           {order.showMap ? (
             <OrderMapCard
               destinationLabel={order.destinationLabel}
-              estimatedArrival={order.estimatedArrival}
               latitude={
                 dropPointCoords?.latitude ?? order.destinationLatitude
               }
@@ -225,28 +207,9 @@ export function OrderTrackingScreen() {
                 dropPointCoords?.longitude ?? order.destinationLongitude
               }
               pickup={pickupPoint}
-              partner={
-                partnerPoint
-                  ? { latitude: partnerPoint.lat, longitude: partnerPoint.lng }
-                  : order.partnerLatitude != null &&
-                      order.partnerLongitude != null
-                    ? {
-                        latitude: order.partnerLatitude,
-                        longitude: order.partnerLongitude,
-                      }
-                    : null
-              }
-              polyline={
-                (order.status === 'PICKED_UP' ||
-                  order.status === 'OUT_FOR_DELIVERY') &&
-                routeLine.length > 1
-                  ? routeLine
-                  : roadPolyline.length > 1
-                    ? roadPolyline
-                    : routeLine.length > 1
-                      ? routeLine
-                      : order.polyline
-              }
+              partner={partnerCoords}
+              partnerHeading={partnerHeading}
+              polyline={mapPolyline}
               restaurantName={order.restaurantName ?? 'Restaurant'}
             />
           ) : null}
@@ -258,6 +221,28 @@ export function OrderTrackingScreen() {
           ) : null}
 
           <OrderStatusTimeline steps={order.statusSteps} />
+
+          {order.refundStatus ? (
+            <View
+              style={[
+                styles.refundCard,
+                order.refundStatus.tone === 'success' && styles.refundSuccess,
+                order.refundStatus.tone === 'warning' && styles.refundWarning,
+              ]}
+            >
+              <AppText variant="headingSmall" color={colors.textPrimary}>
+                {order.refundStatus.title}
+              </AppText>
+              <AppText variant="bodyMedium" color={colors.textSecondary}>
+                {order.refundStatus.message}
+              </AppText>
+              {order.refundStatus.customerCancelReason ? (
+                <AppText variant="bodySmall" color={colors.textTertiary}>
+                  Cancel reason: {order.refundStatus.customerCancelReason}
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
 
           {order.specialInstructions ? (
             <View style={styles.instructionsCard}>
@@ -321,13 +306,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
     gap: spacing.lg,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
   payBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -354,8 +332,21 @@ const styles = StyleSheet.create({
   payNowDisabled: {
     opacity: 0.65,
   },
-  badgeCancelled: {
-    backgroundColor: '#FDECEC',
+  refundCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  refundSuccess: {
+    borderColor: colors.secondary,
+    backgroundColor: colors.surfaceMuted,
+  },
+  refundWarning: {
+    borderColor: colors.warning,
+    backgroundColor: colors.surfaceMuted,
   },
   instructionsCard: {
     backgroundColor: colors.surface,

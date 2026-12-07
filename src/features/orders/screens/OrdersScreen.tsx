@@ -41,26 +41,93 @@ export function OrdersScreen() {
     cancelActiveOrder,
     reorderPastOrder,
   } = useOrdersOverview();
-  const [cancelModalVisible, setCancelModalVisible] = useState(false);
-  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [cancelOrderId, setCancelOrderId] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const { refreshing, onRefresh } = usePullToRefresh(
     useCallback(() => refresh({ silent: true }), [refresh]),
   );
 
-  const handlePayNow = useCallback(
-    async (orderId: string) => {
-      if (payingOrderId) {
+  const isBusy = useCallback(
+    (orderId: string, action: string) => busyAction === `${orderId}:${action}`,
+    [busyAction],
+  );
+
+  const runAction = useCallback(
+    async (orderId: string, action: string, work: () => void | Promise<void>) => {
+      if (busyAction || isMutating) {
         return;
       }
-      setPayingOrderId(orderId);
+      const key = `${orderId}:${action}`;
+      setBusyAction(key);
       try {
-        await retryOrderPayment(orderId);
-        await refresh({ silent: true });
+        await work();
       } finally {
-        setPayingOrderId(null);
+        setBusyAction(null);
       }
     },
-    [payingOrderId, refresh],
+    [busyAction, isMutating],
+  );
+
+  const handlePayNow = useCallback(
+    (orderId: string) => {
+      void runAction(orderId, 'pay', async () => {
+        await retryOrderPayment(orderId);
+        await refresh({ silent: true });
+      });
+    },
+    [refresh, runAction],
+  );
+
+  const handleTrack = useCallback(
+    (orderId: string) => {
+      void runAction(orderId, 'track', async () => {
+        await new Promise<void>(resolve => setTimeout(resolve, 250));
+        navigation.navigate('OrderTracking', { orderId });
+      });
+    },
+    [navigation, runAction],
+  );
+
+  const handleViewDetails = useCallback(
+    (orderId: string) => {
+      void runAction(orderId, 'view', async () => {
+        await new Promise<void>(resolve => setTimeout(resolve, 250));
+        navigation.navigate('OrderTracking', { orderId });
+      });
+    },
+    [navigation, runAction],
+  );
+
+  const handleReorder = useCallback(
+    (orderId: string) => {
+      void runAction(orderId, 'reorder', async () => {
+        const ok = await reorderPastOrder(orderId);
+        if (ok) {
+          openCart();
+        }
+      });
+    },
+    [openCart, reorderPastOrder, runAction],
+  );
+
+  const handleRateOrder = useCallback(
+    (orderId: string) => {
+      void runAction(orderId, 'rate', async () => {
+        await new Promise<void>(resolve => setTimeout(resolve, 250));
+        navigation.navigate('RateOrder', { orderId });
+      });
+    },
+    [navigation, runAction],
+  );
+
+  const handleOpenCancel = useCallback(
+    (orderId: string) => {
+      void runAction(orderId, 'cancel', async () => {
+        await new Promise<void>(resolve => setTimeout(resolve, 180));
+        setCancelOrderId(orderId);
+      });
+    },
+    [runAction],
   );
 
   useTabStaleRefresh('Orders', refresh);
@@ -73,7 +140,7 @@ export function OrdersScreen() {
   }, [revalidateEpoch, refresh]);
 
   const hasOrders =
-    Boolean(overview?.currentOrder) ||
+    Boolean(overview?.currentOrders.length) ||
     Boolean(overview?.previousOrders.length);
 
   return (
@@ -124,37 +191,45 @@ export function OrdersScreen() {
             <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
         >
-          {overview.currentOrder ? (
+          {overview.currentOrders.length > 0 ? (
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <AppText variant="labelLarge" color={colors.textPrimary}>
-                  CURRENT ORDER
+                  {overview.currentOrders.length === 1
+                    ? 'CURRENT ORDER'
+                    : 'CURRENT ORDERS'}
                 </AppText>
                 <View style={styles.activeBadge}>
                   <AppText variant="labelSmall" color={colors.primary}>
-                    ACTIVE
+                    {overview.currentOrders.length === 1
+                      ? 'ACTIVE'
+                      : `${overview.currentOrders.length} ACTIVE`}
                   </AppText>
                 </View>
               </View>
-              <CurrentOrderCard
-                order={overview.currentOrder}
-                onCancel={
-                  overview.currentOrder.canCancel
-                    ? () => setCancelModalVisible(true)
-                    : undefined
-                }
-                onPayNow={
-                  overview.currentOrder.canPayNow
-                    ? () => void handlePayNow(overview.currentOrder!.internalId)
-                    : undefined
-                }
-                paying={payingOrderId === overview.currentOrder.internalId}
-                onTrack={() =>
-                  navigation.navigate('OrderTracking', {
-                    orderId: overview.currentOrder!.internalId,
-                  })
-                }
-              />
+              {overview.currentOrders.map(order => (
+                <CurrentOrderCard
+                  key={order.internalId}
+                  order={order}
+                  onCancel={
+                    order.canCancel
+                      ? () => handleOpenCancel(order.internalId)
+                      : undefined
+                  }
+                  onPayNow={
+                    order.canPayNow
+                      ? () => handlePayNow(order.internalId)
+                      : undefined
+                  }
+                  paying={isBusy(order.internalId, 'pay')}
+                  cancelling={
+                    isBusy(order.internalId, 'cancel') ||
+                    (isMutating && cancelOrderId === order.internalId)
+                  }
+                  tracking={isBusy(order.internalId, 'track')}
+                  onTrack={() => handleTrack(order.internalId)}
+                />
+              ))}
             </View>
           ) : null}
 
@@ -171,53 +246,35 @@ export function OrdersScreen() {
                 <PastOrderCard
                   key={order.internalId}
                   order={order}
-                  onViewDetails={() =>
-                    navigation.navigate('OrderTracking', {
-                      orderId: order.internalId,
-                    })
-                  }
-                  onReorder={() => {
-                    if (isMutating) {
-                      return;
-                    }
-                    void (async () => {
-                      const ok = await reorderPastOrder(order.internalId);
-                      if (!ok) {
-                        return;
-                      }
-                      openCart();
-                    })();
-                  }}
+                  viewingDetails={isBusy(order.internalId, 'view')}
+                  reordering={isBusy(order.internalId, 'reorder')}
+                  rating={isBusy(order.internalId, 'rate')}
+                  onViewDetails={() => handleViewDetails(order.internalId)}
+                  onReorder={() => handleReorder(order.internalId)}
                   onRateOrder={
                     appConfig.featureFlags.ENABLE_REVIEWS && order.canReview
-                      ? () =>
-                          navigation.navigate('RateOrder', {
-                            orderId: order.internalId,
-                          })
+                      ? () => handleRateOrder(order.internalId)
                       : undefined
                   }
                 />
               ))
             )}
           </View>
-
-          {isMutating ? (
-            <AppText variant="caption" color={colors.textTertiary}>
-              Updating…
-            </AppText>
-          ) : null}
         </ScrollView>
       )}
 
       <CancelOrderReasonModal
-        visible={cancelModalVisible}
+        visible={Boolean(cancelOrderId)}
         busy={isMutating}
-        onClose={() => setCancelModalVisible(false)}
+        onClose={() => setCancelOrderId(null)}
         onConfirm={reason => {
+          if (!cancelOrderId) {
+            return;
+          }
           void (async () => {
-            const ok = await cancelActiveOrder(reason);
+            const ok = await cancelActiveOrder(cancelOrderId, reason);
             if (ok) {
-              setCancelModalVisible(false);
+              setCancelOrderId(null);
             }
           })();
         }}

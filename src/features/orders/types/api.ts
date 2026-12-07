@@ -91,6 +91,13 @@ export interface ApiOrderReview {
   updatedAt?: string;
 }
 
+export interface ApiOrderPayment {
+  id?: string;
+  status?: ApiPaymentStatus | null;
+  amount?: number | string | null;
+  method?: string | null;
+}
+
 export interface ApiOrderDetail extends ApiOrderListItem {
   subtotal?: number | string;
   deliveryFee?: number | string;
@@ -101,6 +108,9 @@ export interface ApiOrderDetail extends ApiOrderListItem {
   address?: ApiOrderAddress | null;
   tip?: number;
   reviews?: ApiOrderReview[];
+  payment?: ApiOrderPayment | null;
+  customerCancelReason?: string | null;
+  cancelledAt?: string | null;
 }
 
 export interface ApiOrderTimelinePayload {

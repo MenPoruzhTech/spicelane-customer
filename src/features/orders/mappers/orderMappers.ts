@@ -207,7 +207,6 @@ export function mapApiOrderToActive(
     internalId: order.id,
     status: order.status,
     statusLabel: statusLabel(order.status),
-    etaMinutes: 30,
     primaryItemName: item.name,
     extraItemCount: item.extra,
     image: fallbackImage(),
@@ -233,17 +232,20 @@ export function mapApiOrderToPast(order: ApiOrderListItem): PastOrderSummary {
     restaurantName: order.restaurant?.name ?? 'SpicyLane',
     image: fallbackImage(),
     canReview: isDelivered,
+    canReorder: isDelivered,
   };
 }
 
 export function mapOrdersToOverview(
   orders: ApiOrderListItem[],
 ): OrdersOverview {
-  const active = orders.filter(o => isActiveOrderStatus(o.status));
+  const active = orders
+    .filter(o => isActiveOrderStatus(o.status))
+    .map(mapApiOrderToActive);
   const past = orders.filter(o => !isActiveOrderStatus(o.status));
-  const current = active[0] ? mapApiOrderToActive(active[0]) : null;
   return {
-    currentOrder: current,
+    currentOrders: active,
+    currentOrder: active[0] ?? null,
     previousOrders: past.map(mapApiOrderToPast),
   };
 }
@@ -390,11 +392,84 @@ export function isMapTrackingStatus(status: string): boolean {
   return MAP_TRACKING_STATUSES.has(status);
 }
 
+function buildRefundStatus(
+  order: ApiOrderDetail,
+): TrackedOrder['refundStatus'] {
+  const cancelled = isCancelledOrFailedStatus(order.status);
+  const paymentStatus = (
+    order.payment?.status ??
+    order.paymentStatus ??
+    ''
+  ).toUpperCase();
+  const method = (order.paymentMethod ?? order.payment?.method ?? '').toUpperCase();
+  const reason = order.customerCancelReason?.trim() || null;
+
+  if (!cancelled && paymentStatus !== 'REFUNDED' && paymentStatus !== 'PARTIALLY_REFUNDED') {
+    return null;
+  }
+
+  if (paymentStatus === 'REFUNDED' || order.status === 'REFUNDED') {
+    return {
+      title: 'Refund initiated or thecompleted',
+      message:
+        method === 'COD'
+          ? 'This COD order was cancelled. No online payment to refund.'
+          : 'Your online payment was refunded. Bank credit can take a few business days.',
+      tone: 'success',
+      customerCancelReason: reason,
+    };
+  }
+
+  if (paymentStatus === 'PARTIALLY_REFUNDED') {
+    return {
+      title: 'Partial refund completed',
+      message:
+        'A partial refund was processed after the cancellation fee. Bank credit can take a few business days.',
+      tone: 'success',
+      customerCancelReason: reason,
+    };
+  }
+
+  if (method === 'COD') {
+    return {
+      title: 'Order cancelled',
+      message: 'COD order — no online refund applies.',
+      tone: 'neutral',
+      customerCancelReason: reason,
+    };
+  }
+
+  if (paymentStatus === 'PAID' || paymentStatus === 'PROCESSING') {
+    return {
+      title: 'Refund processing',
+      message:
+        'Cancellation recorded. Refund is being processed for this paid order.',
+      tone: 'warning',
+      customerCancelReason: reason,
+    };
+  }
+
+  if (paymentStatus === 'PENDING' || paymentStatus === 'FAILED') {
+    return {
+      title: 'Order cancelled',
+      message: 'No successful online payment was captured, so no refund is due.',
+      tone: 'neutral',
+      customerCancelReason: reason,
+    };
+  }
+
+  return {
+    title: 'Order cancelled',
+    message: paymentStatus
+      ? `Payment status: ${paymentStatus.replace(/_/g, ' ')}.`
+      : 'Cancellation recorded.',
+    tone: 'neutral',
+    customerCancelReason: reason,
+  };
+}
+
 export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
   const statusSteps = buildStatusSteps(order);
-  const cancelled = isCancelledOrFailedStatus(order.status);
-  const delivered = order.status === 'DELIVERED';
-  const active = isActiveOrderStatus(order.status);
   const showMap = isMapTrackingStatus(order.status);
 
   const address = order.address;
@@ -435,12 +510,6 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     internalId: order.id,
     status: order.status,
     statusLabel: statusLabel(order.status),
-    arrivingInMinutes: active ? 25 : 0,
-    estimatedArrival: delivered
-      ? 'Delivered'
-      : cancelled
-        ? statusLabel(order.status)
-        : 'About 25–35 mins',
     destinationLabel,
     destinationLatitude: hasCoords ? lat : null,
     destinationLongitude: hasCoords ? lng : null,
@@ -459,6 +528,7 @@ export function mapApiOrderToTracked(order: ApiOrderDetail): TrackedOrder {
     polyline: [],
     trackingSeq: null,
     specialInstructions: order.specialInstructions ?? null,
+    refundStatus: buildRefundStatus(order),
   };
 }
 

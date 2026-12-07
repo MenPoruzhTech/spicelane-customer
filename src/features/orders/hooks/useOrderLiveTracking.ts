@@ -4,6 +4,7 @@ import { getOrderTracking } from '../services/ordersApi';
 import type { TrackedOrder } from '../types/orderTracking';
 import {
   applyLocationDelta,
+  bearingDegrees,
   type TrackPoint,
 } from '../utils/liveTracking';
 import {
@@ -35,6 +36,7 @@ function toPoint(
 export function useOrderLiveTracking(order: TrackedOrder | null) {
   const [polyline, setPolyline] = useState<TrackPoint[]>([]);
   const [partnerPoint, setPartnerPoint] = useState<TrackPoint | null>(null);
+  const [partnerHeading, setPartnerHeading] = useState(0);
   const [dropPoint, setDropPoint] = useState<{ lat: number; lng: number } | null>(
     null,
   );
@@ -43,51 +45,75 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
     lng: number;
   } | null>(null);
   const lastSeqRef = useRef<number | null>(null);
+  const lastPartnerRef = useRef<TrackPoint | null>(null);
 
-  const seedFromOrder = useCallback((tracked: TrackedOrder | null) => {
-    if (!tracked) {
-      setPolyline([]);
-      lastSeqRef.current = null;
+  const updatePartnerPoint = useCallback((next: TrackPoint | null) => {
+    if (!next) {
       setPartnerPoint(null);
-      setDropPoint(null);
-      setPickupPoint(null);
+      lastPartnerRef.current = null;
       return;
     }
-    setPolyline(
-      tracked.polyline.map(point => ({
-        lat: point.latitude,
-        lng: point.longitude,
-        ts: new Date().toISOString(),
-      })),
-    );
-    lastSeqRef.current = tracked.trackingSeq;
-
-    // Partner pin = live/tracking partner only. Never invent at restaurant.
-    setPartnerPoint(
-      toPoint(tracked.partnerLatitude, tracked.partnerLongitude),
-    );
-    setDropPoint(
-      tracked.destinationLatitude != null &&
-        tracked.destinationLongitude != null
-        ? {
-            lat: tracked.destinationLatitude,
-            lng: tracked.destinationLongitude,
-          }
-        : null,
-    );
-
+    const prev = lastPartnerRef.current;
     if (
-      tracked.pickupLatitude != null &&
-      tracked.pickupLongitude != null
+      prev &&
+      (Math.abs(prev.lat - next.lat) > 0.00001 ||
+        Math.abs(prev.lng - next.lng) > 0.00001)
     ) {
-      setPickupPoint({
-        lat: tracked.pickupLatitude,
-        lng: tracked.pickupLongitude,
-      });
-    } else {
-      setPickupPoint(null);
+      setPartnerHeading(bearingDegrees(prev, next));
     }
+    lastPartnerRef.current = next;
+    setPartnerPoint(next);
   }, []);
+
+  const seedFromOrder = useCallback(
+    (tracked: TrackedOrder | null) => {
+      if (!tracked) {
+        setPolyline([]);
+        lastSeqRef.current = null;
+        lastPartnerRef.current = null;
+        setPartnerPoint(null);
+        setPartnerHeading(0);
+        setDropPoint(null);
+        setPickupPoint(null);
+        return;
+      }
+      setPolyline(
+        tracked.polyline.map(point => ({
+          lat: point.latitude,
+          lng: point.longitude,
+          ts: new Date().toISOString(),
+        })),
+      );
+      lastSeqRef.current = tracked.trackingSeq;
+
+      // Partner pin = live/tracking partner only. Never invent at restaurant.
+      updatePartnerPoint(
+        toPoint(tracked.partnerLatitude, tracked.partnerLongitude),
+      );
+      setDropPoint(
+        tracked.destinationLatitude != null &&
+          tracked.destinationLongitude != null
+          ? {
+              lat: tracked.destinationLatitude,
+              lng: tracked.destinationLongitude,
+            }
+          : null,
+      );
+
+      if (
+        tracked.pickupLatitude != null &&
+        tracked.pickupLongitude != null
+      ) {
+        setPickupPoint({
+          lat: tracked.pickupLatitude,
+          lng: tracked.pickupLongitude,
+        });
+      } else {
+        setPickupPoint(null);
+      }
+    },
+    [updatePartnerPoint],
+  );
 
   useEffect(() => {
     seedFromOrder(order);
@@ -129,7 +155,7 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         lastSeqRef.current =
           typeof result.data.seq === 'number' ? result.data.seq : lastSeqRef.current;
         if (current) {
-          setPartnerPoint(current);
+          updatePartnerPoint(current);
         }
         // Keep drop from order address seed — do not replace with tracking.drop
         // (partner live pin uses current; corridor drop can diverge from selected address).
@@ -168,7 +194,7 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
                 ? snapshot.seq
                 : lastSeqRef.current;
             if (snapshot.current) {
-              setPartnerPoint(snapshot.current);
+              updatePartnerPoint(snapshot.current);
             }
             // Do not overwrite drop from snapshot — order address remains source of truth.
             if (snapshot.pickup) {
@@ -203,7 +229,7 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
             ? payload.seq
             : (lastSeqRef.current ?? 0) + 1;
 
-        setPartnerPoint(current);
+        updatePartnerPoint(current);
         setPolyline(currentLine => {
           const next = applyLocationDelta(
             { polyline: currentLine, lastSeq: lastSeqRef.current },
@@ -240,12 +266,13 @@ export function useOrderLiveTracking(order: TrackedOrder | null) {
         offDisconnect();
         offStatus();
       };
-    }, [order?.internalId, order?.showMap]),
+    }, [order?.internalId, order?.showMap, updatePartnerPoint]),
   );
 
   return {
     polyline,
     partnerPoint,
+    partnerHeading,
     dropPoint,
     pickupPoint,
   };

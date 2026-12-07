@@ -6,7 +6,6 @@ export interface ActiveOrderSummary {
   internalId: string;
   status: ApiOrderStatus;
   statusLabel: string;
-  etaMinutes: number;
   primaryItemName: string;
   extraItemCount: number;
   image: ImageSourcePropType;
@@ -27,9 +26,14 @@ export interface PastOrderSummary {
   image: ImageSourcePropType;
   /** Delivered orders may be reviewed when reviews feature is on. */
   canReview: boolean;
+  /** Reorder only for delivered orders. */
+  canReorder: boolean;
 }
 
 export interface OrdersOverview {
+  /** All in-progress orders (newest first). */
+  currentOrders: ActiveOrderSummary[];
+  /** Convenience: first active order, or null. Used by home FAB. */
   currentOrder: ActiveOrderSummary | null;
   previousOrders: PastOrderSummary[];
 }

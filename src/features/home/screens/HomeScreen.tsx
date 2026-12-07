@@ -15,7 +15,6 @@ import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
 import { colors, spacing } from '@/design-system';
 import type { AppStackParamList } from '@/types';
-import { ActiveOrderFab } from '../components/ActiveOrderFab';
 import { CategoryList } from '../components/CategoryList';
 import { FoodSection } from '../components/FoodSection';
 import { HomeHeader } from '../components/HomeHeader';
@@ -141,7 +140,6 @@ export function HomeScreen() {
     return (
       <View style={styles.screen}>
         <LoadingState message="Loading dishes..." />
-        <ActiveOrderFab />
       </View>
     );
   }
@@ -160,7 +158,6 @@ export function HomeScreen() {
             onRetry={retry}
           />
         </ScrollView>
-        <ActiveOrderFab />
       </View>
     );
   }
@@ -179,7 +176,6 @@ export function HomeScreen() {
             description="This restaurant has no available dishes right now. Pull to retry later."
           />
         </ScrollView>
-        <ActiveOrderFab />
       </View>
     );
   }
@@ -215,7 +211,6 @@ export function HomeScreen() {
           }
           onAddAddress={() => navigation.navigate('AddAddress')}
         />
-        <ActiveOrderFab />
       </View>
     );
   }
@@ -302,7 +297,6 @@ export function HomeScreen() {
           </FoodSection>
         </View>
       </ScrollView>
-      <ActiveOrderFab />
     </View>
   );
 }

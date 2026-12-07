@@ -19,22 +19,23 @@ interface MapPoint {
 
 interface OrderMapCardProps {
   destinationLabel: string;
-  estimatedArrival: string;
   latitude?: number | null;
   longitude?: number | null;
   pickup?: MapPoint | null;
   partner?: MapPoint | null;
+  /** Degrees clockwise from north for bike icon turnings. */
+  partnerHeading?: number;
   polyline?: MapPoint[];
   restaurantName?: string | null;
 }
 
 export function OrderMapCard({
   destinationLabel,
-  estimatedArrival,
   latitude,
   longitude,
   pickup,
   partner,
+  partnerHeading = 0,
   polyline = [],
   restaurantName,
 }: OrderMapCardProps) {
@@ -188,6 +189,7 @@ export function OrderMapCard({
             {partner ? (
               <PartnerBikeMarker
                 coordinate={partner}
+                rotation={partnerHeading}
                 title="Delivery Partner"
                 description="On the way with your order"
               />
@@ -230,24 +232,6 @@ export function OrderMapCard({
         ) : null}
       </View>
 
-      <View style={styles.etaCard}>
-        <View>
-          <AppText variant="labelMedium" color={colors.textSecondary}>
-            Estimated Arrival
-          </AppText>
-          <AppText variant="headingMedium" color={colors.primary}>
-            {estimatedArrival}
-          </AppText>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open external navigation"
-          style={styles.scooterButton}
-          onPress={handleOpenExternalMap}
-        >
-          <AppIcon name="scooter" color={colors.textOnPrimary} size={22} />
-        </Pressable>
-      </View>
     </View>
   );
 }
@@ -291,23 +275,6 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: radius.round,
     backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  etaCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  scooterButton: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.round,
-    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

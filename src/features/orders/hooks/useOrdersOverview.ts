@@ -15,7 +15,8 @@ function overviewStatus(overview: OrdersOverview | undefined): Status {
     return 'loading';
   }
   const empty =
-    !overview.currentOrder && overview.previousOrders.length === 0;
+    overview.currentOrders.length === 0 &&
+    overview.previousOrders.length === 0;
   return empty ? 'empty' : 'success';
 }
 
@@ -65,8 +66,10 @@ export function useOrdersOverview() {
   });
 
   const cancelActiveOrder = useCallback(
-    async (customerCancelReason: string) => {
-      const order = overview?.currentOrder;
+    async (internalId: string, customerCancelReason: string) => {
+      const order =
+        overview?.currentOrders.find(item => item.internalId === internalId) ??
+        null;
       if (!order?.canCancel) {
         showToast({
           title: 'Cannot cancel',
@@ -106,7 +109,7 @@ export function useOrdersOverview() {
         return false;
       }
     },
-    [cancelMutation, overview?.currentOrder],
+    [cancelMutation, overview?.currentOrders],
   );
 
   const reorderPastOrder = useCallback(
