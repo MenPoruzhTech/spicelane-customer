@@ -410,7 +410,7 @@ function buildRefundStatus(
 
   if (paymentStatus === 'REFUNDED' || order.status === 'REFUNDED') {
     return {
-      title: 'Refund initiated or thecompleted',
+      title: 'Refund initiated or completed',
       message:
         method === 'COD'
           ? 'This COD order was cancelled. No online payment to refund.'

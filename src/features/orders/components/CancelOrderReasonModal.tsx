@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     backgroundColor: colors.surface,

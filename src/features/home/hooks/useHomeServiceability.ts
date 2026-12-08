@@ -90,6 +90,8 @@ export function useHomeServiceability({
     return () => {
       cancelled = true;
     };
+    // Depend on lat/lng primitives — full `coordinates` object identity churns every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional primitive deps
   }, [
     coordinates?.latitude,
     coordinates?.longitude,

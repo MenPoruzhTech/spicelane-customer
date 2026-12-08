@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
-import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';

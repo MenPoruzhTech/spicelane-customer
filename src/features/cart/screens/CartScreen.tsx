@@ -24,7 +24,6 @@ import { CartItemCard } from '../components/CartItemCard';
 import { CartPaymentFooter } from '../components/CartPaymentFooter';
 import { CartPaymentMethodSelector } from '../components/CartPaymentMethodSelector';
 import { CartPaymentSummary } from '../components/CartPaymentSummary';
-import { CartTtlBanner } from '../components/CartTtlBanner';
 import { useCart } from '../context/CartContext';
 import { useCartCheckout } from '../hooks/useCartCheckout';
 import type { AppStackParamList } from '@/types';
@@ -43,7 +42,6 @@ export function CartScreen() {
     refresh,
     isMutating,
     warnings,
-    cartTtlHours,
     restaurantIsOpen,
     hasUnavailableItems,
   } = useCart();

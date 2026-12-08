@@ -20,7 +20,7 @@ export function useHomeDeliveryLocation() {
     preferLocalCurrent,
     localCurrentLocation,
     setLocalCurrentLocation,
-    useLocalCurrentForDelivery,
+    applyLocalCurrentForDelivery,
   } = useDeliveryAddressSelection();
   const { addresses, refresh: refreshAddresses } = useSavedAddresses();
   const selectedAddressIdRef = useRef(selectedAddressId);
@@ -70,9 +70,9 @@ export function useHomeDeliveryLocation() {
 
     // Only auto-use current location when user has not picked a saved address.
     if (!selectedAddressIdRef.current || preferLocalRef.current) {
-      useLocalCurrentForDelivery(result.data);
+      applyLocalCurrentForDelivery(result.data);
     }
-  }, [setLocalCurrentLocation, useLocalCurrentForDelivery]);
+  }, [setLocalCurrentLocation, applyLocalCurrentForDelivery]);
 
   const refreshHomeLocation = useCallback(async () => {
     await refreshAddresses({ silent: true });
