@@ -49,7 +49,7 @@ export function LoginScreen({ navigation }: Props) {
     navigation.navigate('OtpVerification', {
       phoneNumber,
       verificationToken: result.verificationToken,
-      ...(result.debugOtp ? { debugOtp: result.debugOtp } : {}),
+      ...(__DEV__ && result.debugOtp ? { debugOtp: result.debugOtp } : {}),
     });
   };
 

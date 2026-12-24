@@ -28,7 +28,9 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
     route.params;
   const insets = useSafeAreaInsets();
   const [otp, setOtp] = useState('');
-  const [debugOtp, setDebugOtp] = useState(initialDebugOtp);
+  const [debugOtp, setDebugOtp] = useState(
+    __DEV__ ? initialDebugOtp : undefined,
+  );
   const { seconds, canResend, restart } = useCountdown(RESEND_SECONDS);
   const {
     isVerifying,
@@ -56,7 +58,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
     const nextDebugOtp = await resend();
     if (nextDebugOtp !== false) {
       setOtp('');
-      if (typeof nextDebugOtp === 'string') {
+      if (__DEV__ && typeof nextDebugOtp === 'string') {
         setDebugOtp(nextDebugOtp);
       }
       restart();
@@ -102,7 +104,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
             Enter the 6-digit code sent to {toDisplayPhoneNumber(phoneNumber)}
           </AppText>
 
-          {debugOtp ? (
+          {__DEV__ && debugOtp ? (
             <AppText
               variant="caption"
               color={colors.textTertiary}

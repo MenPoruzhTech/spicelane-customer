@@ -77,7 +77,7 @@ export function useOtpVerification(phoneNumber: string) {
     }
 
     setVerificationToken(result.data.verificationToken);
-    return result.data.debugOtp ?? true;
+    return __DEV__ ? (result.data.debugOtp ?? true) : true;
   }, [isOffline, phoneNumber]);
 
   return {

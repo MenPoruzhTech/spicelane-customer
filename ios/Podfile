@@ -13,16 +13,16 @@ node_require('react-native-permissions/scripts/setup.rb')
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+# Native change: RNFirebase 26 resolves Firebase iOS SDK via SPM.
+# SPM requires dynamic frameworks. Static / default RN linkage fails `pod install`
+# with: "[react-native-firebase] SPM + static linkage is not supported"
+use_frameworks! :linkage => :dynamic
+
 setup_permissions([
   'LocationWhenInUse',
   'Notifications',
+  'PhotoLibrary',
 ])
-
-linkage = ENV['USE_FRAMEWORKS']
-if linkage != nil
-  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
-  use_frameworks! :linkage => linkage.to_sym
-end
 
 target 'spicylane_customer' do
   config = use_native_modules!
@@ -32,6 +32,11 @@ target 'spicylane_customer' do
     # An absolute path to your application root.
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
+
+  # Native change: Track Order MapView uses PROVIDER_GOOGLE.
+  # Default react-native-maps iOS subspec is Apple Maps only.
+  rn_maps_path = '../node_modules/react-native-maps'
+  pod 'react-native-maps/Google', :path => rn_maps_path
 
   post_install do |installer|
     react_native_post_install(
