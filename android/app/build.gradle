@@ -100,7 +100,12 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0.0"
-        manifestPlaceholders = [GOOGLE_MAPS_API_KEY: getMapsApiKey()]
+        // Release defaults to false via RN plugin; AWS API is currently http://
+        // so cleartext must be allowed or release APKs cannot reach the server.
+        manifestPlaceholders = [
+            usesCleartextTraffic: "true",
+            GOOGLE_MAPS_API_KEY: getMapsApiKey()
+        ]
     }
     signingConfigs {
         debug {
@@ -120,6 +125,8 @@ android {
             signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            // RN finalizeDsl forces false; keep true while API is http://
+            manifestPlaceholders.usesCleartextTraffic = "true"
         }
     }
 }

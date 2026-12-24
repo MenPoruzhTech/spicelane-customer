@@ -13,6 +13,12 @@ export interface ReverseGeocodedAddress {
   longitude: number;
 }
 
+export interface ForwardGeocodedCoordinates {
+  latitude: number;
+  longitude: number;
+  formattedAddress?: string;
+}
+
 interface GoogleAddressComponent {
   long_name: string;
   short_name: string;
@@ -22,6 +28,12 @@ interface GoogleAddressComponent {
 interface GoogleGeocodeResult {
   formatted_address?: string;
   address_components?: GoogleAddressComponent[];
+  geometry?: {
+    location?: {
+      lat?: number;
+      lng?: number;
+    };
+  };
 }
 
 interface GoogleGeocodeResponse {
@@ -46,7 +58,7 @@ function mapGeocodeResult(
   result: GoogleGeocodeResult,
   latitude: number,
   longitude: number,
-): ReverseGeocodedAddress | null {
+): ReverseGeocodedAddress {
   const components = result.address_components ?? [];
   const streetNumber = component(components, 'street_number');
   const route = component(components, 'route');
@@ -61,7 +73,7 @@ function mapGeocodeResult(
     premise ||
     sublocality ||
     result.formatted_address?.split(',')[0]?.trim() ||
-    '';
+    'Current location';
 
   const addressLine2 = sublocality && addressLine1 !== sublocality
     ? sublocality
@@ -80,10 +92,6 @@ function mapGeocodeResult(
 
   const postalCode = component(components, 'postal_code') || '000000';
 
-  if (!addressLine1) {
-    return null;
-  }
-
   return {
     formattedAddress: result.formatted_address?.trim() || addressLine1,
     addressLine1,
@@ -96,14 +104,29 @@ function mapGeocodeResult(
   };
 }
 
-/**
- * Reverse geocode via Google Geocoding API.
- * Requires Geocoding API enabled on GOOGLE_MAPS_API_KEY.
- */
-export async function reverseGeocodeCoordinates(
-  latitude: number,
-  longitude: number,
-): Promise<Result<ReverseGeocodedAddress>> {
+function geocodeStatusMessage(
+  status: string,
+  errorMessage?: string,
+  unresolvedMessage = 'Unable to resolve this location to an address.',
+): string {
+  if (errorMessage) {
+    return errorMessage;
+  }
+  if (status === 'REQUEST_DENIED') {
+    return 'Geocoding denied. Enable Geocoding API for this key.';
+  }
+  if (status === 'OVER_QUERY_LIMIT') {
+    return 'Location lookup is busy. Try again in a moment.';
+  }
+  if (status === 'ZERO_RESULTS') {
+    return 'No map pin found for this address. Check the details and try again.';
+  }
+  return unresolvedMessage;
+}
+
+async function fetchGeocode(
+  queryParams: string,
+): Promise<Result<GoogleGeocodeResponse>> {
   const apiKey = environment.googleMapsApiKey?.trim();
   if (!apiKey) {
     return {
@@ -117,7 +140,7 @@ export async function reverseGeocodeCoordinates(
 
   const url =
     `https://maps.googleapis.com/maps/api/geocode/json` +
-    `?latlng=${encodeURIComponent(`${latitude},${longitude}`)}` +
+    `?${queryParams}` +
     `&key=${encodeURIComponent(apiKey)}`;
 
   try {
@@ -127,35 +150,9 @@ export async function reverseGeocodeCoordinates(
     clearTimeout(timeoutId);
 
     const body = (await response.json()) as GoogleGeocodeResponse;
-
-    if (body.status !== 'OK' || !body.results?.length) {
-      return {
-        success: false,
-        error: createApiError(
-          'UNKNOWN_ERROR',
-          body.error_message ||
-            (body.status === 'REQUEST_DENIED'
-              ? 'Geocoding denied. Enable Geocoding API for this key.'
-              : 'Unable to resolve this location to an address.'),
-        ),
-      };
-    }
-
-    const mapped = mapGeocodeResult(body.results[0], latitude, longitude);
-    if (!mapped) {
-      return {
-        success: false,
-        error: createApiError(
-          'UNKNOWN_ERROR',
-          'Unable to resolve this location to an address.',
-        ),
-      };
-    }
-
-    return { success: true, data: mapped };
+    return { success: true, data: body };
   } catch (error) {
-    const aborted =
-      error instanceof Error && error.name === 'AbortError';
+    const aborted = error instanceof Error && error.name === 'AbortError';
     return {
       success: false,
       error: createApiError(
@@ -166,4 +163,97 @@ export async function reverseGeocodeCoordinates(
       ),
     };
   }
+}
+
+/**
+ * Reverse geocode via Google Geocoding API.
+ * Requires Geocoding API enabled on GOOGLE_MAPS_API_KEY.
+ */
+export async function reverseGeocodeCoordinates(
+  latitude: number,
+  longitude: number,
+): Promise<Result<ReverseGeocodedAddress>> {
+  const fetched = await fetchGeocode(
+    `latlng=${encodeURIComponent(`${latitude},${longitude}`)}`,
+  );
+  if (!fetched.success) {
+    return fetched;
+  }
+
+  const body = fetched.data;
+  if (body.status !== 'OK' || !body.results?.length) {
+    return {
+      success: false,
+      error: createApiError(
+        'UNKNOWN_ERROR',
+        geocodeStatusMessage(body.status, body.error_message),
+      ),
+    };
+  }
+
+  const mapped = mapGeocodeResult(body.results[0], latitude, longitude);
+  return { success: true, data: mapped };
+}
+
+/**
+ * Forward geocode typed address text → coordinates.
+ * Requires Geocoding API enabled on GOOGLE_MAPS_API_KEY.
+ */
+export async function forwardGeocodeAddress(
+  addressQuery: string,
+): Promise<Result<ForwardGeocodedCoordinates>> {
+  const query = addressQuery.trim();
+  if (!query) {
+    return {
+      success: false,
+      error: createApiError(
+        'VALIDATION_ERROR',
+        'Enter an address to resolve a map pin.',
+      ),
+    };
+  }
+
+  const fetched = await fetchGeocode(
+    `address=${encodeURIComponent(query)}`,
+  );
+  if (!fetched.success) {
+    return fetched;
+  }
+
+  const body = fetched.data;
+  if (body.status !== 'OK' || !body.results?.length) {
+    return {
+      success: false,
+      error: createApiError(
+        'UNKNOWN_ERROR',
+        geocodeStatusMessage(
+          body.status,
+          body.error_message,
+          'Unable to find a map pin for this address.',
+        ),
+      ),
+    };
+  }
+
+  const result = body.results[0];
+  const latitude = Number(result.geometry?.location?.lat);
+  const longitude = Number(result.geometry?.location?.lng);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    return {
+      success: false,
+      error: createApiError(
+        'UNKNOWN_ERROR',
+        'Unable to find a map pin for this address.',
+      ),
+    };
+  }
+
+  return {
+    success: true,
+    data: {
+      latitude,
+      longitude,
+      formattedAddress: result.formatted_address?.trim(),
+    },
+  };
 }

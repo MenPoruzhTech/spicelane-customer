@@ -2,6 +2,7 @@ import type { Result } from '@/types';
 import type { DishSummary, FoodDetail } from '../types/dish';
 import {
   fetchMenuItemById,
+  fetchMenuItems,
   searchCatalog,
 } from './catalogApi';
 import {
@@ -36,5 +37,30 @@ export async function searchDishes(
   return {
     success: true,
     data: items.map(mapMenuItemToDishSummary),
+  };
+}
+
+/** Category-wise menu from GET /menu-items?categoryId= (optional text search). */
+export async function getDishesByCategory(
+  categoryId: string,
+  search?: string,
+): Promise<Result<DishSummary[]>> {
+  const id = categoryId.trim();
+  if (!id) {
+    return { success: true, data: [] };
+  }
+
+  const result = await fetchMenuItems({
+    categoryId: id,
+    search: search?.trim() || undefined,
+    limit: 50,
+  });
+  if (!result.success) {
+    return result;
+  }
+
+  return {
+    success: true,
+    data: result.data.map(mapMenuItemToDishSummary),
   };
 }

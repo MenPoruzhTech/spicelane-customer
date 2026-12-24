@@ -21,3 +21,34 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Native change (SPICYLANE_RULES §33):
+// File: android/build.gradle
+// Reason:
+// 1) react-native-razorpay uses com.razorpay:checkout:1.6.+ → resolves 1.6.41.
+//    1.6.41 is a thin wrapper over standard-core (CheckoutActivity lives there).
+// 2) standard-core + core both declare namespace com.razorpay → AGP 9
+//    manifest merger hard-fails ("Namespace 'com.razorpay' is used in
+//    multiple modules").
+// 3) Substituting only standard-core → checkout:1.6.39 loses to conflict
+//    resolution (1.6.41 wins) → compile fails: cannot find CheckoutActivity.
+// Android impact: force checkout:1.6.39 (monolithic AAR) and rewrite
+//                 standard-core requests to the same artifact.
+// Build impact: unblocks :react-native-razorpay:compileDebugJavaWithJavac
+//               and :app:processDebugMainManifest.
+// Security impact: none (public Maven artifact only).
+// Rollback: remove this subprojects block when Razorpay ships unique
+//           namespaces or react-native-razorpay pins a fixed SDK.
+// Ref: https://github.com/razorpay/razorpay-android-sample-app/issues/388
+subprojects { subproject ->
+    subproject.configurations.configureEach { configuration ->
+        configuration.resolutionStrategy {
+            force("com.razorpay:checkout:1.6.39")
+            dependencySubstitution {
+                substitute(module("com.razorpay:standard-core"))
+                    .using(module("com.razorpay:checkout:1.6.39"))
+                    .because("AGP unique namespace: standard-core + core both use com.razorpay")
+            }
+        }
+    }
+}

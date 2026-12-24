@@ -12,8 +12,15 @@ export interface CartLineItem {
   portionLabel: string;
   addonIds: string[];
   addonLabels: string[];
+  specialInstructions?: string;
+  /** List / original unit price. */
   unitPrice: number;
+  /** Sale unit price when a food promo is active. */
+  offerUnitPrice?: number;
   quantity: number;
+  /** false = out of stock; defaults true when server omits. */
+  available: boolean;
+  expiresAt?: string;
 }
 
 export interface AddCartItemInput {
@@ -26,6 +33,7 @@ export interface AddCartItemInput {
   portionLabel: string;
   addonIds: string[];
   addonLabels: string[];
+  specialInstructions?: string;
   unitPrice: number;
   quantity: number;
 }
@@ -33,15 +41,22 @@ export interface AddCartItemInput {
 export interface CartSummary {
   itemCount: number;
   itemTotal: number;
-  couponDiscount: number;
-  handlingFee: number;
+  /** Auto-applied food/category discount from server. */
+  discount: number;
   deliveryFee: number;
   taxes: number;
   grandTotal: number;
 }
 
+/** Matches server checkout preview/order pricing (no handling fee). */
 export interface CartCheckoutSummary extends CartSummary {
+  tip: number;
   finalTotal: number;
+  hasDeliveryAddress: boolean;
+  distanceKm?: number | null;
+  /** GST percent from checkout pricing (e.g. 14), when server sends it. */
+  gstRate?: number | null;
+  isServiceable?: boolean;
 }
 
 export interface CartState {

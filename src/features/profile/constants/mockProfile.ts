@@ -7,7 +7,7 @@ export const MOCK_USER_PROFILE: UserProfile = {
   phoneNumber: '+1 (555) 123-4567',
   dateOfBirth: '12/05/1990',
   place: 'Paris Street, Chennai',
-  avatarSource: images.onboardingHero2,
+  avatarSource: images.profile,
 };
 
 export const PROFILE_MENU_ITEMS: ProfileMenuItem[] = [

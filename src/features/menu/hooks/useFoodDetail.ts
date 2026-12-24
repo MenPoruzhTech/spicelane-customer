@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ApiError } from '@/types';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { appConfig } from '@/config';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { getDishById } from '@/features/catalog/services/catalogService';
 import {
   fetchMenuItemReviews,
@@ -7,52 +9,57 @@ import {
 } from '@/features/catalog/services/catalogApi';
 import type { FoodDetail } from '@/features/catalog/types/dish';
 
-type FoodDetailState =
-  | { status: 'loading'; data: null; error: null }
-  | { status: 'success'; data: FoodDetail; error: null }
-  | { status: 'error'; data: null; error: ApiError };
-
 export function useFoodDetail(dishId: string) {
-  const [requestId, setRequestId] = useState(0);
-  const [state, setState] = useState<FoodDetailState>({
-    status: 'loading',
-    data: null,
-    error: null,
+  const queryClient = useQueryClient();
+  const reviewsEnabled = appConfig.featureFlags.ENABLE_REVIEWS;
+
+  const dishQuery = useQuery({
+    queryKey: queryKeys.menu.dish(dishId),
+    queryFn: async () => unwrapResult(await getDishById(dishId)),
+    enabled: Boolean(dishId),
   });
-  const [reviews, setReviews] = useState<ApiMenuItemReview[]>([]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setState({ status: 'loading', data: null, error: null });
-    setReviews([]);
+  const reviewsQuery = useQuery({
+    queryKey: queryKeys.menu.reviews(dishId),
+    queryFn: async () => unwrapResult(await fetchMenuItemReviews(dishId, 8)),
+    enabled: reviewsEnabled && Boolean(dishId) && dishQuery.isSuccess,
+  });
 
-    (async () => {
-      const result = await getDishById(dishId);
-      if (cancelled) {
-        return;
-      }
+  const data = dishQuery.data ?? null;
+  const error = dishQuery.error ? toApiError(dishQuery.error) : null;
+  const reviews: ApiMenuItemReview[] = reviewsQuery.data ?? [];
 
-      if (!result.success) {
-        setState({ status: 'error', data: null, error: result.error });
-        return;
-      }
+  const status =
+    dishQuery.isPending && !data
+      ? ('loading' as const)
+      : error && !data
+        ? ('error' as const)
+        : data
+          ? ('success' as const)
+          : ('loading' as const);
 
-      setState({ status: 'success', data: result.data, error: null });
-
-      const reviewsResult = await fetchMenuItemReviews(dishId, 8);
-      if (!cancelled && reviewsResult.success) {
-        setReviews(reviewsResult.data);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [dishId, requestId]);
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: queryKeys.menu.dish(dishId) }),
+        queryClient.refetchQueries({
+          queryKey: queryKeys.menu.reviews(dishId),
+        }),
+      ]);
+    },
+    [dishId, queryClient],
+  );
 
   const retry = useCallback(() => {
-    setRequestId(id => id + 1);
-  }, []);
+    void refresh();
+  }, [refresh]);
 
-  return { ...state, reviews, retry };
+  return {
+    status,
+    data: data as FoodDetail | null,
+    error,
+    reviews,
+    refresh,
+    retry,
+  };
 }

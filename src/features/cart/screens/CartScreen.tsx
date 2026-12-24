@@ -1,21 +1,24 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { showModal } from '@/services/feedback/feedbackBus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CartPageHeader } from '@/components/layout/CartPageHeader';
 import { AppText } from '@/components/common/AppText';
+import { AppIcon } from '@/components/icons';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
-import { CartCouponsSection } from '../components/CartCouponsSection';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
+import { useMainTabsActions } from '@/app/navigation/MainTabsNavigationContext';
 import { CartDeliveryAddress } from '../components/CartDeliveryAddress';
 import { CartItemCard } from '../components/CartItemCard';
 import { CartPaymentFooter } from '../components/CartPaymentFooter';
@@ -30,39 +33,76 @@ export function CartScreen() {
   const insets = useSafeAreaInsets();
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { setActiveTab } = useMainTabsNavigation();
-  const { items, updateQuantity, status, error, refresh, isMutating } =
-    useCart();
+  const { setActiveTab, requestTabRevalidate } = useMainTabsActions();
+  const {
+    items,
+    updateQuantity,
+    status,
+    error,
+    refresh,
+    isMutating,
+    warnings,
+    restaurantIsOpen,
+    hasUnavailableItems,
+  } = useCart();
   const [specialInstructions, setSpecialInstructions] = useState('');
   const {
-    coupons,
-    selectedCouponId,
     paymentMethodId,
     enabledPaymentMethodIds,
+    paymentMethodReasons,
     checkoutSummary,
     selectedAddress,
-    selectCoupon,
     setPaymentMethodId,
     placeOrder,
     isPlacing,
     reloadMeta,
+    isOutsideDeliveryRadius,
+    deliveryRadiusError,
   } = useCartCheckout(items);
-
-  useFocusEffect(
-    useCallback(() => {
-      void reloadMeta();
-    }, [reloadMeta]),
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(async () => {
+      await Promise.all([refresh(), reloadMeta()]);
+    }, [refresh, reloadMeta]),
   );
+
+  useTabStaleRefresh(
+    'Cart',
+    useCallback(async () => {
+      await Promise.all([refresh(), reloadMeta()]);
+    }, [refresh, reloadMeta]),
+  );
+
+  const checkoutBlocked =
+    hasUnavailableItems ||
+    restaurantIsOpen === false ||
+    isOutsideDeliveryRadius ||
+    Boolean(deliveryRadiusError);
+
+  const disabledFooterMessage = !selectedAddress
+    ? 'Select address'
+    : restaurantIsOpen === false
+      ? 'Restaurant closed'
+      : hasUnavailableItems
+        ? 'Items unavailable'
+        : isOutsideDeliveryRadius || Boolean(deliveryRadiusError)
+          ? 'Outside delivery area'
+          : undefined;
 
   const handlePay = async () => {
     if (!selectedAddress) {
-      Alert.alert('Address required', 'Add a delivery address to continue.', [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Add address',
-          onPress: () => navigation.navigate('AddAddress'),
-        },
-      ]);
+      showModal({
+        title: 'Address required',
+        message: 'Add a delivery address to continue.',
+        variant: 'info',
+        actions: [
+          { label: 'Cancel', style: 'cancel' },
+          {
+            label: 'Add address',
+            style: 'primary',
+            onPress: () => navigation.navigate('AddAddress'),
+          },
+        ],
+      });
       return;
     }
 
@@ -71,6 +111,7 @@ export function CartScreen() {
       return;
     }
 
+    requestTabRevalidate();
     navigation.navigate('OrderConfirmation', {
       orderId: result.orderId,
       estimatedDelivery: result.estimatedDelivery,
@@ -100,10 +141,17 @@ export function CartScreen() {
       </View>
 
       {items.length === 0 ? (
-        <EmptyState
-          title="Your cart is empty"
-          description="Add dishes from Home to start an order."
-        />
+        <ScrollView
+          contentContainerStyle={styles.flexGrow}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <EmptyState
+            title="Your cart is empty"
+            description="Add dishes from Home to start an order."
+          />
+        </ScrollView>
       ) : (
         <View style={styles.body}>
           <ScrollView
@@ -111,6 +159,9 @@ export function CartScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
+            refreshControl={
+              <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
           >
             <CartDeliveryAddress
               label={
@@ -122,10 +173,50 @@ export function CartScreen() {
                 selectedAddress?.addressLine ??
                 'Add a delivery address to continue'
               }
+              isUnserviceable={isOutsideDeliveryRadius}
+              unserviceableReason={deliveryRadiusError ?? undefined}
               onChangePress={() =>
                 navigation.navigate('SavedAddresses', { selectMode: true })
               }
             />
+
+            {/* <CartTtlBanner cartTtlHours={cartTtlHours} /> */}
+
+            {deliveryRadiusError ? (
+              <View style={styles.errorBanner}>
+                <AppIcon name="alertCircle" color={colors.error} size={20} />
+                <View style={styles.errorBannerContent}>
+                  <AppText variant="labelMedium" color={colors.error}>
+                    Outside Delivery Area
+                  </AppText>
+                  <AppText variant="bodySmall" color={colors.textSecondary}>
+                    {deliveryRadiusError}
+                  </AppText>
+                </View>
+              </View>
+            ) : null}
+
+            {restaurantIsOpen === false ? (
+              <View style={styles.warningBanner}>
+                <AppText variant="bodyMedium" color={colors.error}>
+                  This restaurant is closed right now.
+                </AppText>
+              </View>
+            ) : null}
+
+            {warnings.length > 0 ? (
+              <View style={styles.warningBanner}>
+                {warnings.map(warning => (
+                  <AppText
+                    key={warning}
+                    variant="bodySmall"
+                    color={colors.textSecondary}
+                  >
+                    {warning}
+                  </AppText>
+                ))}
+              </View>
+            ) : null}
 
             <View style={styles.items}>
               {items.map(item => (
@@ -156,20 +247,15 @@ export function CartScreen() {
               />
             </View>
 
-            <CartCouponsSection
-              coupons={coupons}
-              selectedCouponId={selectedCouponId}
-              onSelectCoupon={coupon => {
-                void selectCoupon(coupon);
-              }}
-              onViewAll={() => navigation.navigate('Offers')}
+            <CartPaymentSummary
+              summary={checkoutSummary}
+              isUnserviceable={isOutsideDeliveryRadius}
             />
-
-            <CartPaymentSummary summary={checkoutSummary} />
 
             <CartPaymentMethodSelector
               selectedMethodId={paymentMethodId}
               enabledMethodIds={enabledPaymentMethodIds}
+              methodReasons={paymentMethodReasons}
               onSelect={setPaymentMethodId}
             />
           </ScrollView>
@@ -179,6 +265,8 @@ export function CartScreen() {
             enabledMethodIds={enabledPaymentMethodIds}
             totalAmount={checkoutSummary.finalTotal}
             loading={isPlacing || isMutating}
+            disabled={checkoutBlocked}
+            disabledMessage={disabledFooterMessage}
             onSelectMethod={setPaymentMethodId}
             onPayPress={() => {
               void handlePay();
@@ -205,6 +293,9 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
+  flexGrow: {
+    flexGrow: 1,
+  },
   content: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xl,
@@ -212,6 +303,28 @@ const styles = StyleSheet.create({
   },
   items: {
     gap: spacing.md,
+  },
+  warningBanner: {
+    gap: spacing.xs,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: spacing.lg,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#FDE8E8',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.error,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  errorBannerContent: {
+    flex: 1,
+    gap: 2,
   },
   instructionsCard: {
     gap: spacing.sm,

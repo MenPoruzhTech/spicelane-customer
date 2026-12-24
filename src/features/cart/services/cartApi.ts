@@ -37,14 +37,6 @@ export async function clearServerCart(): Promise<Result<ApiCart>> {
   return apiClient.delete<ApiCart>(BASE);
 }
 
-export async function applyCartCoupon(code: string): Promise<Result<ApiCart>> {
-  return apiClient.post<ApiCart>(`${BASE}/apply-coupon`, { code });
-}
-
-export async function removeCartCoupon(): Promise<Result<ApiCart>> {
-  return apiClient.delete<ApiCart>(`${BASE}/coupon`);
-}
-
 export async function validateCart(): Promise<
   Result<{ valid: boolean; issues?: unknown[]; cart: ApiCart }>
 > {

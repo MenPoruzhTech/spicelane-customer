@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
 import { getLocationPermissionStatus } from '@/services/permissions/permissionService';
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
 import type { DeliveryLocation } from '@/features/home/types/home';
+
+const LOCATION_TTL_MS = 60_000;
 
 /**
  * Home delivery chip:
@@ -18,13 +20,14 @@ export function useHomeDeliveryLocation() {
     preferLocalCurrent,
     localCurrentLocation,
     setLocalCurrentLocation,
-    useLocalCurrentForDelivery,
+    applyLocalCurrentForDelivery,
   } = useDeliveryAddressSelection();
   const { addresses, refresh: refreshAddresses } = useSavedAddresses();
   const selectedAddressIdRef = useRef(selectedAddressId);
   selectedAddressIdRef.current = selectedAddressId;
   const preferLocalRef = useRef(preferLocalCurrent);
   preferLocalRef.current = preferLocalCurrent;
+  const lastGpsAtRef = useRef(0);
 
   const selectedAddress = useMemo(() => {
     if (addresses.length === 0) {
@@ -38,6 +41,14 @@ export function useHomeDeliveryLocation() {
   }, [addresses, selectedAddressId]);
 
   const syncCurrentLocation = useCallback(async () => {
+    const now = Date.now();
+    if (
+      lastGpsAtRef.current > 0 &&
+      now - lastGpsAtRef.current < LOCATION_TTL_MS
+    ) {
+      return;
+    }
+
     const permission = await getLocationPermissionStatus();
     const enabled = permission === 'granted' || permission === 'limited';
 
@@ -53,21 +64,25 @@ export function useHomeDeliveryLocation() {
       return;
     }
 
+    lastGpsAtRef.current = Date.now();
     // Keep GPS cached for display / later checkout — never POST from Home.
     setLocalCurrentLocation(result.data);
 
     // Only auto-use current location when user has not picked a saved address.
     if (!selectedAddressIdRef.current || preferLocalRef.current) {
-      useLocalCurrentForDelivery(result.data);
+      applyLocalCurrentForDelivery(result.data);
     }
-  }, [setLocalCurrentLocation, useLocalCurrentForDelivery]);
+  }, [setLocalCurrentLocation, applyLocalCurrentForDelivery]);
 
-  useFocusEffect(
-    useCallback(() => {
-      void refreshAddresses({ silent: true });
-      void syncCurrentLocation();
-    }, [refreshAddresses, syncCurrentLocation]),
-  );
+  const refreshHomeLocation = useCallback(async () => {
+    await refreshAddresses({ silent: true });
+    await syncCurrentLocation();
+  }, [refreshAddresses, syncCurrentLocation]);
+
+  useTabStaleRefresh('Home', refreshHomeLocation, {
+    ttlMs: LOCATION_TTL_MS,
+    skipInitial: false,
+  });
 
   const location = useMemo((): DeliveryLocation => {
     if (preferLocalCurrent && localCurrentLocation) {
@@ -99,5 +114,42 @@ export function useHomeDeliveryLocation() {
     };
   }, [preferLocalCurrent, localCurrentLocation, selectedAddress]);
 
-  return { location };
+  const coordinates = useMemo((): {
+    latitude: number;
+    longitude: number;
+  } | null => {
+    if (preferLocalCurrent && localCurrentLocation) {
+      return {
+        latitude: localCurrentLocation.latitude,
+        longitude: localCurrentLocation.longitude,
+      };
+    }
+    if (
+      selectedAddress?.latitude != null &&
+      selectedAddress?.longitude != null &&
+      Number.isFinite(Number(selectedAddress.latitude)) &&
+      Number.isFinite(Number(selectedAddress.longitude))
+    ) {
+      return {
+        latitude: Number(selectedAddress.latitude),
+        longitude: Number(selectedAddress.longitude),
+      };
+    }
+    if (localCurrentLocation) {
+      return {
+        latitude: localCurrentLocation.latitude,
+        longitude: localCurrentLocation.longitude,
+      };
+    }
+    return null;
+  }, [preferLocalCurrent, localCurrentLocation, selectedAddress]);
+
+  return {
+    location,
+    selectedAddress,
+    preferLocalCurrent,
+    localCurrentLocation,
+    coordinates,
+    refreshHomeLocation,
+  };
 }

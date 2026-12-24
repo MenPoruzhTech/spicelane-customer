@@ -26,7 +26,7 @@ interface DeliveryAddressContextValue {
   localCurrentLocation: LocalCurrentLocation | null;
   setLocalCurrentLocation: (location: LocalCurrentLocation | null) => void;
   /** Use local GPS for this order (clears saved selection preference). */
-  useLocalCurrentForDelivery: (location: LocalCurrentLocation) => void;
+  applyLocalCurrentForDelivery: (location: LocalCurrentLocation) => void;
   /** Server address id created from local GPS at checkout (cached). */
   localCheckoutAddressId: string | null;
   setLocalCheckoutAddressId: (id: string | null) => void;
@@ -69,7 +69,7 @@ export function DeliveryAddressProvider({
     [],
   );
 
-  const useLocalCurrentForDelivery = useCallback(
+  const applyLocalCurrentForDelivery = useCallback(
     (location: LocalCurrentLocation) => {
       if (!sameCoords(localCurrentRef.current, location)) {
         setLocalCheckoutAddressIdState(null);
@@ -92,7 +92,7 @@ export function DeliveryAddressProvider({
       preferLocalCurrent,
       localCurrentLocation,
       setLocalCurrentLocation,
-      useLocalCurrentForDelivery,
+      applyLocalCurrentForDelivery,
       localCheckoutAddressId,
       setLocalCheckoutAddressId,
     }),
@@ -102,7 +102,7 @@ export function DeliveryAddressProvider({
       preferLocalCurrent,
       localCurrentLocation,
       setLocalCurrentLocation,
-      useLocalCurrentForDelivery,
+      applyLocalCurrentForDelivery,
       localCheckoutAddressId,
       setLocalCheckoutAddressId,
     ],

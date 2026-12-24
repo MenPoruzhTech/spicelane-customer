@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Alert } from 'react-native';
+import { showModal, showToast } from '@/services/feedback/feedbackBus';
 import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
 import type { ApiError } from '@/types';
 import {
@@ -93,34 +93,40 @@ export function SavedAddressesProvider({
 
   const removeAddress = useCallback(
     (id: string) => {
-      Alert.alert('Delete Address', 'Remove this saved address?', [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            const result = await deleteAddress(id);
-            if (!result.success) {
-              const serverCode =
-                typeof result.error.details?.serverCode === 'string'
-                  ? result.error.details.serverCode
-                  : undefined;
-              const linkedToOrder =
-                serverCode === 'ADDRESS_IN_USE' ||
-                result.error.code === 'CONFLICT' ||
-                result.error.code === 'SERVER_ERROR';
-              Alert.alert(
-                'Unable to delete',
-                linkedToOrder
-                  ? 'This address was used for a past order, so it cannot be removed yet. Pick another address for new orders, or ask support if you need it cleared.'
-                  : result.error.message,
-              );
-              return;
-            }
-            await refresh({ silent: true });
+      showModal({
+        title: 'Delete Address',
+        message: 'Remove this saved address?',
+        variant: 'danger',
+        actions: [
+          { label: 'Cancel', style: 'cancel' },
+          {
+            label: 'Delete',
+            style: 'destructive',
+            onPress: async () => {
+              const result = await deleteAddress(id);
+              if (!result.success) {
+                const serverCode =
+                  typeof result.error.details?.serverCode === 'string'
+                    ? result.error.details.serverCode
+                    : undefined;
+                const linkedToOrder =
+                  serverCode === 'ADDRESS_IN_USE' ||
+                  result.error.code === 'CONFLICT' ||
+                  result.error.code === 'SERVER_ERROR';
+                showToast({
+                  title: 'Unable to delete',
+                  message: linkedToOrder
+                    ? 'This address was used for a past order, so it cannot be removed yet. Pick another address for new orders, or ask support if you need it cleared.'
+                    : result.error.message,
+                  variant: 'error',
+                });
+                return;
+              }
+              await refresh({ silent: true });
+            },
           },
-        },
-      ]);
+        ],
+      });
     },
     [refresh],
   );
@@ -129,7 +135,11 @@ export function SavedAddressesProvider({
     async (id: string) => {
       const result = await setDefaultAddress(id);
       if (!result.success) {
-        Alert.alert('Unable to update', result.error.message);
+        showToast({
+          title: 'Unable to update',
+          message: result.error.message,
+          variant: 'error',
+        });
         return;
       }
       await refresh({ silent: true });
@@ -142,7 +152,11 @@ export function SavedAddressesProvider({
       try {
         const result = await createAddress(input);
         if (!result.success) {
-          Alert.alert('Unable to save', result.error.message);
+          showToast({
+            title: 'Unable to save',
+            message: result.error.message,
+            variant: 'error',
+          });
           return null;
         }
 
@@ -162,10 +176,11 @@ export function SavedAddressesProvider({
         void refresh({ silent: true });
         return saved;
       } catch (err) {
-        Alert.alert(
-          'Unable to save',
-          err instanceof Error ? err.message : 'Something went wrong.',
-        );
+        showToast({
+          title: 'Unable to save',
+          message: err instanceof Error ? err.message : 'Something went wrong.',
+          variant: 'error',
+        });
         return null;
       }
     },
@@ -180,16 +195,21 @@ export function SavedAddressesProvider({
       try {
         const result = await updateAddress(id, input);
         if (!result.success) {
-          Alert.alert('Unable to update', result.error.message);
+          showToast({
+            title: 'Unable to update',
+            message: result.error.message,
+            variant: 'error',
+          });
           return null;
         }
         await refresh({ silent: true });
         return result.data;
       } catch (err) {
-        Alert.alert(
-          'Unable to update',
-          err instanceof Error ? err.message : 'Something went wrong.',
-        );
+        showToast({
+          title: 'Unable to update',
+          message: err instanceof Error ? err.message : 'Something went wrong.',
+          variant: 'error',
+        });
         return null;
       }
     },

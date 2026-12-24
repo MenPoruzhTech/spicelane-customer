@@ -11,8 +11,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppText } from '@/components/common/AppText';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { SavedAddressCard } from '../components/SavedAddressCard';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
@@ -36,6 +38,9 @@ export function SavedAddressesScreen() {
     removeAddress,
     makeDefault,
   } = useSavedAddresses();
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -82,43 +87,53 @@ export function SavedAddressesScreen() {
           onRetry={retry}
         />
       ) : addresses.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          <View style={styles.emptyContent}>
-            <View style={styles.emptyIcon}>
-              <MapPinned color={colors.primary} size={36} strokeWidth={2} />
+        <ScrollView
+          contentContainerStyle={styles.emptyScroll}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <View style={styles.emptyWrap}>
+            <View style={styles.emptyContent}>
+              <View style={styles.emptyIcon}>
+                <MapPinned color={colors.primary} size={36} strokeWidth={2} />
+              </View>
+              <AppText
+                variant="headingMedium"
+                color={colors.textPrimary}
+                style={styles.emptyTitle}
+              >
+                No saved addresses
+              </AppText>
+              <AppText
+                variant="bodyMedium"
+                color={colors.textSecondary}
+                style={styles.emptyDescription}
+              >
+                Add a delivery address to get started. You can type it or fill
+                fields from your current location on the next screen.
+              </AppText>
             </View>
-            <AppText
-              variant="headingMedium"
-              color={colors.textPrimary}
-              style={styles.emptyTitle}
-            >
-              No saved addresses
-            </AppText>
-            <AppText
-              variant="bodyMedium"
-              color={colors.textSecondary}
-              style={styles.emptyDescription}
-            >
-              Add a delivery address to get started. You can type it or fill
-              fields from your current location on the next screen.
-            </AppText>
-          </View>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={openAddAddress}
-            style={styles.primaryAdd}
-          >
-            <Plus color={colors.textOnPrimary} size={20} strokeWidth={2.5} />
-            <AppText variant="labelLarge" color={colors.textOnPrimary}>
-              Add New Address
-            </AppText>
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={openAddAddress}
+              style={styles.primaryAdd}
+            >
+              <Plus color={colors.textOnPrimary} size={20} strokeWidth={2.5} />
+              <AppText variant="labelLarge" color={colors.textOnPrimary}>
+                Add New Address
+              </AppText>
+            </Pressable>
+          </View>
+        </ScrollView>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
         >
           {addresses.map(address => (
             <SavedAddressCard
@@ -169,6 +184,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xxxl,
     gap: spacing.md,
+  },
+  emptyScroll: {
+    flexGrow: 1,
   },
   emptyWrap: {
     flex: 1,

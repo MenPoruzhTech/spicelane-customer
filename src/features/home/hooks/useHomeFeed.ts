@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ApiError } from '@/types';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { getHomeFeed } from '../services/homeService';
 import type { HomeFeed } from '../types/home';
-
-type HomeFeedState =
-  | { status: 'loading'; data: null; error: null }
-  | { status: 'success'; data: HomeFeed; error: null }
-  | { status: 'empty'; data: HomeFeed; error: null }
-  | { status: 'error'; data: null; error: ApiError };
 
 function isFeedEmpty(feed: HomeFeed): boolean {
   return (
@@ -16,45 +11,44 @@ function isFeedEmpty(feed: HomeFeed): boolean {
 }
 
 export function useHomeFeed() {
-  const [requestId, setRequestId] = useState(0);
-  const [state, setState] = useState<HomeFeedState>({
-    status: 'loading',
-    data: null,
-    error: null,
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.home.feed,
+    queryFn: async () => unwrapResult(await getHomeFeed()),
   });
 
-  useEffect(() => {
-    let cancelled = false;
+  const data = query.data ?? null;
+  const error = query.error ? toApiError(query.error) : null;
 
-    setState({ status: 'loading', data: null, error: null });
+  let status: 'loading' | 'success' | 'empty' | 'error';
+  if (query.isPending && !data) {
+    status = 'loading';
+  } else if (error && !data) {
+    status = 'error';
+  } else if (data && isFeedEmpty(data)) {
+    status = 'empty';
+  } else if (data) {
+    status = 'success';
+  } else {
+    status = 'loading';
+  }
 
-    (async () => {
-      const result = await getHomeFeed();
-      if (cancelled) {
-        return;
-      }
-
-      if (!result.success) {
-        setState({ status: 'error', data: null, error: result.error });
-        return;
-      }
-
-      if (isFeedEmpty(result.data)) {
-        setState({ status: 'empty', data: result.data, error: null });
-        return;
-      }
-
-      setState({ status: 'success', data: result.data, error: null });
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [requestId]);
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      await queryClient.refetchQueries({ queryKey: queryKeys.home.feed });
+    },
+    [queryClient],
+  );
 
   const retry = useCallback(() => {
-    setRequestId(id => id + 1);
-  }, []);
+    void refresh();
+  }, [refresh]);
 
-  return { ...state, retry };
+  return {
+    status,
+    data,
+    error,
+    refresh,
+    retry,
+  };
 }

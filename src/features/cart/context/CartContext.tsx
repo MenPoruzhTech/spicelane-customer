@@ -22,16 +22,25 @@ import {
   mapApiCartToLines,
   mapCartPricingToSummary,
 } from '../mappers/cartMappers';
+import {
+  cartLineFingerprint,
+  clearCartLineExtras,
+  setCartLineExtras,
+} from '../utils/cartLineExtras';
 
 interface CartContextValue {
   items: CartLineItem[];
   summary: CartSummary;
-  couponCode: string | null;
   status: 'idle' | 'loading' | 'ready' | 'error';
   error: ApiError | null;
   isMutating: boolean;
+  warnings: string[];
+  cartTtlHours: number | null;
+  restaurantIsOpen: boolean | null;
+  hasUnavailableItems: boolean;
   refresh: () => Promise<void>;
-  addItem: (input: AddCartItemInput) => Promise<boolean>;
+  /** null = success; string = user-facing error from server */
+  addItem: (input: AddCartItemInput) => Promise<string | null>;
   updateQuantity: (lineId: string, quantity: number) => Promise<void>;
   removeItem: (lineId: string) => Promise<void>;
   clearCart: () => Promise<void>;
@@ -41,8 +50,7 @@ interface CartContextValue {
 const emptySummary: CartSummary = {
   itemCount: 0,
   itemTotal: 0,
-  couponDiscount: 0,
-  handlingFee: 0,
+  discount: 0,
   deliveryFee: 0,
   taxes: 0,
   grandTotal: 0,
@@ -54,26 +62,41 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuthSession();
   const [items, setItems] = useState<CartLineItem[]>([]);
   const [summary, setSummary] = useState<CartSummary>(emptySummary);
-  const [couponCode, setCouponCode] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>(
     'idle',
   );
   const [error, setError] = useState<ApiError | null>(null);
   const [isMutating, setIsMutating] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [cartTtlHours, setCartTtlHours] = useState<number | null>(null);
+  const [restaurantIsOpen, setRestaurantIsOpen] = useState<boolean | null>(
+    null,
+  );
 
   const resetLocalCart = useCallback(() => {
+    clearCartLineExtras();
     setItems([]);
     setSummary(emptySummary);
-    setCouponCode(null);
     setStatus('idle');
     setError(null);
+    setWarnings([]);
+    setCartTtlHours(null);
+    setRestaurantIsOpen(null);
   }, []);
 
   const applyServerCart = useCallback((cart: ApiCart) => {
     const lines = mapApiCartToLines(cart);
     setItems(lines);
     setSummary(mapCartPricingToSummary(cart));
-    setCouponCode(cart.couponCode ?? null);
+    setWarnings(cart.warnings ?? []);
+    setCartTtlHours(
+      typeof cart.cartTtlHours === 'number' ? cart.cartTtlHours : null,
+    );
+    setRestaurantIsOpen(
+      cart.restaurant && typeof cart.restaurant.isOpen === 'boolean'
+        ? cart.restaurant.isOpen
+        : null,
+    );
     setStatus('ready');
     setError(null);
   }, []);
@@ -99,7 +122,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [isAuthenticated, refresh, resetLocalCart]);
 
   const addItem = useCallback(
-    async (input: AddCartItemInput): Promise<boolean> => {
+    async (input: AddCartItemInput): Promise<string | null> => {
       setIsMutating(true);
       const variantId = isUuid(input.portionId) ? input.portionId : undefined;
       const addonIds = input.addonIds.filter(isUuid);
@@ -113,11 +136,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       if (!result.success) {
         setError(result.error);
-        return false;
+        return result.error.message;
       }
 
+      setCartLineExtras(
+        cartLineFingerprint(input.dishId, variantId, addonIds),
+        {
+          specialInstructions: input.specialInstructions,
+          addonLabels: input.addonLabels,
+        },
+      );
       applyServerCart(result.data);
-      return true;
+      return null;
     },
     [applyServerCart],
   );
@@ -155,17 +185,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setError(result.error);
       return;
     }
+    clearCartLineExtras();
     applyServerCart(result.data);
   }, [applyServerCart]);
+
+  const hasUnavailableItems = useMemo(
+    () => items.some(item => item.available === false),
+    [items],
+  );
 
   const value = useMemo<CartContextValue>(
     () => ({
       items,
       summary,
-      couponCode,
       status,
       error,
       isMutating,
+      warnings,
+      cartTtlHours,
+      restaurantIsOpen,
+      hasUnavailableItems,
       refresh,
       addItem,
       updateQuantity,
@@ -176,10 +215,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     [
       items,
       summary,
-      couponCode,
       status,
       error,
       isMutating,
+      warnings,
+      cartTtlHours,
+      restaurantIsOpen,
+      hasUnavailableItems,
       refresh,
       addItem,
       updateQuantity,

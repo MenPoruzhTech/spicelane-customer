@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useCallback } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
-  Alert,
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,12 +17,25 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
 import { AppIcon } from '@/components/icons';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
 import { LoadingState } from '@/components/feedback/LoadingState';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { images } from '@/assets';
 import { ProfileFormField } from '../components/ProfileFormField';
 import { usePersonalInfoForm } from '../hooks/useProfile';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, shadows, spacing } from '@/design-system';
+
+function formatDateOfBirthInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 4) {
+    return digits;
+  }
+  if (digits.length <= 6) {
+    return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  }
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
 
 export function PersonalInformationScreen() {
   const insets = useSafeAreaInsets();
@@ -30,22 +44,55 @@ export function PersonalInformationScreen() {
   const {
     form,
     isSaving,
+    isUploadingAvatar,
     isLoading,
     isValid,
     error,
     updateField,
     saveChanges,
+    uploadAvatar,
+    refresh,
   } = usePersonalInfoForm();
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
+  );
+
+  const handleAvatarPress = async () => {
+    const result = await uploadAvatar();
+    if (result.cancelled) {
+      return;
+    }
+    if (result.error) {
+      showToast({
+        title: 'Photo upload failed',
+        message: result.error,
+        variant: 'error',
+      });
+      return;
+    }
+    showToast({
+      title: 'Photo updated',
+      message: 'Your profile picture has been updated.',
+      variant: 'success',
+    });
+  };
 
   const handleSave = async () => {
-    const ok = await saveChanges();
-    if (ok) {
+    const saveError = await saveChanges();
+    if (!saveError) {
+      showToast({
+        title: 'Profile updated',
+        message: 'Your personal information has been saved.',
+        variant: 'success',
+      });
       navigation.goBack();
       return;
     }
-    if (error) {
-      Alert.alert('Unable to save', error);
-    }
+    showToast({
+      title: 'Unable to save',
+      message: saveError,
+      variant: 'error',
+    });
   };
 
   if (isLoading) {
@@ -78,35 +125,42 @@ export function PersonalInformationScreen() {
           ]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          refreshControl={
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
         >
           <View style={styles.avatarSection}>
-            <View style={styles.avatarWrap}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+              disabled={isUploadingAvatar}
+              onPress={() => {
+                void handleAvatarPress();
+              }}
+              style={styles.avatarPressable}
+            >
               <Image
                 source={
-                  form.avatarUri
-                    ? { uri: form.avatarUri }
-                    : form.avatarSource ?? images.onboardingHero2
+                  form.avatarUri ? { uri: form.avatarUri } : images.profile
                 }
                 style={styles.avatar}
                 resizeMode="cover"
+                accessibilityLabel="Profile photo"
               />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Change photo"
-                style={styles.editBadge}
-                onPress={() =>
-                  Alert.alert(
-                    'Photo',
-                    'Profile photo upload will be available in a later update.',
-                  )
-                }
-              >
-                <AppIcon name="pencil" color={colors.textOnPrimary} size={14} />
-              </Pressable>
-            </View>
-            <AppText variant="bodySmall" color={colors.textTertiary}>
-              Photo upload coming soon
-            </AppText>
+              {isUploadingAvatar ? (
+                <View style={styles.avatarOverlay}>
+                  <ActivityIndicator color={colors.textOnPrimary} />
+                </View>
+              ) : (
+                <View style={styles.avatarEditBadge}>
+                  <AppIcon
+                    name="pencil"
+                    color={colors.textOnPrimary}
+                    size={16}
+                  />
+                </View>
+              )}
+            </Pressable>
           </View>
 
           <View style={[styles.formCard, shadows.small]}>
@@ -120,7 +174,11 @@ export function PersonalInformationScreen() {
               label="Date of Birth"
               icon="calendar"
               value={form.dateOfBirth}
-              onChangeText={value => updateField('dateOfBirth', value)}
+              onChangeText={value =>
+                updateField('dateOfBirth', formatDateOfBirthInput(value))
+              }
+              keyboardType="number-pad"
+              maxLength={10}
               placeholder="YYYY-MM-DD"
             />
             <ProfileFormField
@@ -185,11 +243,9 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     alignItems: 'center',
-    gap: spacing.sm,
   },
-  avatarWrap: {
-    width: 112,
-    height: 112,
+  avatarPressable: {
+    position: 'relative',
   },
   avatar: {
     width: 112,
@@ -199,14 +255,27 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
     backgroundColor: colors.surfaceMuted,
   },
-  editBadge: {
+  avatarOverlay: {
     position: 'absolute',
-    right: 4,
-    bottom: 4,
-    width: 32,
-    height: 32,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: radius.round,
+    backgroundColor: colors.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarEditBadge: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 34,
+    height: 34,
     borderRadius: radius.round,
     backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

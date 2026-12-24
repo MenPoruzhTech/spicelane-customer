@@ -23,3 +23,36 @@ export function formatTime(
     ...options,
   }).format(value);
 }
+
+function toValidDate(value?: string | null): Date | null {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Offer validity window for UI. Undefined when neither date exists. */
+export function formatOfferDateRange(
+  startAt?: string | null,
+  endAt?: string | null,
+): string | undefined {
+  const start = toValidDate(startAt);
+  const end = toValidDate(endAt);
+  if (!start && !end) {
+    return undefined;
+  }
+
+  const short: Intl.DateTimeFormatOptions = {
+    day: '2-digit',
+    month: 'short',
+  };
+
+  if (start && end) {
+    return `${formatDate(start, short)} – ${formatDate(end, short)}`;
+  }
+  if (start) {
+    return `From ${formatDate(start, short)}`;
+  }
+  return `Until ${formatDate(end!, short)}`;
+}

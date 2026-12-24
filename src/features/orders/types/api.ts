@@ -33,6 +33,10 @@ export interface ApiOrderRestaurant {
   id: string;
   name: string;
   logoUrl?: string | null;
+  address?: string | null;
+  city?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }
 
 export interface ApiOrderAddress {
@@ -55,16 +59,43 @@ export interface ApiOrderStatusHistory {
   createdAt: string;
 }
 
+export type ApiPaymentStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'PAID'
+  | 'FAILED'
+  | 'REFUNDED'
+  | 'PARTIALLY_REFUNDED'
+  | string;
+
 export interface ApiOrderListItem {
   id: string;
   orderNumber: string;
   status: ApiOrderStatus;
+  paymentMethod?: string | null;
+  paymentStatus?: ApiPaymentStatus | null;
   totalAmount: number | string;
   placedAt?: string | null;
   deliveredAt?: string | null;
   createdAt: string;
   restaurant?: ApiOrderRestaurant | null;
   items?: ApiOrderItem[];
+}
+
+export interface ApiOrderReview {
+  id: string;
+  foodRating: number;
+  deliveryRating: number;
+  comment?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ApiOrderPayment {
+  id?: string;
+  status?: ApiPaymentStatus | null;
+  amount?: number | string | null;
+  method?: string | null;
 }
 
 export interface ApiOrderDetail extends ApiOrderListItem {
@@ -76,6 +107,10 @@ export interface ApiOrderDetail extends ApiOrderListItem {
   statusHistory?: ApiOrderStatusHistory[];
   address?: ApiOrderAddress | null;
   tip?: number;
+  reviews?: ApiOrderReview[];
+  payment?: ApiOrderPayment | null;
+  customerCancelReason?: string | null;
+  cancelledAt?: string | null;
 }
 
 export interface ApiOrderTimelinePayload {

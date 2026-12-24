@@ -30,24 +30,30 @@ type GeolocationErrorLike = {
   message?: string;
 };
 
+type ReadOptions = {
+  enableHighAccuracy: boolean;
+  timeout: number;
+  maximumAge: number;
+};
+
+/** POSITION_UNAVAILABLE (2) is often a transient GPS miss — not always "GPS off". */
 function isServicesDisabledError(error: GeolocationErrorLike | undefined): boolean {
   if (!error) {
     return false;
-  }
-  // 1 = PERMISSION_DENIED, 2 = POSITION_UNAVAILABLE, 3 = TIMEOUT
-  if (error.code === 2) {
-    return true;
   }
   const message = (error.message ?? '').toLowerCase();
   return (
     message.includes('no location provider') ||
     message.includes('location services') ||
-    message.includes('location provider') ||
-    message.includes('disabled')
+    message.includes('location provider is disabled') ||
+    message.includes('location providers are disabled') ||
+    message.includes('location disabled') ||
+    (error.code === 2 &&
+      (message.includes('disabled') || message.includes('provider')))
   );
 }
 
-function readPosition(): Promise<LocationResult> {
+function readPosition(options: ReadOptions): Promise<LocationResult> {
   return new Promise(resolve => {
     Geolocation.getCurrentPosition(
       position => {
@@ -66,12 +72,38 @@ function readPosition(): Promise<LocationResult> {
         }
         resolve({ success: false, reason: 'unavailable' });
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 10_000,
-      },
+      options,
     );
+  });
+}
+
+/**
+ * High-accuracy first, then network/coarse GPS, then any recent cached fix.
+ * Cuts intermittent "Unable to read location" indoors / cold-start.
+ */
+async function readPositionWithFallback(): Promise<LocationResult> {
+  const precise = await readPosition({
+    enableHighAccuracy: true,
+    timeout: 12_000,
+    maximumAge: 20_000,
+  });
+  if (precise.success || precise.reason === 'services_disabled') {
+    return precise;
+  }
+
+  const coarse = await readPosition({
+    enableHighAccuracy: false,
+    timeout: 20_000,
+    maximumAge: 60_000,
+  });
+  if (coarse.success || coarse.reason === 'services_disabled') {
+    return coarse;
+  }
+
+  return readPosition({
+    enableHighAccuracy: false,
+    timeout: 8_000,
+    maximumAge: 5 * 60_000,
   });
 }
 
@@ -106,7 +138,7 @@ async function ensureReadyThenRead(options: {
     }
   }
 
-  const first = await readPosition();
+  const first = await readPositionWithFallback();
   if (first.success) {
     return first;
   }
@@ -116,7 +148,7 @@ async function ensureReadyThenRead(options: {
     if (!enabled) {
       return { success: false, reason: 'services_disabled' };
     }
-    return readPosition();
+    return readPositionWithFallback();
   }
 
   return first;
@@ -141,16 +173,4 @@ export async function getCoordinatesIfPermitted(): Promise<LocationResult> {
   });
 }
 
-/** Rough distance in meters (enough for “same place” dedupe). */
-export function distanceMeters(a: Coordinates, b: Coordinates): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const earth = 6371000;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLng = toRad(b.longitude - a.longitude);
-  const lat1 = toRad(a.latitude);
-  const lat2 = toRad(b.latitude);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * earth * Math.asin(Math.sqrt(h));
-}
+export { distanceMeters, distanceKm } from './distance';

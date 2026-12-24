@@ -7,11 +7,12 @@ import {
 } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { AppIcon } from '@/components/icons';
 import { DietaryIndicator } from '@/features/home/components/DietaryIndicator';
+import { OutOfStockOverlay } from '@/features/home/components/OutOfStockOverlay';
 import { getDietaryLabel } from '@/features/home/utils/dietary';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import type { DishSummary } from '@/features/catalog/types/dish';
 
 interface SearchResultCardProps {
@@ -25,18 +26,24 @@ export function SearchResultCard({
   onPress,
   onAddPress,
 }: SearchResultCardProps) {
+  const isOutOfStock = dish.available === false;
+
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress(dish)}
       style={[styles.card, shadows.small]}
     >
-      <Image
-        source={dish.image}
-        style={styles.image}
-        resizeMode="cover"
-        accessibilityIgnoresInvertColors
-      />
+      <View style={styles.imageWrap}>
+        <Image
+          source={dish.image}
+          style={[styles.image, isOutOfStock && styles.imageUnavailable]}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
+        {isOutOfStock ? <OutOfStockOverlay /> : null}
+      </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <DietaryIndicator diet={dish.diet} />
@@ -67,18 +74,24 @@ export function SearchResultCard({
                 />
                 <AppText variant="labelSmall" color={colors.textSecondary}>
                   {dish.rating.toFixed(1)}
+                  {dish.reviewCount != null && dish.reviewCount > 0
+                    ? ` (${dish.reviewCount})`
+                    : ''}
                 </AppText>
               </View>
             ) : null}
-            <AppText variant="headingSmall" color={colors.primary}>
-              {formatCurrency(dish.price)}
-            </AppText>
+            <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
           </View>
           <AppButton
             title="Add"
             size="sm"
+            disabled={isOutOfStock}
             onPress={() => onAddPress(dish)}
-            accessibilityLabel={`Add ${dish.name}, ${getDietaryLabel(dish.diet)}`}
+            accessibilityLabel={
+              isOutOfStock
+                ? `${dish.name} is out of stock`
+                : `Add ${dish.name}, ${getDietaryLabel(dish.diet)}`
+            }
           />
         </View>
       </View>
@@ -95,10 +108,18 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  image: {
+  imageWrap: {
     width: dimensions.foodCardImageSize,
     height: dimensions.foodCardImageSize,
     backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  imageUnavailable: {
+    opacity: 0.55,
   },
   body: {
     flex: 1,

@@ -41,6 +41,30 @@ describe('parseServerEnvelope', () => {
       expect(result.error.code).toBe('UNAUTHORIZED');
     }
   });
+
+  it('maps OUTSIDE_DELIVERY_RADIUS with distanceKm and maxDeliveryDistanceKm details', () => {
+    const result = parseServerEnvelope(
+      {
+        success: false,
+        error: {
+          code: 'OUTSIDE_DELIVERY_RADIUS',
+          message:
+            'Sorry for the inconvenience. Your location is not within the delivery radius (50 km). Please choose an address within the radius or contact admin.',
+          details: { distanceKm: 200, maxDeliveryDistanceKm: 50 },
+        },
+      },
+      400,
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe('VALIDATION_ERROR');
+      expect(result.error.message).toContain('delivery radius (50 km)');
+      expect(result.error.details?.serverCode).toBe('OUTSIDE_DELIVERY_RADIUS');
+      expect(result.error.details?.distanceKm).toBe(200);
+      expect(result.error.details?.maxDeliveryDistanceKm).toBe(50);
+    }
+  });
 });
 
 describe('toUserFacingMessage', () => {
@@ -53,6 +77,14 @@ describe('toUserFacingMessage', () => {
   it('uses OTP_EXPIRED copy', () => {
     expect(toUserFacingMessage('OTP_EXPIRED')).toBe(
       'That code has expired. Request a new one.',
+    );
+  });
+
+  it('preserves friendly radius server message for OUTSIDE_DELIVERY_RADIUS', () => {
+    const serverMsg =
+      'Sorry for the inconvenience. Your location is not within the delivery radius (50 km). Please choose an address within the radius or contact admin.';
+    expect(toUserFacingMessage('OUTSIDE_DELIVERY_RADIUS', serverMsg)).toBe(
+      serverMsg,
     );
   });
 });

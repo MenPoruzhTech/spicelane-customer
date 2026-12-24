@@ -36,7 +36,7 @@ export function BrandHeader({
           source={
             avatarUri
               ? { uri: avatarUri }
-              : avatarSource ?? images.onboardingHero2
+              : avatarSource ?? images.profile
           }
           style={styles.avatar}
           resizeMode="cover"

@@ -1,20 +1,25 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandHeader } from '@/components/layout/BrandHeader';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { AppVersionText } from '@/components/common/AppVersionText';
+import { AppRefreshControl } from '@/components/feedback/AppRefreshControl';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { useTabStaleRefresh } from '@/hooks/useTabStaleRefresh';
 import { useAuthSession } from '@/features/auth/context/AuthSessionContext';
-import { useMainTabsNavigation } from '@/app/navigation/MainTabsNavigationContext';
+import { useMainTabsActions } from '@/app/navigation/MainTabsNavigationContext';
+import { images } from '@/assets';
 import { PROFILE_MENU_ITEMS } from '../constants/mockProfile';
 import { ProfileMenuList } from '../components/ProfileMenuList';
 import { ProfileUserCard } from '../components/ProfileUserCard';
 import { useProfile } from '../hooks/useProfile';
 import type { ProfileMenuItem } from '../types/profile';
 import type { AppStackParamList } from '@/types';
+import { appConfig } from '@/config';
 import { colors, radius, shadows, spacing } from '@/design-system';
 
 export function ProfileScreen() {
@@ -22,14 +27,23 @@ export function ProfileScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { signOut } = useAuthSession();
-  const { openOrders } = useMainTabsNavigation();
+  const { openOrders } = useMainTabsActions();
   const { profile, refresh } = useProfile();
-
-  useFocusEffect(
-    React.useCallback(() => {
-      void refresh();
-    }, [refresh]),
+  const { refreshing, onRefresh } = usePullToRefresh(
+    useCallback(() => refresh({ silent: true }), [refresh]),
   );
+
+  const menuItems = PROFILE_MENU_ITEMS.filter(item => {
+    if (item.id === 'favourites') {
+      return appConfig.featureFlags.ENABLE_FAVOURITES;
+    }
+    if (item.id === 'offers') {
+      return appConfig.featureFlags.ENABLE_OFFERS;
+    }
+    return true;
+  });
+
+  useTabStaleRefresh('Profile', refresh);
 
   const handleMenuPress = (item: ProfileMenuItem) => {
     switch (item.id) {
@@ -55,8 +69,9 @@ export function ProfileScreen() {
     <View style={[styles.screen, { paddingTop: insets.top + spacing.sm }]}>
       <View style={styles.header}>
         <BrandHeader
-          avatarSource={profile?.avatarSource}
-          avatarUri={profile?.avatarUri}
+          avatarSource={
+            profile?.avatarUri ? { uri: profile.avatarUri } : images.profile
+          }
           onAvatarPress={() => navigation.navigate('PersonalInformation')}
         />
       </View>
@@ -64,6 +79,9 @@ export function ProfileScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
         {profile ? (
           <ProfileUserCard
@@ -72,10 +90,7 @@ export function ProfileScreen() {
           />
         ) : null}
 
-        <ProfileMenuList
-          items={PROFILE_MENU_ITEMS}
-          onItemPress={handleMenuPress}
-        />
+        <ProfileMenuList items={menuItems} onItemPress={handleMenuPress} />
 
         <Pressable
           accessibilityRole="button"

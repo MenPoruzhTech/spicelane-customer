@@ -58,6 +58,16 @@ export function OfferBanner({ offer, onPress }: OfferBannerProps) {
         >
           {offer.headline}
         </AppText>
+        {offer.dateRangeLabel ? (
+          <AppText
+            variant="labelSmall"
+            color={colors.textOnPrimary}
+            style={styles.dateRange}
+            numberOfLines={1}
+          >
+            {offer.dateRangeLabel}
+          </AppText>
+        ) : null}
         <AppButton
           title={offer.ctaLabel}
           variant="onPrimary"
@@ -79,9 +89,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   image: {
-    ...StyleSheet.absoluteFill,
-    width: '100%',
-    height: '100%',
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    // Wide enough to sit under the red fade — no hard left/right seam.
+    width: '78%',
   },
   gradient: {
     ...StyleSheet.absoluteFill,
@@ -106,6 +119,9 @@ const styles = StyleSheet.create({
   headline: {
     opacity: 0.95,
     lineHeight: 18,
+  },
+  dateRange: {
+    opacity: 0.9,
   },
   cta: {
     alignSelf: 'flex-start',

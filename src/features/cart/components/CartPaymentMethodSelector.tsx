@@ -10,43 +10,61 @@ import {
 interface CartPaymentMethodSelectorProps {
   selectedMethodId: PaymentMethodId;
   enabledMethodIds?: PaymentMethodId[];
+  /** Server reasons for disabled methods (e.g. first-order COD block). */
+  methodReasons?: Partial<Record<PaymentMethodId, string>>;
   onSelect: (methodId: PaymentMethodId) => void;
 }
 
 export function CartPaymentMethodSelector({
   selectedMethodId,
   enabledMethodIds,
+  methodReasons,
   onSelect,
 }: CartPaymentMethodSelectorProps) {
-  const methods = PAYMENT_METHODS.filter(
-    method => !enabledMethodIds || enabledMethodIds.includes(method.id),
-  );
-
   return (
     <View style={styles.container}>
       <AppText variant="headingSmall" color={colors.textPrimary}>
         Payment Method
       </AppText>
-      {methods.map(method => {
+      {PAYMENT_METHODS.map(method => {
+        const isEnabled =
+          !enabledMethodIds || enabledMethodIds.includes(method.id);
         const isSelected = method.id === selectedMethodId;
+        const reason = methodReasons?.[method.id];
 
         return (
           <Pressable
             key={method.id}
             accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected }}
+            accessibilityState={{ selected: isSelected, disabled: !isEnabled }}
             onPress={() => onSelect(method.id)}
-            style={[styles.option, isSelected && styles.optionSelected]}
+            style={[
+              styles.option,
+              isSelected && styles.optionSelected,
+              !isEnabled && styles.optionDisabled,
+            ]}
           >
-            <View style={[styles.radio, isSelected && styles.radioSelected]}>
+            <View
+              style={[
+                styles.radio,
+                isSelected && styles.radioSelected,
+                !isEnabled && styles.radioDisabled,
+              ]}
+            >
               {isSelected ? <View style={styles.radioDot} /> : null}
             </View>
             <View style={styles.copy}>
-              <AppText variant="labelLarge" color={colors.textPrimary}>
+              <AppText
+                variant="labelLarge"
+                color={isEnabled ? colors.textPrimary : colors.textTertiary}
+              >
                 {method.label}
               </AppText>
-              <AppText variant="bodySmall" color={colors.textSecondary}>
-                {method.description}
+              <AppText
+                variant="bodySmall"
+                color={isEnabled ? colors.textSecondary : colors.textTertiary}
+              >
+                {!isEnabled && reason ? reason : method.description}
               </AppText>
             </View>
           </Pressable>
@@ -74,6 +92,9 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: colors.surfaceMuted,
   },
+  optionDisabled: {
+    opacity: 0.85,
+  },
   radio: {
     width: spacing.lg,
     height: spacing.lg,
@@ -85,6 +106,9 @@ const styles = StyleSheet.create({
   },
   radioSelected: {
     borderColor: colors.primary,
+  },
+  radioDisabled: {
+    borderColor: colors.border,
   },
   radioDot: {
     width: spacing.sm,

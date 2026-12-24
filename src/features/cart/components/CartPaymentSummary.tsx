@@ -8,9 +8,34 @@ import type { CartCheckoutSummary } from '../types/cart';
 
 interface CartPaymentSummaryProps {
   summary: CartCheckoutSummary;
+  isUnserviceable?: boolean;
 }
 
-export function CartPaymentSummary({ summary }: CartPaymentSummaryProps) {
+function formatDistanceKm(km: number): string {
+  const rounded = Math.round(km * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded} km` : `${rounded.toFixed(1)} km`;
+}
+
+export function CartPaymentSummary({
+  summary,
+  isUnserviceable,
+}: CartPaymentSummaryProps) {
+  const unserviceable = isUnserviceable || summary.isServiceable === false;
+  const distanceKm =
+    summary.distanceKm != null && Number.isFinite(summary.distanceKm)
+      ? Number(summary.distanceKm)
+      : null;
+  const deliveryFeeLabel =
+    distanceKm != null
+      ? `Delivery Fee (${formatDistanceKm(distanceKm)})`
+      : 'Delivery Fee';
+  const gstRate =
+    summary.gstRate != null && Number.isFinite(summary.gstRate)
+      ? Number(summary.gstRate)
+      : null;
+  const taxLabel =
+    gstRate != null ? `Tax (${Math.round(gstRate * 10) / 10}%)` : 'Tax';
+
   return (
     <AppCard elevated style={styles.card}>
       <AppText variant="headingSmall" color={colors.textPrimary}>
@@ -24,39 +49,54 @@ export function CartPaymentSummary({ summary }: CartPaymentSummaryProps) {
           {formatCurrency(summary.itemTotal)}
         </AppText>
       </View>
-      {summary.couponDiscount > 0 ? (
+      {summary.discount > 0 ? (
         <View style={styles.row}>
           <AppText variant="bodyMedium" color={colors.textSecondary}>
-            Coupon Discount
+            Discount
           </AppText>
           <AppText variant="bodyMedium" color={colors.secondary}>
-            -{formatCurrency(summary.couponDiscount)}
+            -{formatCurrency(summary.discount)}
           </AppText>
         </View>
       ) : null}
       <View style={styles.row}>
         <AppText variant="bodyMedium" color={colors.textSecondary}>
-          Handling Fee
+          {deliveryFeeLabel}
         </AppText>
-        <AppText variant="bodyMedium" color={colors.textPrimary}>
-          {formatCurrency(summary.handlingFee)}
-        </AppText>
-      </View>
-      <View style={styles.row}>
-        <AppText variant="bodyMedium" color={colors.textSecondary}>
-          Delivery Fee
-        </AppText>
-        <AppText variant="bodyMedium" color={colors.textPrimary}>
-          {formatCurrency(summary.deliveryFee)}
+        <AppText
+          variant="bodyMedium"
+          color={
+            unserviceable
+              ? colors.error
+              : summary.hasDeliveryAddress
+              ? colors.textPrimary
+              : colors.textTertiary
+          }
+        >
+          {unserviceable
+            ? 'Outside delivery radius'
+            : summary.hasDeliveryAddress
+            ? formatCurrency(summary.deliveryFee)
+            : 'Calculated at address'}
         </AppText>
       </View>
       {summary.taxes > 0 ? (
         <View style={styles.row}>
           <AppText variant="bodyMedium" color={colors.textSecondary}>
-            Tax
+            {taxLabel}
           </AppText>
           <AppText variant="bodyMedium" color={colors.textPrimary}>
             {formatCurrency(summary.taxes)}
+          </AppText>
+        </View>
+      ) : null}
+      {summary.tip > 0 ? (
+        <View style={styles.row}>
+          <AppText variant="bodyMedium" color={colors.textSecondary}>
+            Tip
+          </AppText>
+          <AppText variant="bodyMedium" color={colors.textPrimary}>
+            {formatCurrency(summary.tip)}
           </AppText>
         </View>
       ) : null}

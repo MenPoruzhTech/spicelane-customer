@@ -2,9 +2,10 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import { DietaryIndicator } from './DietaryIndicator';
+import { OutOfStockOverlay } from './OutOfStockOverlay';
 import { getDietaryLabel } from '../utils/dietary';
 import type { HomeDish } from '../types/home';
 
@@ -19,18 +20,24 @@ export function BestSellerCard({
   onPress,
   onAddPress,
 }: BestSellerCardProps) {
+  const isOutOfStock = dish.available === false;
+
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress?.(dish)}
       style={[styles.card, shadows.small]}
     >
-      <Image
-        source={dish.image}
-        style={styles.image}
-        resizeMode="cover"
-        accessibilityIgnoresInvertColors
-      />
+      <View style={styles.imageWrap}>
+        <Image
+          source={dish.image}
+          style={[styles.image, isOutOfStock && styles.imageUnavailable]}
+          resizeMode="cover"
+          accessibilityIgnoresInvertColors
+        />
+        {isOutOfStock ? <OutOfStockOverlay /> : null}
+      </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <AppText
@@ -43,15 +50,26 @@ export function BestSellerCard({
           </AppText>
           <DietaryIndicator diet={dish.diet} />
         </View>
-        <AppText variant="headingSmall" color={colors.primary}>
-          {formatCurrency(dish.price)}
-        </AppText>
+        {dish.rating != null ? (
+          <AppText variant="labelSmall" color={colors.textSecondary}>
+            ★ {dish.rating.toFixed(1)}
+            {dish.reviewCount != null && dish.reviewCount > 0
+              ? ` · ${dish.reviewCount}`
+              : ''}
+          </AppText>
+        ) : null}
+        <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
       </View>
       <AppButton
         title="Add"
         size="sm"
+        disabled={isOutOfStock}
         onPress={() => onAddPress?.(dish)}
-        accessibilityLabel={`Add ${dish.name}, ${getDietaryLabel(dish.diet)}`}
+        accessibilityLabel={
+          isOutOfStock
+            ? `${dish.name} is out of stock`
+            : `Add ${dish.name}, ${getDietaryLabel(dish.diet)}`
+        }
       />
     </Pressable>
   );
@@ -68,11 +86,19 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     gap: spacing.md,
   },
-  image: {
+  imageWrap: {
     width: dimensions.cuisineImageSize,
     height: dimensions.cuisineImageSize,
     borderRadius: radius.md,
+    overflow: 'hidden',
     backgroundColor: colors.surfaceMuted,
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  imageUnavailable: {
+    opacity: 0.55,
   },
   body: {
     flex: 1,

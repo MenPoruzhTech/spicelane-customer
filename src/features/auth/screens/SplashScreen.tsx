@@ -36,7 +36,9 @@ export function SplashScreen({ navigation }: Props) {
         if (cancelled) {
           return;
         }
+        console.log('completed', completed);
         navigation.replace(completed ? 'Login' : 'Onboarding');
+
       })();
     }, SPLASH_DURATION_MS);
 

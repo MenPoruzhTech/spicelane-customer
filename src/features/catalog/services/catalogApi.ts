@@ -33,6 +33,7 @@ export async function fetchRestaurantCategories(): Promise<
 
 export async function fetchMenuItems(params?: {
   search?: string;
+  categoryId?: string;
   limit?: number;
   page?: number;
 }): Promise<Result<ApiMenuItem[]>> {
@@ -44,10 +45,30 @@ export async function fetchMenuItems(params?: {
   if (params?.search?.trim()) {
     query.set('search', params.search.trim());
   }
+  if (params?.categoryId?.trim()) {
+    query.set('categoryId', params.categoryId.trim());
+  }
 
-  return apiClient.get<ApiMenuItem[]>(
+  const result = await apiClient.get<unknown>(
     `${BASE}/menu-items?${query.toString()}`,
   );
+  if (!result.success) {
+    return result;
+  }
+  if (Array.isArray(result.data)) {
+    return { success: true, data: result.data as ApiMenuItem[] };
+  }
+  if (
+    result.data &&
+    typeof result.data === 'object' &&
+    Array.isArray((result.data as { items?: unknown }).items)
+  ) {
+    return {
+      success: true,
+      data: (result.data as { items: ApiMenuItem[] }).items,
+    };
+  }
+  return { success: true, data: [] };
 }
 
 export async function fetchMenuItemById(

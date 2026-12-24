@@ -15,6 +15,8 @@ interface CartPaymentFooterProps {
   enabledMethodIds?: PaymentMethodId[];
   totalAmount: number;
   loading?: boolean;
+  disabled?: boolean;
+  disabledMessage?: string;
   onSelectMethod: (methodId: PaymentMethodId) => void;
   onPayPress: () => void;
 }
@@ -24,6 +26,8 @@ export function CartPaymentFooter({
   enabledMethodIds,
   totalAmount,
   loading,
+  disabled,
+  disabledMessage,
   onSelectMethod,
   onPayPress,
 }: CartPaymentFooterProps) {
@@ -64,13 +68,30 @@ export function CartPaymentFooter({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Pay ${formatCurrency(totalAmount)}`}
-          disabled={loading}
+          accessibilityLabel={
+            disabled && disabledMessage
+              ? disabledMessage
+              : `Pay ${formatCurrency(totalAmount)}`
+          }
+          accessibilityState={{ disabled: Boolean(loading || disabled) }}
+          disabled={loading || disabled}
           onPress={onPayPress}
-          style={[styles.payButton, loading && styles.payButtonDisabled]}
+          style={[
+            styles.payButton,
+            (loading || disabled) && styles.payButtonDisabled,
+          ]}
         >
-          <AppText variant="labelLarge" color={colors.textOnSecondary}>
-            {loading ? 'Placing…' : `Pay ${formatCurrency(totalAmount)}`}
+          <AppText
+            variant="labelLarge"
+            color={colors.textOnSecondary}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {loading
+              ? 'Placing…'
+              : disabled && disabledMessage
+              ? disabledMessage
+              : `Pay ${formatCurrency(totalAmount)}`}
           </AppText>
         </Pressable>
       </View>
@@ -151,6 +172,8 @@ const styles = StyleSheet.create({
   },
   payButton: {
     minWidth: 132,
+    maxWidth: '58%',
+    flexShrink: 1,
     minHeight: dimensions.buttonHeight,
     borderRadius: radius.pill,
     backgroundColor: colors.secondary,

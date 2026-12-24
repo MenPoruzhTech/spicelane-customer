@@ -1,94 +1,149 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ApiError } from '@/types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import {
   getUserProfile,
   updateUserProfile,
 } from '../services/profileService';
+import {
+  pickProfileImage,
+  uploadCustomerProfileImage,
+} from '../services/profileImageService';
 import type { UserProfile } from '../types/profile';
 
+const EMPTY_PROFILE: UserProfile = {
+  fullName: '',
+  email: '',
+  phoneNumber: '',
+  dateOfBirth: '',
+  place: '',
+};
+
 export function useProfile() {
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'error' | 'success'>(
-    'idle',
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: queryKeys.profile.me,
+    queryFn: async () => unwrapResult(await getUserProfile()),
+  });
+
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      await queryClient.refetchQueries({ queryKey: queryKeys.profile.me });
+    },
+    [queryClient],
   );
-  const [error, setError] = useState<ApiError | null>(null);
 
-  const refresh = useCallback(async () => {
-    setStatus('loading');
-    setError(null);
-    const result = await getUserProfile();
-    if (!result.success) {
-      setStatus('error');
-      setError(result.error);
-      return;
-    }
-    setProfile(result.data);
-    setStatus('success');
-  }, []);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  return { profile, status, error, refresh };
+  return {
+    profile: query.data ?? null,
+    status: query.isPending
+      ? ('loading' as const)
+      : query.error
+        ? ('error' as const)
+        : query.data
+          ? ('success' as const)
+          : ('idle' as const),
+    error: query.error ? toApiError(query.error) : null,
+    refresh,
+  };
 }
 
 export function usePersonalInfoForm() {
-  const [form, setForm] = useState<UserProfile>({
-    fullName: '',
-    email: '',
-    phoneNumber: '',
-    dateOfBirth: '',
-    place: '',
-  });
-  const [isSaving, setIsSaving] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<UserProfile>(EMPTY_PROFILE);
+  const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
+  const query = useQuery({
+    queryKey: queryKeys.profile.me,
+    queryFn: async () => unwrapResult(await getUserProfile()),
+  });
+
+  // Hydrate once from server; never clobber in-progress edits on background refetch.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await getUserProfile();
-      if (cancelled) {
-        return;
+    if (query.data && !dirty) {
+      setForm(query.data);
+      setError(null);
+    } else if (query.error && !dirty) {
+      setError(toApiError(query.error).message);
+    }
+  }, [query.data, query.error, dirty]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (payload: UserProfile) =>
+      unwrapResult(await updateUserProfile(payload)),
+    onSuccess: data => {
+      queryClient.setQueryData(queryKeys.profile.me, data);
+    },
+  });
+
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      setError(null);
+      setDirty(false);
+      try {
+        const result = await queryClient.fetchQuery({
+          queryKey: queryKeys.profile.me,
+          queryFn: async () => unwrapResult(await getUserProfile()),
+        });
+        setForm(result);
+      } catch (err) {
+        setError(toApiError(err).message);
       }
-      setIsLoading(false);
-      if (result.success) {
-        setForm(result.data);
-      } else {
-        setError(result.error.message);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    },
+    [queryClient],
+  );
 
   const updateField = useCallback(
     <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
       setForm(current => ({ ...current, [key]: value }));
+      setDirty(true);
       setSaved(false);
       setError(null);
     },
     [],
   );
 
-  const saveChanges = useCallback(async () => {
-    setIsSaving(true);
+  /** null = success; string = user-facing error */
+  const saveChanges = useCallback(async (): Promise<string | null> => {
     setError(null);
-    const result = await updateUserProfile(form);
-    setIsSaving(false);
+    try {
+      const data = await saveMutation.mutateAsync(form);
+      setForm(data);
+      setDirty(false);
+      setSaved(true);
+      return null;
+    } catch (err) {
+      const message = toApiError(err).message;
+      setError(message);
+      return message;
+    }
+  }, [form, saveMutation]);
 
+  const uploadAvatar = useCallback(async (): Promise<{
+    cancelled?: boolean;
+    error?: string;
+  }> => {
+    const file = await pickProfileImage();
+    if (!file) {
+      return { cancelled: true };
+    }
+    setIsUploadingAvatar(true);
+    setError(null);
+    const result = await uploadCustomerProfileImage(file);
+    setIsUploadingAvatar(false);
     if (!result.success) {
       setError(result.error.message);
-      return false;
+      return { error: result.error.message };
     }
-
-    setForm(result.data);
-    setSaved(true);
-    return true;
-  }, [form]);
+    queryClient.setQueryData(queryKeys.profile.me, result.data);
+    setForm(current => ({
+      ...current,
+      avatarUri: result.data.avatarUri,
+    }));
+    return {};
+  }, [queryClient]);
 
   const isValid = useMemo(
     () => form.fullName.trim().length > 0 && form.email.trim().length > 0,
@@ -97,12 +152,15 @@ export function usePersonalInfoForm() {
 
   return {
     form,
-    isSaving,
-    isLoading,
+    isSaving: saveMutation.isPending,
+    isUploadingAvatar,
+    isLoading: query.isPending && !query.data,
     saved,
     isValid,
     error,
     updateField,
     saveChanges,
+    uploadAvatar,
+    refresh,
   };
 }

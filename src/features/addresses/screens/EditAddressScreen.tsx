@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
+import { Crosshair } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
@@ -13,11 +16,12 @@ import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
 import { EmptyState } from '@/components/feedback/EmptyState';
-import { getCurrentCoordinates } from '@/services/location/locationService';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
+import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
+import { resolveAddressCoordinates } from '../services/resolveAddressCoordinates';
 import type { AddressLabel } from '../types/address';
 import type { AppStackParamList } from '@/types';
-import { colors, spacing } from '@/design-system';
+import { colors, radius, spacing } from '@/design-system';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'EditAddress'>;
 
@@ -41,8 +45,25 @@ export function EditAddressScreen({ navigation, route }: Props) {
   const [city, setCity] = useState(existing?.city ?? '');
   const [state, setState] = useState(existing?.state ?? '');
   const [postalCode, setPostalCode] = useState(existing?.postalCode ?? '');
+  const [coords, setCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(() => {
+    if (
+      existing &&
+      typeof existing.latitude === 'number' &&
+      typeof existing.longitude === 'number' &&
+      Number.isFinite(existing.latitude) &&
+      Number.isFinite(existing.longitude)
+    ) {
+      return { latitude: existing.latitude, longitude: existing.longitude };
+    }
+    return null;
+  });
+  const [pinUpdated, setPinUpdated] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [detecting, setDetecting] = useState(false);
 
   if (!existing) {
     return (
@@ -61,6 +82,33 @@ export function EditAddressScreen({ navigation, route }: Props) {
     );
   }
 
+  const handleUpdateMapPin = async () => {
+    if (detecting) {
+      return;
+    }
+    setDetecting(true);
+    setError('');
+    const result = await captureCurrentLocationAddress({
+      requestPermission: true,
+    });
+    setDetecting(false);
+
+    if (!result.success) {
+      showToast({
+        title: 'Current location',
+        message: result.error.message,
+        variant: 'error',
+      });
+      return;
+    }
+
+    setCoords({
+      latitude: result.data.latitude,
+      longitude: result.data.longitude,
+    });
+    setPinUpdated(true);
+  };
+
   const handleSave = async () => {
     if (!addressLine1.trim()) {
       setError('Enter address line 1');
@@ -71,37 +119,37 @@ export function EditAddressScreen({ navigation, route }: Props) {
       return;
     }
 
+    const latitude = coords?.latitude;
+    const longitude = coords?.longitude;
+
     setSaving(true);
     setError('');
 
-    let latitude = existing.latitude;
-    let longitude = existing.longitude;
-    const location = await getCurrentCoordinates();
-    if (location.success) {
-      latitude = location.coords.latitude;
-      longitude = location.coords.longitude;
-    }
-
-    if (
-      typeof latitude !== 'number' ||
-      typeof longitude !== 'number' ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      setSaving(false);
-      setError('Location coordinates are required to update this address.');
-      return;
-    }
-
-    const saved = await editAddress(existing.id, {
-      label,
+    const fields = {
       addressLine1: addressLine1.trim(),
       addressLine2: addressLine2.trim() || undefined,
       city: city.trim(),
       state: state.trim(),
       postalCode: postalCode.trim(),
+    };
+
+    // Keep stored / refreshed GPS pin; otherwise forward-geocode typed fields.
+    const resolved = await resolveAddressCoordinates({
+      fields,
       latitude,
       longitude,
+    });
+    if (!resolved.success) {
+      setSaving(false);
+      setError(resolved.error.message);
+      return;
+    }
+
+    const saved = await editAddress(existing.id, {
+      label,
+      ...fields,
+      latitude: resolved.data.latitude,
+      longitude: resolved.data.longitude,
       isDefault: existing.isDefault,
     });
     setSaving(false);
@@ -133,6 +181,29 @@ export function EditAddressScreen({ navigation, route }: Props) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          <Pressable
+            accessibilityRole="button"
+            disabled={detecting}
+            onPress={() => {
+              void handleUpdateMapPin();
+            }}
+            style={[styles.currentLocation, detecting && styles.buttonDisabled]}
+          >
+            <Crosshair color={colors.primary} size={18} strokeWidth={2.5} />
+            <AppText variant="labelLarge" color={colors.primary}>
+              {detecting
+                ? 'Detecting location…'
+                : 'Update map pin to current location'}
+            </AppText>
+          </Pressable>
+          <AppText variant="caption" color={colors.textTertiary}>
+            {pinUpdated
+              ? 'Map pin updated to your current location.'
+              : coords
+                ? 'Text edits keep the existing map pin. Tap above only to move the pin.'
+                : 'No map pin yet. We will pin from the address text on save, or tap above to use GPS.'}
+          </AppText>
+
           <AppText variant="labelMedium" color={colors.textSecondary}>
             Label
           </AppText>
@@ -220,5 +291,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+  },
+  currentLocation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: 52,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderStyle: 'dashed',
+    backgroundColor: colors.surface,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
 });

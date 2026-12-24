@@ -1,5 +1,11 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { colors, radius, shadows, spacing } from '@/design-system';
@@ -10,13 +16,22 @@ interface PastOrderCardProps {
   order: PastOrderSummary;
   onViewDetails?: () => void;
   onReorder?: () => void;
+  onRateOrder?: () => void;
+  viewingDetails?: boolean;
+  reordering?: boolean;
+  rating?: boolean;
 }
 
 export function PastOrderCard({
   order,
   onViewDetails,
   onReorder,
+  onRateOrder,
+  viewingDetails = false,
+  reordering = false,
+  rating = false,
 }: PastOrderCardProps) {
+  const busy = viewingDetails || reordering || rating;
   const itemLabel =
     order.extraItemCount > 0
       ? `${order.primaryItemName} + ${order.extraItemCount} Item${
@@ -55,24 +70,62 @@ export function PastOrderCard({
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
+          disabled={busy}
           onPress={onViewDetails}
-          style={styles.outlineButton}
+          style={[
+            styles.outlineButton,
+            !order.canReorder && styles.fullButton,
+            busy && styles.btnDisabled,
+          ]}
         >
-          <AppText variant="labelLarge" color={colors.primary}>
-            View Details
-          </AppText>
+          {viewingDetails ? (
+            <ActivityIndicator color={colors.primary} size="small" />
+          ) : (
+            <AppText variant="labelLarge" color={colors.primary}>
+              View Details
+            </AppText>
+          )}
         </Pressable>
+        {order.canReorder && onReorder ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={onReorder}
+            style={[styles.reorderButton, busy && styles.btnDisabled]}
+          >
+            {reordering ? (
+              <ActivityIndicator color={colors.primary} size="small" />
+            ) : (
+              <>
+                <AppIcon name="refresh" color={colors.primary} size={16} />
+                <AppText variant="labelLarge" color={colors.primary}>
+                  Reorder
+                </AppText>
+              </>
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+      {order.canReview && onRateOrder ? (
         <Pressable
           accessibilityRole="button"
-          onPress={onReorder}
-          style={styles.reorderButton}
+          accessibilityLabel="Rate order"
+          disabled={busy}
+          onPress={onRateOrder}
+          style={[styles.rateButton, busy && styles.btnDisabled]}
         >
-          <AppIcon name="refresh" color={colors.primary} size={16} />
-          <AppText variant="labelLarge" color={colors.primary}>
-            Reorder
-          </AppText>
+          {rating ? (
+            <ActivityIndicator color={colors.warning} size="small" />
+          ) : (
+            <>
+              <AppIcon name="star" color={colors.warning} size={16} />
+              <AppText variant="labelLarge" color={colors.textPrimary}>
+                Rate order
+              </AppText>
+            </>
+          )}
         </Pressable>
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -132,6 +185,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fullButton: {
+    flex: 1,
+  },
   reorderButton: {
     flex: 1,
     minHeight: 44,
@@ -141,5 +197,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
+  },
+  rateButton: {
+    minHeight: 44,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceMuted,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  btnDisabled: {
+    opacity: 0.65,
   },
 });

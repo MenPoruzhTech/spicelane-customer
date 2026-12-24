@@ -1,90 +1,142 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
-import type { ApiError } from '@/types';
+import { useCallback } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys, toApiError, unwrapResult } from '@/services/query';
 import { useCart } from '@/features/cart/context/CartContext';
 import { cancelOrder, reorderOrder } from '../services/ordersApi';
 import { fetchOrdersOverview } from '../services/orderHistoryService';
+import { formatCancelOutcomeMessage } from '../utils/cancelOutcome';
 import type { OrdersOverview } from '../types/orderHistory';
 
 type Status = 'idle' | 'loading' | 'success' | 'empty' | 'error';
 
+function overviewStatus(overview: OrdersOverview | undefined): Status {
+  if (!overview) {
+    return 'loading';
+  }
+  const empty =
+    overview.currentOrders.length === 0 &&
+    overview.previousOrders.length === 0;
+  return empty ? 'empty' : 'success';
+}
+
 export function useOrdersOverview() {
+  const queryClient = useQueryClient();
   const { applyServerCart, refresh: refreshCart } = useCart();
-  const [overview, setOverview] = useState<OrdersOverview | null>(null);
-  const [status, setStatus] = useState<Status>('loading');
-  const [error, setError] = useState<ApiError | null>(null);
-  const [isMutating, setIsMutating] = useState(false);
 
-  const refresh = useCallback(async (options?: { silent?: boolean }) => {
-    setError(null);
-    if (!options?.silent) {
-      setStatus('loading');
-    }
+  const query = useQuery({
+    queryKey: queryKeys.orders.overview,
+    queryFn: async () => unwrapResult(await fetchOrdersOverview()),
+  });
 
-    const result = await fetchOrdersOverview();
-    if (!result.success) {
-      setStatus('error');
-      setError(result.error);
-      return;
-    }
+  const overview = query.data ?? null;
+  const error = query.error ? toApiError(query.error) : null;
 
-    setOverview(result.data);
-    const empty =
-      !result.data.currentOrder && result.data.previousOrders.length === 0;
-    setStatus(empty ? 'empty' : 'success');
-  }, []);
+  let status: Status;
+  if (query.isPending && !overview) {
+    status = 'loading';
+  } else if (error && !overview) {
+    status = 'error';
+  } else {
+    status = overviewStatus(overview ?? undefined);
+  }
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const refresh = useCallback(
+    async (_options?: { silent?: boolean }) => {
+      await queryClient.refetchQueries({ queryKey: queryKeys.orders.overview });
+    },
+    [queryClient],
+  );
 
   const retry = useCallback(() => {
     void refresh();
   }, [refresh]);
 
-  const cancelActiveOrder = useCallback(async () => {
-    const order = overview?.currentOrder;
-    if (!order?.canCancel) {
-      Alert.alert('Cannot cancel', 'This order can no longer be cancelled.');
-      return false;
-    }
+  const cancelMutation = useMutation({
+    mutationFn: async (input: { internalId: string; reason: string }) =>
+      unwrapResult(await cancelOrder(input.internalId, input.reason)),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+    },
+  });
 
-    setIsMutating(true);
-    const result = await cancelOrder(order.internalId);
-    setIsMutating(false);
+  const reorderMutation = useMutation({
+    mutationFn: async (internalId: string) =>
+      unwrapResult(await reorderOrder(internalId)),
+  });
 
-    if (!result.success) {
-      Alert.alert('Unable to cancel', result.error.message);
-      return false;
-    }
-
-    await refresh({ silent: true });
-    return true;
-  }, [overview?.currentOrder, refresh]);
-
-  const reorderPastOrder = useCallback(
-    async (internalId: string): Promise<boolean> => {
-      setIsMutating(true);
-      const result = await reorderOrder(internalId);
-      setIsMutating(false);
-
-      if (!result.success) {
-        Alert.alert('Unable to reorder', result.error.message);
+  const cancelActiveOrder = useCallback(
+    async (internalId: string, customerCancelReason: string) => {
+      const order =
+        overview?.currentOrders.find(item => item.internalId === internalId) ??
+        null;
+      if (!order?.canCancel) {
+        showToast({
+          title: 'Cannot cancel',
+          message: 'This order can no longer be cancelled.',
+          variant: 'warning',
+        });
         return false;
       }
 
-      applyServerCart(result.data);
-      await refreshCart();
-      return true;
+      const reason = customerCancelReason.trim();
+      if (!reason) {
+        showToast({
+          title: 'Reason required',
+          message: 'Please tell us why you are cancelling.',
+          variant: 'warning',
+        });
+        return false;
+      }
+
+      try {
+        const cancelled = await cancelMutation.mutateAsync({
+          internalId: order.internalId,
+          reason,
+        });
+        showToast({
+          title: 'Order cancelled',
+          message: formatCancelOutcomeMessage(cancelled.cancellation),
+          variant: 'success',
+        });
+        return true;
+      } catch (err) {
+        showToast({
+          title: 'Unable to cancel',
+          message: toApiError(err).message,
+          variant: 'error',
+        });
+        return false;
+      }
     },
-    [applyServerCart, refreshCart],
+    [cancelMutation, overview?.currentOrders],
+  );
+
+  const reorderPastOrder = useCallback(
+    async (internalId: string): Promise<boolean> => {
+      try {
+        const cart = await reorderMutation.mutateAsync(internalId);
+        applyServerCart(cart);
+        await refreshCart();
+        await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+        return true;
+      } catch (err) {
+        showToast({
+          title: 'Unable to reorder',
+          message: toApiError(err).message,
+          variant: 'error',
+        });
+        return false;
+      }
+    },
+    [applyServerCart, queryClient, refreshCart, reorderMutation],
   );
 
   return {
     overview,
     status,
     error,
-    isMutating,
+    isMutating: cancelMutation.isPending || reorderMutation.isPending,
     refresh,
     retry,
     cancelActiveOrder,

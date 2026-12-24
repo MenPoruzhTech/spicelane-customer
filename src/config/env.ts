@@ -6,6 +6,7 @@ import {
   SENTRY_DSN,
   APP_VERSION,
   RESTAURANT_ID,
+  RAZORPAY_KEY_ID,
 } from '@env';
 
 export const rawEnv = {
@@ -16,4 +17,5 @@ export const rawEnv = {
   SENTRY_DSN,
   APP_VERSION,
   RESTAURANT_ID,
+  RAZORPAY_KEY_ID,
 } as const;

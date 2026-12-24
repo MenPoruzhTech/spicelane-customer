@@ -1,5 +1,11 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { AppIcon } from '@/components/icons';
 import { AppText } from '@/components/common/AppText';
 import { colors, radius, shadows, spacing } from '@/design-system';
@@ -8,25 +14,29 @@ import type { ActiveOrderSummary } from '../types/orderHistory';
 interface CurrentOrderCardProps {
   order: ActiveOrderSummary;
   onCancel?: () => void;
+  onPayNow?: () => void;
+  paying?: boolean;
+  cancelling?: boolean;
+  tracking?: boolean;
   onTrack: () => void;
 }
 
 export function CurrentOrderCard({
   order,
   onCancel,
+  onPayNow,
+  paying = false,
+  cancelling = false,
+  tracking = false,
   onTrack,
 }: CurrentOrderCardProps) {
+  const busy = paying || cancelling || tracking;
+
   return (
     <View style={[styles.card, shadows.small]}>
       <View style={styles.topRow}>
         <AppText variant="bodySmall" color={colors.textSecondary}>
           Order {order.orderId}
-        </AppText>
-        <AppText variant="bodySmall" color={colors.textSecondary}>
-          ETA{' '}
-          <AppText variant="labelLarge" color={colors.primary}>
-            {order.etaMinutes} mins
-          </AppText>
         </AppText>
       </View>
 
@@ -55,28 +65,63 @@ export function CurrentOrderCard({
         />
       </View>
 
+      {onPayNow ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={onPayNow}
+          style={[styles.payNowButton, busy && styles.btnDisabled]}
+        >
+          {paying ? (
+            <ActivityIndicator color={colors.textOnPrimary} size="small" />
+          ) : (
+            <AppText variant="labelLarge" color={colors.textOnPrimary}>
+              Pay Now
+            </AppText>
+          )}
+        </Pressable>
+      ) : null}
+
       <View style={styles.actions}>
         {onCancel ? (
           <Pressable
             accessibilityRole="button"
+            disabled={busy}
             onPress={onCancel}
-            style={styles.cancelButton}
+            style={[styles.cancelButton, busy && styles.btnDisabled]}
           >
-            <AppIcon name="close" color={colors.primary} size={16} />
-            <AppText variant="labelLarge" color={colors.primary}>
-              Cancel
-            </AppText>
+            {cancelling ? (
+              <ActivityIndicator color={colors.primary} size="small" />
+            ) : (
+              <>
+                <AppIcon name="close" color={colors.primary} size={16} />
+                <AppText variant="labelLarge" color={colors.primary}>
+                  Cancel
+                </AppText>
+              </>
+            )}
           </Pressable>
         ) : null}
         <Pressable
           accessibilityRole="button"
+          disabled={busy}
           onPress={onTrack}
-          style={[styles.trackButton, !onCancel && styles.trackButtonFull]}
+          style={[
+            styles.trackButton,
+            !onCancel && styles.trackButtonFull,
+            busy && styles.btnDisabled,
+          ]}
         >
-          <AppIcon name="orders" color={colors.textOnPrimary} size={16} />
-          <AppText variant="labelLarge" color={colors.textOnPrimary}>
-            Track Order
-          </AppText>
+          {tracking ? (
+            <ActivityIndicator color={colors.textOnPrimary} size="small" />
+          ) : (
+            <>
+              <AppIcon name="orders" color={colors.textOnPrimary} size={16} />
+              <AppText variant="labelLarge" color={colors.textOnPrimary}>
+                Track Order
+              </AppText>
+            </>
+          )}
         </Pressable>
       </View>
     </View>
@@ -89,6 +134,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  payNowButton: {
+    height: 44,
+    borderRadius: radius.round,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnDisabled: {
+    opacity: 0.65,
   },
   topRow: {
     flexDirection: 'row',

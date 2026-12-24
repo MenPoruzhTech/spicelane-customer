@@ -8,10 +8,11 @@ import {
 } from 'react-native';
 import { AppButton } from '@/components/common/AppButton';
 import { AppText } from '@/components/common/AppText';
+import { DishPrice } from '@/components/common/DishPrice';
 import { AppIcon } from '@/components/icons';
 import { colors, dimensions, radius, shadows, spacing } from '@/design-system';
-import { formatCurrency } from '@/utils/formatCurrency';
 import { DietaryIndicator } from './DietaryIndicator';
+import { OutOfStockOverlay } from './OutOfStockOverlay';
 import { getDietaryLabel } from '../utils/dietary';
 import type { HomeDish } from '../types/home';
 
@@ -28,21 +29,24 @@ export function RecommendedFoodCard({
 }: RecommendedFoodCardProps) {
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width * 0.58, 240);
+  const isOutOfStock = dish.available === false;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: isOutOfStock }}
       onPress={() => onPress?.(dish)}
       style={[styles.card, shadows.small, { width: cardWidth }]}
     >
-      <View>
+      <View style={styles.imageWrap}>
         <Image
           source={dish.image}
-          style={styles.image}
+          style={[styles.image, isOutOfStock && styles.imageUnavailable]}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
-        {dish.rating != null ? (
+        {isOutOfStock ? <OutOfStockOverlay /> : null}
+        {!isOutOfStock && dish.rating != null ? (
           <View style={styles.ratingBadge}>
             <AppIcon
               name="star"
@@ -77,14 +81,17 @@ export function RecommendedFoodCard({
           {dish.description}
         </AppText>
         <View style={styles.footer}>
-          <AppText variant="headingSmall" color={colors.primary}>
-            {formatCurrency(dish.price)}
-          </AppText>
+          <DishPrice price={dish.price} offerPrice={dish.offerPrice} />
           <AppButton
             title="Add"
             size="sm"
+            disabled={isOutOfStock}
             onPress={() => onAddPress?.(dish)}
-            accessibilityLabel={`Add ${dish.name}, ${getDietaryLabel(dish.diet)}`}
+            accessibilityLabel={
+              isOutOfStock
+                ? `${dish.name} is out of stock`
+                : `Add ${dish.name}, ${getDietaryLabel(dish.diet)}`
+            }
           />
         </View>
       </View>
@@ -100,10 +107,19 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  image: {
+  imageWrap: {
+    position: 'relative',
     width: '100%',
     height: dimensions.foodCardImageSize,
     backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  imageUnavailable: {
+    opacity: 0.55,
   },
   ratingBadge: {
     position: 'absolute',

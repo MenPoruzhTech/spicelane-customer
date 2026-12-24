@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
+import { showToast } from '@/services/feedback/feedbackBus';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,10 +15,10 @@ import { ScreenTitleHeader } from '@/components/layout/ScreenTitleHeader';
 import { AppButton } from '@/components/common/AppButton';
 import { AppInput } from '@/components/common/AppInput';
 import { AppText } from '@/components/common/AppText';
-import { getCurrentCoordinates } from '@/services/location/locationService';
 import { useSavedAddresses } from '../hooks/useSavedAddresses';
 import { useDeliveryAddressSelection } from '../context/DeliveryAddressContext';
 import { captureCurrentLocationAddress } from '../services/currentLocationAddressService';
+import { resolveAddressCoordinates } from '../services/resolveAddressCoordinates';
 import type { AddressLabel } from '../types/address';
 import type { AppStackParamList } from '@/types';
 import { colors, radius, spacing } from '@/design-system';
@@ -57,7 +57,11 @@ export function AddAddressScreen({ navigation }: Props) {
     setDetecting(false);
 
     if (!result.success) {
-      Alert.alert('Current location', result.error.message);
+      showToast({
+        title: 'Current location',
+        message: result.error.message,
+        variant: 'error',
+      });
       return;
     }
 
@@ -83,39 +87,31 @@ export function AddAddressScreen({ navigation }: Props) {
     setSaving(true);
     setError('');
 
-    let latitude = coords?.latitude;
-    let longitude = coords?.longitude;
-
-    if (
-      typeof latitude !== 'number' ||
-      typeof longitude !== 'number' ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
-      const location = await getCurrentCoordinates();
-      if (!location.success) {
-        setSaving(false);
-        setError(
-          location.reason === 'permission_denied' ||
-            location.reason === 'permission_blocked'
-            ? 'Location permission is required to save this address on the map.'
-            : 'Unable to read your location. Try again.',
-        );
-        return;
-      }
-      latitude = location.coords.latitude;
-      longitude = location.coords.longitude;
-    }
-
-    const saved = await saveAddress({
-      label,
+    const fields = {
       addressLine1: addressLine1.trim(),
       addressLine2: addressLine2.trim() || undefined,
       city: city.trim(),
       state: state.trim(),
       postalCode: postalCode.trim(),
-      latitude,
-      longitude,
+    };
+
+    // GPS pin if user tapped "Use current location"; else forward-geocode typed text.
+    const resolved = await resolveAddressCoordinates({
+      fields,
+      latitude: coords?.latitude,
+      longitude: coords?.longitude,
+    });
+    if (!resolved.success) {
+      setSaving(false);
+      setError(resolved.error.message);
+      return;
+    }
+
+    const saved = await saveAddress({
+      label,
+      ...fields,
+      latitude: resolved.data.latitude,
+      longitude: resolved.data.longitude,
       isDefault: true,
     });
     setSaving(false);
@@ -162,6 +158,11 @@ export function AddAddressScreen({ navigation }: Props) {
               {detecting ? 'Detecting location…' : 'Use current location'}
             </AppText>
           </Pressable>
+          <AppText variant="caption" color={colors.textTertiary}>
+            {coords
+              ? 'Map pin set from your current location. Delivery tracking uses this pin.'
+              : 'Optional: stand at the delivery spot and tap above. Otherwise we pin from the address you type.'}
+          </AppText>
 
           <AppText variant="labelMedium" color={colors.textSecondary}>
             Label

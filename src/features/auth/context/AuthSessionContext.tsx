@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   setAuthTokenProvider,
   setSessionRevokedHandler,
@@ -41,14 +42,16 @@ export function AuthSessionProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<AuthStatus>('hydrating');
   const [user, setUser] = useState<AuthUserSummary | null>(null);
 
   const clearLocalSession = useCallback(async () => {
     await clearSession();
+    queryClient.clear();
     setUser(null);
     setStatus('unauthenticated');
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     setAuthTokenProvider(getAccessToken);

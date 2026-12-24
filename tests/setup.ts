@@ -75,3 +75,21 @@ jest.mock('@react-native-community/netinfo', () => {
     })),
   };
 });
+
+jest.mock('socket.io-client', () => ({
+  io: jest.fn(() => ({
+    connected: false,
+    on: jest.fn(),
+    off: jest.fn(),
+    emit: jest.fn(),
+    disconnect: jest.fn(),
+    removeAllListeners: jest.fn(),
+  })),
+}));
+
+jest.mock('react-native-razorpay', () => ({
+  __esModule: true,
+  default: {
+    open: jest.fn(async () => ({ razorpay_payment_id: 'pay_test' })),
+  },
+}));

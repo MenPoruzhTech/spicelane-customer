@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Allows http:// API hosts (e.g. AWS IP:port). Required for release APKs:
+     RN sets usesCleartextTraffic=false on release, which blocks cleartext fetch. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
